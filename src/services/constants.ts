@@ -1,5 +1,10 @@
 // API Configuration
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.askadza.com/api';
+const rawApiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'https://api.askadza.com';
+const normalizedApiBaseUrl = rawApiBaseUrl
+  .replace(/\/+$/, '') // Remove trailing slash
+  .replace(/\/api$/, ''); // Prevent /api/api when env already includes /api
+
+export const API_BASE_URL = `${normalizedApiBaseUrl}/api`;
 
 // LocalStorage Keys
 export const STORAGE_KEYS = {
