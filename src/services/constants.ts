@@ -1,0 +1,18 @@
+// API Configuration
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+
+// LocalStorage Keys
+export const STORAGE_KEYS = {
+  AUTH_TOKEN: 'ask-adza-token',
+  THEME: 'ask-adza-theme',
+} as const;
+
+// Valid chat categories
+export const CHAT_CATEGORIES = {
+  GOVERNMENT: 'Government',
+  NGOS: 'NGOs',
+  AGRIBUSINESSES: 'Agribusinesses',
+  FARMERS: 'Farmers',
+} as const;
+
+export type ChatCategory = typeof CHAT_CATEGORIES[keyof typeof CHAT_CATEGORIES];

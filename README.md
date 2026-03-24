@@ -1,23 +1,11 @@
-# Ask Adza Frontend
 
-React + Vite project scaffold.
+  # Ask ADZA Interface Design
 
-## Getting started
+  This is a code bundle for Ask ADZA Interface Design. The original project is available at https://www.figma.com/design/SzFSGK44NVop5Y4oTQlpEV/Ask-ADZA-Interface-Design.
 
-1. Install dependencies:
+  ## Running the code
 
-   ```bash
-   npm install
-   ```
+  Run `npm i` to install the dependencies.
 
-2. Start the dev server:
-
-   ```bash
-   npm run dev
-   ```
-
-3. Build for production:
-
-   ```bash
-   npm run build
-   ```
+  Run `npm run dev` to start the development server.
+  

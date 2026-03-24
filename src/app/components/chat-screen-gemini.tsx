@@ -1,0 +1,503 @@
+import { useState, useEffect, useRef } from 'react';
+import { Send, Menu, Plus, Sun, Moon, Sparkles, MessageSquare, Settings, HelpCircle, Trash2, Loader2 } from 'lucide-react';
+import { Button } from './ui/button';
+import { useTheme } from './theme-provider';
+import { logout as logoutApi } from '../../services/auth';
+import { 
+  getAllChats, 
+  createChat, 
+  getChat, 
+  sendMessage, 
+  deleteChat as deleteChatApi 
+} from '../../services/chat';
+import { handleApiError } from '../../services/api';
+import { CHAT_CATEGORIES } from '../../services/constants';
+import type { User, Chat as ChatType, ChatListItem, Message as MessageType } from '../../services/types';
+
+interface ChatScreenProps {
+  onLogout: () => void;
+  user: User;
+}
+
+const suggestionPrompts = [
+  {
+    title: "Government & Public Institutions",
+    category: CHAT_CATEGORIES.GOVERNMENT,
+    description: "Quickly understand production trends, regional risks, and food security pressures to support planning, policy design, and resource allocation, without waiting months for reports.",
+    questions: [
+      "What does current crop production look like across regions compared to the last five years?",
+      "Which districts are showing declining yields despite normal rainfall patterns?",
+      "Where are climate stress indicators most closely linked to food insecurity outcomes?",
+      "How have staple crop prices evolved this season, and where are price pressures emerging?"
+    ]
+  },
+  {
+    title: "Foundations, NGOs & Development Partners",
+    category: CHAT_CATEGORIES.NGOS,
+    description: "Identify priority regions, overlapping climate–nutrition–market risks, and monitor program relevance using consistent, localized intelligence rather than fragmented project data.",
+    questions: [
+      "Which regions show overlapping risks across climate stress, low yields, and nutrition vulnerability?",
+      "Where are smallholder farmers most exposed to price volatility for staple crops?",
+      "How have agricultural conditions changed in regions where we are already operating?",
+      "Which regions should be prioritized for early intervention based on combined risk indicators?"
+    ]
+  },
+  {
+    title: "Agribusinesses & Financial Institutions",
+    category: CHAT_CATEGORIES.AGRIBUSINESSES,
+    description: "Assess production stability, market volatility, and regional risk exposure to guide sourcing strategies, investment decisions, and agricultural finance.",
+    questions: [
+      "How stable has production been for key crops across regions over the past five seasons?",
+      "Which regions show the highest variability in yields, and what factors are associated with that?",
+      "How do market price trends differ between surplus and deficit regions?",
+      "Where are supply risks emerging for specific crops this season?"
+    ]
+  },
+  {
+    title: "Farmers, Cooperatives & Communities",
+    category: CHAT_CATEGORIES.FARMERS,
+    description: "Access clearer insights on changing conditions, such as rainfall patterns, market movements, and production trends, through trusted intermediaries and programs, rather than raw data.",
+    questions: [
+      "How has rainfall this season compared to what is normal for our area?",
+      "How are crop yields in our region doing compared to recent years?",
+      "How have market prices for our main crops changed recently?",
+      "What risks should we be aware of based on recent conditions?"
+    ]
+  }
+];
+
+export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
+  const { theme, toggleTheme } = useTheme();
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [chatList, setChatList] = useState<ChatListItem[]>([]);
+  const [currentChat, setCurrentChat] = useState<ChatType | null>(null);
+  const [message, setMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingChats, setIsLoadingChats] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to bottom when new messages arrive
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [currentChat?.messages]);
+
+  // Load chat list on mount
+  useEffect(() => {
+    loadChatList();
+  }, []);
+
+  const loadChatList = async () => {
+    try {
+      setIsLoadingChats(true);
+      const chats = await getAllChats();
+      setChatList(chats);
+    } catch (err) {
+      console.error('Failed to load chats:', err);
+      setError(handleApiError(err));
+    } finally {
+      setIsLoadingChats(false);
+    }
+  };
+
+  const loadChat = async (chatId: string) => {
+    try {
+      setError(null);
+      const chat = await getChat(chatId);
+      setCurrentChat(chat);
+    } catch (err) {
+      console.error('Failed to load chat:', err);
+      setError(handleApiError(err));
+    }
+  };
+
+  const handleChatSelect = (chatId: string) => {
+    loadChat(chatId);
+    setSelectedCategory(null);
+  };
+
+  const createNewChat = () => {
+    setCurrentChat(null);
+    setSelectedCategory(null);
+  };
+
+  const handleDeleteChat = async (chatId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    if (!confirm('Are you sure you want to delete this conversation?')) {
+      return;
+    }
+
+    try {
+      await deleteChatApi(chatId);
+      setChatList(prev => prev.filter(chat => chat.id !== chatId));
+      
+      if (currentChat?.id === chatId) {
+        setCurrentChat(null);
+      }
+    } catch (err) {
+      console.error('Failed to delete chat:', err);
+      setError(handleApiError(err));
+    }
+  };
+
+  const handleSendMessage = async (e: React.FormEvent, categoryIndex?: number) => {
+    e.preventDefault();
+    if (!message.trim() || isLoading) return;
+
+    const userMessage = message.trim();
+    setMessage('');
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      if (!currentChat) {
+        // Create new chat with optional category
+        const category = categoryIndex !== undefined 
+          ? suggestionPrompts[categoryIndex].category 
+          : undefined;
+        
+        const newChat = await createChat({ 
+          message: userMessage,
+          category 
+        });
+        
+        setCurrentChat(newChat);
+        setChatList(prev => [
+          {
+            id: newChat.id,
+            title: newChat.title,
+            category: newChat.category,
+            createdAt: newChat.createdAt
+          },
+          ...prev
+        ]);
+      } else {
+        // Send message to existing chat
+        const updatedChat = await sendMessage(currentChat.id, { message: userMessage });
+        setCurrentChat(updatedChat);
+        
+        // Update chat list title if it changed
+        setChatList(prev => prev.map(chat => 
+          chat.id === updatedChat.id 
+            ? { ...chat, title: updatedChat.title }
+            : chat
+        ));
+      }
+    } catch (err) {
+      console.error('Failed to send message:', err);
+      setError(handleApiError(err));
+    } finally {
+      setIsLoading(false);
+      setSelectedCategory(null);
+    }
+  };
+
+  const handleSuggestionClick = (prompt: string, categoryIndex: number) => {
+    setMessage(prompt);
+    // We'll pass the categoryIndex when submitting
+    setTimeout(() => {
+      const form = document.querySelector('form');
+      if (form) {
+        const event = new Event('submit', { cancelable: true, bubbles: true });
+        Object.defineProperty(event, 'categoryIndex', { value: categoryIndex });
+        form.dispatchEvent(event);
+      }
+    }, 0);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logoutApi();
+    } catch (err) {
+      console.error('Logout error:', err);
+    } finally {
+      onLogout();
+    }
+  };
+
+  // Get user's first name for greeting
+  const userName = user.name ? user.name.split(' ')[0] : 'there';
+
+  return (
+    <div className={`min-h-screen flex ${theme === 'dark' ? 'bg-[#131314]' : 'bg-white'}`}>
+      {/* Sidebar */}
+      <div className={`${sidebarOpen ? 'w-64' : 'w-0'} transition-all duration-300 overflow-hidden ${theme === 'dark' ? 'bg-[#1e1f20] border-r border-neutral-800' : 'bg-neutral-50 border-r border-neutral-200'}`}>
+        <div className="h-full flex flex-col">
+          {/* Sidebar Header */}
+          <div className="p-4 space-y-2">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 bg-gradient-to-br from-[#166616] to-[#166616] rounded-lg flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-white" />
+                </div>
+                <span className={`text-sm ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>Ask ADZA</span>
+              </div>
+            </div>
+            <Button
+              onClick={createNewChat}
+              className={`w-full justify-start gap-2 ${theme === 'dark' ? 'bg-[#2d2e2f] hover:bg-[#3a3b3c] text-white' : 'bg-white hover:bg-neutral-100 text-neutral-900'} border ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-300'}`}
+            >
+              <Plus className="w-4 h-4" />
+              New chat
+            </Button>
+          </div>
+
+          {/* Chat History */}
+          <div className="flex-1 overflow-y-auto px-2">
+            <div className={`text-xs px-3 py-2 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-600'}`}>Recent</div>
+            {isLoadingChats ? (
+              <div className="flex justify-center py-4">
+                <Loader2 className={`w-5 h-5 animate-spin ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-400'}`} />
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {chatList.map((chat) => (
+                  <div
+                    key={chat.id}
+                    onClick={() => handleChatSelect(chat.id)}
+                    className={`w-full text-left px-3 py-2.5 rounded-lg text-sm flex items-center justify-between group transition-colors cursor-pointer ${
+                      currentChat?.id === chat.id
+                        ? theme === 'dark' ? 'bg-[#2d2e2f] text-white' : 'bg-white text-neutral-900'
+                        : theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <MessageSquare className="w-4 h-4 flex-shrink-0" />
+                      <span className="truncate">{chat.title}</span>
+                    </div>
+                    <button
+                      onClick={(e) => handleDeleteChat(chat.id, e)}
+                      className={`opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-red-500/10 transition-opacity`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-red-500" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar Footer */}
+          <div className={`p-4 border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'} space-y-1`}>
+            <button className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}>
+              <Settings className="w-4 h-4" />
+              Settings
+            </button>
+            <button className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}>
+              <HelpCircle className="w-4 h-4" />
+              Help
+            </button>
+            <button
+              onClick={handleLogout}
+              className={`w-full text-left px-3 py-2 rounded-lg text-sm ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col">
+        {/* Header */}
+        <header className={`${theme === 'dark' ? 'bg-[#1e1f20] border-b border-neutral-800' : 'bg-white border-b border-neutral-200'} sticky top-0 z-10`}>
+          <div className="px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                className={`p-2 rounded-lg ${theme === 'dark' ? 'hover:bg-[#2d2e2f]' : 'hover:bg-neutral-100'}`}
+              >
+                <Menu className={`w-5 h-5 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`} />
+              </button>
+              <h1 className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
+                {currentChat?.title || 'Ask ADZA'}
+              </h1>
+            </div>
+
+            {/* Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              className={`p-2 rounded-lg ${theme === 'dark' ? 'hover:bg-[#2d2e2f]' : 'hover:bg-neutral-100'}`}
+            >
+              {theme === 'light' ? (
+                <Moon className="w-5 h-5 text-neutral-900" />
+              ) : (
+                <Sun className="w-5 h-5 text-white" />
+              )}
+            </button>
+          </div>
+        </header>
+
+        {/* Error Banner */}
+        {error && (
+          <div className="px-4 py-3 bg-red-50 border-b border-red-200">
+            <div className="max-w-3xl mx-auto flex items-center justify-between">
+              <p className="text-sm text-red-600">{error}</p>
+              <button onClick={() => setError(null)} className="text-red-600 hover:text-red-700">
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Chat Area */}
+        <main className="flex-1 overflow-y-auto">
+          <div className="max-w-3xl mx-auto px-4 py-8">
+            {!currentChat || currentChat.messages?.length === 0 ? (
+              // Empty State
+              <div className="space-y-8 pt-12">
+                <div className="text-center space-y-3">
+                  <div className="flex items-center justify-center gap-2 mb-2">
+                    <Sparkles className="w-8 h-8 text-[#166616]" />
+                  </div>
+                  <h2 className={`text-4xl ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
+                    Hi {userName}, how can I help you today?
+                  </h2>
+                </div>
+
+                {/* Suggestion Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8">
+                  {selectedCategory === null ? (
+                    // Level 1: Show category cards
+                    suggestionPrompts.map((suggestion, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setSelectedCategory(index)}
+                        className={`p-4 rounded-xl border text-left transition-all hover:shadow-md ${
+                          theme === 'dark'
+                            ? 'bg-[#1e1f20] border-neutral-800 hover:border-neutral-700'
+                            : 'bg-neutral-50 border-neutral-200 hover:border-[#166616]/30'
+                        }`}
+                      >
+                        <div className={`text-sm font-medium mb-2 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
+                          {suggestion.title}
+                        </div>
+                        <div className={`text-xs leading-relaxed ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                          {suggestion.description}
+                        </div>
+                      </button>
+                    ))
+                  ) : (
+                    // Level 2: Show questions for selected category
+                    <>
+                      <div className="col-span-full mb-2">
+                        <button
+                          onClick={() => setSelectedCategory(null)}
+                          className={`text-sm flex items-center gap-1 ${theme === 'dark' ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-neutral-900'}`}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                          </svg>
+                          Back to categories
+                        </button>
+                        <h3 className={`text-xl mt-3 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
+                          {suggestionPrompts[selectedCategory].title}
+                        </h3>
+                      </div>
+                      {suggestionPrompts[selectedCategory].questions.map((question, qIndex) => (
+                        <button
+                          key={qIndex}
+                          onClick={() => {
+                            handleSuggestionClick(question, selectedCategory);
+                          }}
+                          className={`p-4 rounded-xl border text-left transition-all hover:shadow-md ${
+                            theme === 'dark'
+                              ? 'bg-[#1e1f20] border-neutral-800 hover:border-[#166616]'
+                              : 'bg-neutral-50 border-neutral-200 hover:border-[#166616]'
+                          }`}
+                        >
+                          <div className={`text-sm ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-800'}`}>
+                            {question}
+                          </div>
+                        </button>
+                      ))}
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : (
+              // Conversation View
+              <div className="space-y-6 pb-32">
+                {currentChat.messages?.map((msg, index) => (
+                  <div key={msg.id || index} className="flex gap-4">
+                    {msg.role === 'assistant' && (
+                      <div className="w-8 h-8 rounded-full bg-[#166616] flex items-center justify-center flex-shrink-0">
+                        <Sparkles className="w-4 h-4 text-white" />
+                      </div>
+                    )}
+                    <div className="flex-1 space-y-2">
+                      <div className={`text-sm ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                        {msg.role === 'user' ? 'You' : 'Ask ADZA'}
+                      </div>
+                      <div className={`${theme === 'dark' ? 'text-white' : 'text-neutral-900'} whitespace-pre-line leading-relaxed`}>
+                        {msg.content}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {isLoading && (
+                  <div className="flex gap-4">
+                    <div className="w-8 h-8 rounded-full bg-[#166616] flex items-center justify-center flex-shrink-0">
+                      <Sparkles className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1">
+                      <div className={`text-sm mb-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                        Ask ADZA
+                      </div>
+                      <div className="flex gap-1">
+                        <div className={`w-2 h-2 rounded-full ${theme === 'dark' ? 'bg-neutral-600' : 'bg-neutral-400'} animate-bounce`} style={{ animationDelay: '0ms' }}></div>
+                        <div className={`w-2 h-2 rounded-full ${theme === 'dark' ? 'bg-neutral-600' : 'bg-neutral-400'} animate-bounce`} style={{ animationDelay: '150ms' }}></div>
+                        <div className={`w-2 h-2 rounded-full ${theme === 'dark' ? 'bg-neutral-600' : 'bg-neutral-400'} animate-bounce`} style={{ animationDelay: '300ms' }}></div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+            )}
+          </div>
+        </main>
+
+        {/* Input Area */}
+        <div className={`sticky bottom-0 ${theme === 'dark' ? 'bg-[#131314]' : 'bg-white'} border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'}`}>
+          <div className="max-w-3xl mx-auto px-4 py-4">
+            <form onSubmit={(e) => handleSendMessage(e, selectedCategory ?? undefined)} className="relative">
+              <div className={`flex items-end gap-2 rounded-3xl border ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-neutral-50 border-neutral-300'} px-4 py-3 focus-within:border-[#166616] transition-colors`}>
+                <input
+                  type="text"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Ask anything about African agriculture..."
+                  className={`flex-1 bg-transparent border-none outline-none ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'}`}
+                  disabled={isLoading}
+                />
+                <button
+                  type="submit"
+                  disabled={!message.trim() || isLoading}
+                  className="p-2 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  {isLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+            </form>
+            <p className={`text-xs text-center mt-3 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-500'}`}>
+              Ask ADZA can make mistakes. Verify important information.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
