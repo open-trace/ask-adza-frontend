@@ -3,7 +3,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Mail, Lock, Eye, EyeOff, User } from 'lucide-react';
-import loginImage from 'figma:asset/995998c24cdf2f38311becf3f58156c0ff8d2bc1.png';
+import loginImage from '../../assets/ML-Ask-ADZA.webp';
 import { login, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
 import type { User as UserType } from '../../services/types';
