@@ -30,58 +30,47 @@ export const isAuthenticated = (): boolean => {
 
 // Sign Up API
 export const signUp = async (data: SignUpRequest): Promise<AuthResponse> => {
-  const response = await apiClient.post<AuthResponse>('/api/auth/signup', data);
-  
-  // Store token
-  if (response.data.token) {
-    setAuthToken(response.data.token);
-  }
-  
+  const response = await apiClient.post<AuthResponse>('/auth/signup', data);
+
+  if (response.data.token) setAuthToken(response.data.token);
   return response.data;
 };
 
 // Login API
 export const login = async (data: LoginRequest): Promise<AuthResponse> => {
-  const response = await apiClient.post<AuthResponse>('/api/auth/login', data);
-  
-  // Store token
-  if (response.data.token) {
-    setAuthToken(response.data.token);
-  }
-  
+  const response = await apiClient.post<AuthResponse>('/auth/login', data);
+
+  if (response.data.token) setAuthToken(response.data.token);
   return response.data;
 };
 
 // Logout API
 export const logout = async (): Promise<SuccessResponse> => {
-  const response = await apiClient.post<SuccessResponse>('/api/auth/logout');
-  
-  // Clear token
+  const response = await apiClient.post<SuccessResponse>('/auth/logout');
   clearAuthToken();
-  
   return response.data;
 };
 
 // Get current user profile
 export const getCurrentUser = async (): Promise<User> => {
-  const response = await apiClient.get<User>('/api/users/me');
+  const response = await apiClient.get<User>('/users/me');
   return response.data;
 };
 
 // Update user profile
-export const updateUserProfile = async (data: Partial<User> & { password?: string }): Promise<User> => {
-  const response = await apiClient.put<User>('/api/users/me', data);
+export const updateUserProfile = async (
+  data: Partial<User> & { password?: string }
+): Promise<User> => {
+  const response = await apiClient.put<User>('/users/me', data);
   return response.data;
 };
 
 // Delete user account
 export const deleteUserAccount = async (password: string): Promise<SuccessResponse> => {
-  const response = await apiClient.delete<SuccessResponse>('/api/users/me', {
-    data: { password }
+  const response = await apiClient.delete<SuccessResponse>('/users/me', {
+    data: { password },
   });
-  
-  // Clear token
+
   clearAuthToken();
-  
   return response.data;
 };
