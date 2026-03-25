@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Send, Menu, Plus, Sun, Moon, Sparkles, MessageSquare, Settings, HelpCircle, Loader2, Search, MoreHorizontal, Share2, Pencil, Pin, Archive, Trash2, LogOut } from 'lucide-react';
+import { Send, Menu, Plus, Sun, Moon, Sparkles, MessageSquare, Settings, HelpCircle, Loader2, Search, MoreHorizontal, Share2, Pencil, Pin, Archive, Trash2, PanelLeftClose, PanelLeftOpen, LogOut } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
 import { logout as logoutApi } from '../../services/auth';
@@ -368,6 +368,15 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                   <span className={`text-sm truncate ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>Ask ADZA</span>
                 ) : null}
               </div>
+              {!isMobileView && (
+                <button
+                  onClick={() => setDesktopSidebarExpanded((prev) => !prev)}
+                  className={`p-1.5 rounded-md ${theme === 'dark' ? 'hover:bg-[#2d2e2f] text-neutral-300' : 'hover:bg-neutral-200 text-neutral-700'}`}
+                  title={desktopSidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
+                >
+                  {desktopSidebarExpanded ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+                </button>
+              )}
             </div>
             <Button
               onClick={createNewChat}
