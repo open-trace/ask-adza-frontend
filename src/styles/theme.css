@@ -4,6 +4,30 @@ body {
   font-family: 'IBM Plex Sans', sans-serif;
 }
 
+a,
+button,
+[role='button'],
+summary,
+label:has(input[type='checkbox']),
+label:has(input[type='radio']) {
+  cursor: pointer;
+}
+
+@keyframes messageAppear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-message-in {
+  animation: messageAppear 220ms ease-out;
+}
+
 :root {
   --font-size: 16px;
   --background: #ffffff;
@@ -175,6 +199,7 @@ body {
     font-size: var(--text-base);
     font-weight: var(--font-weight-medium);
     line-height: 1.5;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
   }
 
   input {
