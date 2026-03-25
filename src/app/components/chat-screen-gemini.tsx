@@ -82,7 +82,7 @@ const suggestionPrompts = [
     category: CHAT_CATEGORIES.AGRIBUSINESSES,
     description: "Assess production stability, market volatility, and regional risk exposure to guide sourcing strategies, investment decisions, and agricultural finance.",
     questions: [
-      "How stable has production been for key crops across regions over the past five seasons?",
+      "Have cassava prices in Nigeria become more volatile in recent seasons?",
       "Which regions show the highest variability in yields, and what factors are associated with that?",
       "How do market price trends differ between surplus and deficit regions?",
       "Where are supply risks emerging for specific crops this season?"
