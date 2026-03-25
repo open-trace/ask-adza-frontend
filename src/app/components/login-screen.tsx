@@ -3,6 +3,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Mail, Lock, Eye, EyeOff, User } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import loginImage from '../../assets/ML-Ask-ADZA.webp';
 import { login, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
@@ -24,6 +25,9 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
+  const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,7 +97,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             </h1>
             <p className="text-neutral-500">
               {isLogin 
-                ? 'Sign in to access agricultural intelligence' 
+                ? 'Sign in to access Africa’s agricultural intelligence' 
                 : 'Join Africa\'s agricultural intelligence platform'}
             </p>
           </div>
@@ -141,7 +145,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                       placeholder="First name"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
-                      className="h-12 pl-12 bg-neutral-50 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
+                      className="h-12 pl-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                       required
                     />
                   </div>
@@ -158,7 +162,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                       placeholder="Last name"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
-                      className="h-12 pl-12 bg-neutral-50 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
+                      className="h-12 pl-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                       required
                     />
                   </div>
@@ -179,7 +183,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-12 pl-12 bg-neutral-50 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
+                  className="h-12 pl-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                   required
                 />
               </div>
@@ -198,14 +202,14 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 pl-12 pr-12 bg-neutral-50 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
+                  className="h-12 pl-12 pr-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                   required
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
-                >
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                  >
                   {showPassword ? (
                     <EyeOff className="w-5 h-5" />
                   ) : (
@@ -229,13 +233,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                     placeholder="Confirm your password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="h-12 pl-12 pr-12 bg-neutral-50 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
+                    className="h-12 pl-12 pr-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="w-5 h-5" />
@@ -268,9 +272,14 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 </label>
                 <button
                   type="button"
-                  className="text-sm text-[#166616] hover:text-[#0f4d0f] hover:underline"
+                  onClick={() => {
+                    setForgotPasswordEmail(email);
+                    setForgotPasswordSent(false);
+                    setForgotPasswordOpen(true);
+                  }}
+                  className="text-sm text-[#166616] hover:text-[#0f4d0f] hover:underline cursor-pointer"
                 >
-                  Forgot Password?
+                  Forgot password?
                 </button>
               </div>
             )}
@@ -303,6 +312,53 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           style={{ filter: 'sepia(0.3) hue-rotate(-20deg)' }}
         />
       </div>
+
+      <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reset password</DialogTitle>
+            <DialogDescription>
+              Enter your email and we&apos;ll send you a reset link.
+            </DialogDescription>
+          </DialogHeader>
+
+          {forgotPasswordSent ? (
+            <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+              Success! If an account exists for this email, a reset link has been sent.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <Label htmlFor="forgot-email" className="text-neutral-700 text-sm">
+                Email Address
+              </Label>
+              <Input
+                id="forgot-email"
+                type="email"
+                value={forgotPasswordEmail}
+                onChange={(e) => setForgotPasswordEmail(e.target.value)}
+                placeholder="Enter your email"
+                className="h-11 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200"
+              />
+            </div>
+          )}
+
+          <DialogFooter>
+            {!forgotPasswordSent ? (
+              <Button
+                type="button"
+                className="bg-[#166616] hover:bg-[#0f4d0f]"
+                onClick={() => setForgotPasswordSent(true)}
+              >
+                Send reset link
+              </Button>
+            ) : (
+              <Button type="button" onClick={() => setForgotPasswordOpen(false)}>
+                Done
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

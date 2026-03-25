@@ -23,7 +23,20 @@ import {
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
-import { logout as logoutApi } from '../../services/auth';
+import {
+  logout as logoutApi,
+  getCurrentUser,
+  updateUserProfile,
+  deleteUserAccount,
+} from '../../services/auth';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog';
 import {
   getAllChats,
   createChat,
@@ -124,6 +137,20 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
   const [isLoadingChats, setIsLoadingChats] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
+  const [settingsTab, setSettingsTab] = useState<'profile' | 'update' | 'delete'>('profile');
+  const [profileData, setProfileData] = useState<User | null>(null);
+  const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [isProfileLoading, setIsProfileLoading] = useState(false);
+  const [isSettingsSubmitting, setIsSettingsSubmitting] = useState(false);
+
+  const [updateName, setUpdateName] = useState('');
+  const [updateEmail, setUpdateEmail] = useState('');
+  const [updatePassword, setUpdatePassword] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMenuRef = useRef<HTMLDivElement>(null);
@@ -308,19 +335,81 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
     }
   };
 
-  // NOTE: This currently still auto-sends (as in your file).
-  // You earlier asked to "fill input only, then user clicks send".
-  // We are NOT changing that behavior here since you asked only for sidebar fixes.
-  const handleSuggestionClick = (prompt: string, categoryIndex: number) => {
+  const handleSuggestionClick = (prompt: string) => {
     setMessage(prompt);
-    setTimeout(() => {
-      const form = document.querySelector('form');
-      if (form) {
-        const event = new Event('submit', { cancelable: true, bubbles: true });
-        Object.defineProperty(event, 'categoryIndex', { value: categoryIndex });
-        form.dispatchEvent(event);
-      }
-    }, 0);
+  };
+
+  const loadProfileForSettings = async () => {
+    try {
+      setIsProfileLoading(true);
+      setSettingsError(null);
+      const data = await getCurrentUser();
+      setProfileData(data);
+      setUpdateName(data.name || '');
+      setUpdateEmail(data.email || '');
+    } catch (err) {
+      setSettingsError(handleApiError(err));
+    } finally {
+      setIsProfileLoading(false);
+    }
+  };
+
+  const openSettings = () => {
+    setSettingsOpen(true);
+    setSettingsTab('profile');
+    setSettingsStatus(null);
+    setSettingsError(null);
+    void loadProfileForSettings();
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const payload: { name?: string; email?: string; password?: string } = {};
+    if (updateName.trim()) payload.name = updateName.trim();
+    if (updateEmail.trim()) payload.email = updateEmail.trim();
+    if (updatePassword.trim()) payload.password = updatePassword.trim();
+
+    if (Object.keys(payload).length === 0) {
+      setSettingsError('Please provide at least one field to update.');
+      return;
+    }
+
+    try {
+      setIsSettingsSubmitting(true);
+      setSettingsError(null);
+      setSettingsStatus(null);
+      const updatedUser = await updateUserProfile(payload);
+      setProfileData(updatedUser);
+      setSettingsStatus('Profile updated successfully.');
+      setUpdatePassword('');
+    } catch (err) {
+      setSettingsError(handleApiError(err));
+    } finally {
+      setIsSettingsSubmitting(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!deletePassword.trim()) {
+      setSettingsError('Please enter your password to delete your account.');
+      return;
+    }
+
+    try {
+      setIsSettingsSubmitting(true);
+      setSettingsError(null);
+      setSettingsStatus(null);
+      await deleteUserAccount(deletePassword.trim());
+      setSettingsOpen(false);
+      onLogout();
+    } catch (err) {
+      setSettingsError(handleApiError(err));
+    } finally {
+      setIsSettingsSubmitting(false);
+    }
   };
 
   const handleLogout = async () => {
@@ -329,6 +418,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
+      setLogoutConfirmOpen(false);
       onLogout();
     }
   };
@@ -555,7 +645,10 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 
           {/* Sidebar Footer */}
           <div className={`p-4 border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'} space-y-1 shrink-0`}>
-            <button className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}>
+            <button
+              onClick={openSettings}
+              className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}
+            >
               <Settings className="w-4 h-4" />
               {(desktopSidebarExpanded || isMobileView) && 'Settings'}
             </button>
@@ -564,8 +657,8 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
               {(desktopSidebarExpanded || isMobileView) && 'Help'}
             </button>
             <button
-              onClick={handleLogout}
-              className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}
+              onClick={() => setLogoutConfirmOpen(true)}
+              className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}
             >
               <LogOut className="w-4 h-4" />
               {(desktopSidebarExpanded || isMobileView) && 'Sign out'}
@@ -684,9 +777,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                       {suggestionPrompts[selectedCategory].questions.map((question, qIndex) => (
                         <button
                           key={qIndex}
-                          onClick={() => {
-                            handleSuggestionClick(question, selectedCategory);
-                          }}
+                          onClick={() => handleSuggestionClick(question)}
                           className={`p-4 rounded-xl border text-left transition-all hover:shadow-md ${
                             theme === 'dark'
                               ? 'bg-[#1e1f20] border-neutral-800 hover:border-[#166616]'
@@ -706,17 +797,30 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
               // Conversation View
               <div className="space-y-6 pb-32">
                 {currentChat.messages?.map((msg, index) => (
-                  <div key={msg.id || index} className="flex gap-4">
+                  <div
+                    key={msg.id || index}
+                    className={`flex gap-4 animate-message-in ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
                     {msg.role === 'assistant' && (
                       <div className="w-8 h-8 rounded-full bg-[#166616] flex items-center justify-center flex-shrink-0">
                         <Sparkles className="w-4 h-4 text-white" />
                       </div>
                     )}
-                    <div className="flex-1 space-y-2">
-                      <div className={`text-sm ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                    <div className={`space-y-2 ${msg.role === 'user' ? 'max-w-[85%] sm:max-w-[75%]' : 'max-w-[90%] sm:max-w-[78%]'}`}>
+                      <div className={`text-sm ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'} ${msg.role === 'user' ? 'text-right' : ''}`}>
                         {msg.role === 'user' ? 'You' : 'Ask ADZA'}
                       </div>
-                      <div className={`${theme === 'dark' ? 'text-white' : 'text-neutral-900'} whitespace-pre-line leading-relaxed`}>
+                      <div
+                        className={`whitespace-pre-wrap break-words leading-relaxed rounded-2xl px-4 py-3 ${
+                          msg.role === 'user'
+                            ? theme === 'dark'
+                              ? 'bg-[#275d27] text-white'
+                              : 'bg-[#e8f5e9] text-neutral-900'
+                            : theme === 'dark'
+                              ? 'bg-[#1e1f20] text-white border border-neutral-800'
+                              : 'bg-neutral-100 text-neutral-900 border border-neutral-200'
+                        }`}
+                      >
                         {msg.content}
                       </div>
                     </div>
@@ -763,7 +867,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                 <button
                   type="submit"
                   disabled={!message.trim() || isLoading}
-                  className="p-2 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="p-2 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
                 >
                   {isLoading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -779,6 +883,82 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
           </div>
         </div>
       </div>
+
+      <Dialog open={logoutConfirmOpen} onOpenChange={setLogoutConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Sign Out</DialogTitle>
+            <DialogDescription>Are you sure you want to sign out?</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setLogoutConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="button" onClick={handleLogout} className="bg-[#166616] hover:bg-[#0f4d0f]">
+              Sign out
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Settings</DialogTitle>
+            <DialogDescription>Manage your Ask ADZA profile and account preferences.</DialogDescription>
+          </DialogHeader>
+
+          <div className="flex gap-2 border-b pb-3">
+            <button type="button" onClick={() => setSettingsTab('profile')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'profile' ? 'bg-[#166616] text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>View Profile</button>
+            <button type="button" onClick={() => setSettingsTab('update')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'update' ? 'bg-[#166616] text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>Update Profile</button>
+            <button type="button" onClick={() => setSettingsTab('delete')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'delete' ? 'bg-red-600 text-white' : 'text-red-600 hover:bg-red-50'}`}>Delete Account</button>
+          </div>
+
+          {settingsError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{settingsError}</p>}
+          {settingsStatus && <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-md px-3 py-2">{settingsStatus}</p>}
+
+          {settingsTab === 'profile' && (
+            <div className="space-y-3 text-sm">
+              {isProfileLoading ? (
+                <p className="text-neutral-500">Loading profile...</p>
+              ) : (
+                <>
+                  <div><span className="text-neutral-500">Name:</span> <span className="text-neutral-900">{profileData?.name || 'Not set'}</span></div>
+                  <div><span className="text-neutral-500">Email:</span> <span className="text-neutral-900">{profileData?.email || 'Not set'}</span></div>
+                  <div><span className="text-neutral-500">Member since:</span> <span className="text-neutral-900">{profileData?.createdAt ? new Date(profileData.createdAt).toLocaleDateString() : '—'}</span></div>
+                </>
+              )}
+            </div>
+          )}
+
+          {settingsTab === 'update' && (
+            <form className="space-y-3" onSubmit={handleUpdateProfile}>
+              <input value={updateName} onChange={(e) => setUpdateName(e.target.value)} placeholder="Name (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
+              <input type="email" value={updateEmail} onChange={(e) => setUpdateEmail(e.target.value)} placeholder="Email (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
+              <input type="password" value={updatePassword} onChange={(e) => setUpdatePassword(e.target.value)} placeholder="New password (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
+              <DialogFooter>
+                <Button type="submit" disabled={isSettingsSubmitting} className="bg-[#166616] hover:bg-[#0f4d0f]">
+                  {isSettingsSubmitting ? 'Saving...' : 'Save changes'}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+
+          {settingsTab === 'delete' && (
+            <form className="space-y-4" onSubmit={handleDeleteAccount}>
+              <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                Warning: Deleting your account is permanent and cannot be undone.
+              </div>
+              <input type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} placeholder="Confirm your password" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-red-500 outline-none transition-colors" />
+              <DialogFooter>
+                <Button type="submit" disabled={isSettingsSubmitting} className="bg-red-600 hover:bg-red-700 text-white">
+                  {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
