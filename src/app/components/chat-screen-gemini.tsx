@@ -405,7 +405,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
           <div className="p-4 space-y-2 shrink-0">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-8 h-8 bg-gradient-to-br from-[#166616] to-[#166616] rounded-lg flex items-center justify-center">
+                <div className="w-8 h-8 flex-shrink-0 bg-gradient-to-br from-[#166616] to-[#166616] rounded-lg flex items-center justify-center">
                   <Sparkles className="w-4 h-4 text-white" />
                 </div>
                 {(desktopSidebarExpanded || isMobileView) ? (
@@ -583,24 +583,16 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
         <header className={`${theme === 'dark' ? 'bg-[#1e1f20] border-b border-neutral-800' : 'bg-white border-b border-neutral-200'} sticky top-0 z-10`}>
           <div className="px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              {/* Header Menu: mobile drawer toggle ONLY.
-                  On desktop, it can expand if collapsed, but never collapses. */}
-              <button
-                onClick={() => {
-                  if (isMobileView) {
-                    setMobileSidebarOpen((prev) => !prev);
-                    return;
-                  }
-                  // Desktop: only expand if collapsed (no collapsing from header)
-                  if (!desktopSidebarExpanded) {
-                    setDesktopSidebarExpanded(true);
-                  }
-                }}
-                className={`p-2 rounded-lg ${theme === 'dark' ? 'hover:bg-[#2d2e2f]' : 'hover:bg-neutral-100'}`}
-                title={isMobileView ? 'Open menu' : 'Open sidebar'}
-              >
-                <Menu className={`w-5 h-5 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`} />
-              </button>
+              {/* Header Menu: mobile drawer toggle ONLY. */}
+              {isMobileView && (
+                <button
+                  onClick={() => setMobileSidebarOpen((prev) => !prev)}
+                  className={`p-2 rounded-lg ${theme === 'dark' ? 'hover:bg-[#2d2e2f]' : 'hover:bg-neutral-100'}`}
+                  title="Open menu"
+                >
+                  <Menu className={`w-5 h-5 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`} />
+                </button>
+              )}
 
               <h1 className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
                 {currentChat?.title || 'Ask ADZA'}
