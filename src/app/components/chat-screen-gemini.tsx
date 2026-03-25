@@ -1,19 +1,40 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Send, Menu, Plus, Sun, Moon, Sparkles, MessageSquare, Settings, HelpCircle, Loader2, Search, MoreHorizontal, Share2, Pencil, Pin, Archive, Trash2, PanelLeftClose, PanelLeftOpen, LogOut } from 'lucide-react';
+import {
+  Send,
+  Menu,
+  Plus,
+  Sun,
+  Moon,
+  Sparkles,
+  MessageSquare,
+  Settings,
+  HelpCircle,
+  Loader2,
+  Search,
+  MoreHorizontal,
+  Share2,
+  Pencil,
+  Pin,
+  Archive,
+  Trash2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LogOut
+} from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
 import { logout as logoutApi } from '../../services/auth';
-import { 
-  getAllChats, 
-  createChat, 
-  getChat, 
-  sendMessage, 
+import {
+  getAllChats,
+  createChat,
+  getChat,
+  sendMessage,
   deleteChat as deleteChatApi,
   updateChatTitle
 } from '../../services/chat';
 import { handleApiError } from '../../services/api';
 import { CHAT_CATEGORIES } from '../../services/constants';
-import type { User, Chat as ChatType, ChatListItem, Message as MessageType } from '../../services/types';
+import type { User, Chat as ChatType, ChatListItem } from '../../services/types';
 
 interface ChatScreenProps {
   onLogout: () => void;
@@ -69,13 +90,17 @@ const suggestionPrompts = [
 
 export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
   const { theme, toggleTheme } = useTheme();
+
   const [isMobileView, setIsMobileView] = useState(() => window.innerWidth < 768);
   const [desktopSidebarExpanded, setDesktopSidebarExpanded] = useState(() => window.innerWidth >= 768);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
   const [chatList, setChatList] = useState<ChatListItem[]>([]);
   const [currentChat, setCurrentChat] = useState<ChatType | null>(null);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [chatMenuOpenId, setChatMenuOpenId] = useState<string | null>(null);
+
   const [pinnedChatIds, setPinnedChatIds] = useState<string[]>(() => {
     try {
       const stored = localStorage.getItem('ask-adza-pinned-chat-ids');
@@ -84,6 +109,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       return [];
     }
   });
+
   const [archivedChatIds, setArchivedChatIds] = useState<string[]>(() => {
     try {
       const stored = localStorage.getItem('ask-adza-archived-chat-ids');
@@ -92,14 +118,19 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       return [];
     }
   });
+
   const [message, setMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingChats, setIsLoadingChats] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMenuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const isDesktop = !isMobileView;
+  const desktopSidebarWidthClass = desktopSidebarExpanded ? 'w-64' : 'w-[72px]';
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = () => {
@@ -114,13 +145,23 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
     const onResize = () => {
       const nextMobile = window.innerWidth < 768;
       setIsMobileView(nextMobile);
+
+      // When switching to desktop, ensure mobile drawer closes
       if (!nextMobile) {
+        setMobileSidebarOpen(false);
+        // Keep desktop sidebar visible (expanded by default)
+        if (desktopSidebarExpanded === false && window.innerWidth >= 1024) {
+          // optional: keep whatever state user chose; do nothing
+        }
+      } else {
+        // On mobile, never auto-open
         setMobileSidebarOpen(false);
       }
     };
 
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -192,6 +233,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
   const createNewChat = () => {
     setCurrentChat(null);
     setSelectedCategory(null);
+    if (isMobileView) setMobileSidebarOpen(false);
   };
 
   const handleDeleteChat = async (chatId: string) => {
@@ -204,7 +246,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       setChatList(prev => prev.filter(chat => chat.id !== chatId));
       setPinnedChatIds(prev => prev.filter(id => id !== chatId));
       setArchivedChatIds(prev => prev.filter(id => id !== chatId));
-      
+
       if (currentChat?.id === chatId) {
         setCurrentChat(null);
       }
@@ -226,15 +268,15 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
     try {
       if (!currentChat) {
         // Create new chat with optional category
-        const category = categoryIndex !== undefined 
-          ? suggestionPrompts[categoryIndex].category 
+        const category = categoryIndex !== undefined
+          ? suggestionPrompts[categoryIndex].category
           : undefined;
-        
-        const newChat = await createChat({ 
+
+        const newChat = await createChat({
           message: userMessage,
-          category 
+          category
         });
-        
+
         setCurrentChat(newChat);
         setChatList(prev => [
           {
@@ -249,10 +291,10 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
         // Send message to existing chat
         const updatedChat = await sendMessage(currentChat.id, { message: userMessage });
         setCurrentChat(updatedChat);
-        
+
         // Update chat list title if it changed
-        setChatList(prev => prev.map(chat => 
-          chat.id === updatedChat.id 
+        setChatList(prev => prev.map(chat =>
+          chat.id === updatedChat.id
             ? { ...chat, title: updatedChat.title }
             : chat
         ));
@@ -266,9 +308,11 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
     }
   };
 
+  // NOTE: This currently still auto-sends (as in your file).
+  // You earlier asked to "fill input only, then user clicks send".
+  // We are NOT changing that behavior here since you asked only for sidebar fixes.
   const handleSuggestionClick = (prompt: string, categoryIndex: number) => {
     setMessage(prompt);
-    // We'll pass the categoryIndex when submitting
     setTimeout(() => {
       const form = document.querySelector('form');
       if (form) {
@@ -291,7 +335,6 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 
   // Get user's first name for greeting
   const userName = user.name ? user.name.split(' ')[0] : 'there';
-  const sidebarOpen = isMobileView ? mobileSidebarOpen : desktopSidebarExpanded;
 
   const visibleChats = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -340,6 +383,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 
   return (
     <div className={`min-h-screen flex ${theme === 'dark' ? 'bg-[#131314]' : 'bg-white'}`}>
+      {/* Mobile backdrop */}
       {isMobileView && mobileSidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 md:hidden"
@@ -350,9 +394,9 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       {/* Sidebar */}
       <aside
         className={`fixed left-0 top-0 z-50 h-screen transition-all duration-300 ${
-          sidebarOpen ? (desktopSidebarExpanded || isMobileView ? 'w-64' : 'w-[72px]') : 'w-0'
+          isMobileView ? 'w-64' : desktopSidebarWidthClass
         } ${theme === 'dark' ? 'bg-[#1e1f20] border-r border-neutral-800' : 'bg-neutral-50 border-r border-neutral-200'} ${
-          isMobileView ? (mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full w-64') : 'translate-x-0'
+          isMobileView ? (mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'translate-x-0'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -364,11 +408,13 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                 <div className="w-8 h-8 bg-gradient-to-br from-[#166616] to-[#166616] rounded-lg flex items-center justify-center">
                   <Sparkles className="w-4 h-4 text-white" />
                 </div>
-                {desktopSidebarExpanded || isMobileView ? (
+                {(desktopSidebarExpanded || isMobileView) ? (
                   <span className={`text-sm truncate ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>Ask ADZA</span>
                 ) : null}
               </div>
-              {!isMobileView && (
+
+              {/* Only ONE collapse/expand control on desktop (here) */}
+              {isDesktop && (
                 <button
                   onClick={() => setDesktopSidebarExpanded((prev) => !prev)}
                   className={`p-1.5 rounded-md ${theme === 'dark' ? 'hover:bg-[#2d2e2f] text-neutral-300' : 'hover:bg-neutral-200 text-neutral-700'}`}
@@ -378,24 +424,31 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                 </button>
               )}
             </div>
+
             <Button
               onClick={createNewChat}
-              className={`w-full ${desktopSidebarExpanded || isMobileView ? 'justify-start' : 'justify-center'} gap-2 ${theme === 'dark' ? 'bg-[#2d2e2f] hover:bg-[#3a3b3c] text-white' : 'bg-white hover:bg-neutral-100 text-neutral-900'} border ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-300'}`}
+              className={`w-full ${(desktopSidebarExpanded || isMobileView) ? 'justify-start' : 'justify-center'} gap-2 ${
+                theme === 'dark' ? 'bg-[#2d2e2f] hover:bg-[#3a3b3c] text-white' : 'bg-white hover:bg-neutral-100 text-neutral-900'
+              } border ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-300'}`}
               title="New chat"
             >
               <Plus className="w-4 h-4" />
               {(desktopSidebarExpanded || isMobileView) && 'New chat'}
             </Button>
 
-            {desktopSidebarExpanded || isMobileView ? (
-              <div className={`flex items-center gap-2 rounded-lg border px-3 py-2 ${theme === 'dark' ? 'border-neutral-700 bg-[#2d2e2f]' : 'border-neutral-300 bg-white'}`}>
+            {(desktopSidebarExpanded || isMobileView) ? (
+              <div className={`flex items-center gap-2 rounded-lg border px-3 py-2 ${
+                theme === 'dark' ? 'border-neutral-700 bg-[#2d2e2f]' : 'border-neutral-300 bg-white'
+              }`}>
                 <Search className={`w-4 h-4 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`} />
                 <input
                   ref={searchInputRef}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search chats"
-                  className={`w-full bg-transparent text-sm outline-none ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'}`}
+                  className={`w-full bg-transparent text-sm outline-none ${
+                    theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'
+                  }`}
                 />
               </div>
             ) : (
@@ -404,7 +457,9 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                   setDesktopSidebarExpanded(true);
                   setTimeout(() => searchInputRef.current?.focus(), 50);
                 }}
-                className={`w-full p-2 rounded-lg border flex justify-center ${theme === 'dark' ? 'border-neutral-700 bg-[#2d2e2f] text-neutral-300 hover:bg-[#3a3b3c]' : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100'}`}
+                className={`w-full p-2 rounded-lg border flex justify-center ${
+                  theme === 'dark' ? 'border-neutral-700 bg-[#2d2e2f] text-neutral-300 hover:bg-[#3a3b3c]' : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100'
+                }`}
                 title="Search chats"
               >
                 <Search className="w-4 h-4" />
@@ -417,6 +472,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
             {(desktopSidebarExpanded || isMobileView) && (
               <div className={`text-xs px-3 py-2 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-600'}`}>Recent</div>
             )}
+
             {isLoadingChats ? (
               <div className="flex justify-center py-4">
                 <Loader2 className={`w-5 h-5 animate-spin ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-400'}`} />
@@ -437,12 +493,15 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                       <MessageSquare className="w-4 h-4 flex-shrink-0" />
                       {(desktopSidebarExpanded || isMobileView) && <span className="truncate">{chat.title}</span>}
                     </div>
+
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         setChatMenuOpenId((prev) => (prev === chat.id ? null : chat.id));
                       }}
-                      className={`p-1 rounded transition-opacity ${(desktopSidebarExpanded || isMobileView) ? 'opacity-0 group-hover:opacity-100' : ''} ${theme === 'dark' ? 'hover:bg-[#3a3b3c]' : 'hover:bg-neutral-200'}`}
+                      className={`p-1 rounded transition-opacity ${(desktopSidebarExpanded || isMobileView) ? 'opacity-0 group-hover:opacity-100' : ''} ${
+                        theme === 'dark' ? 'hover:bg-[#3a3b3c]' : 'hover:bg-neutral-200'
+                      }`}
                       title="Chat actions"
                     >
                       <MoreHorizontal className="w-4 h-4" />
@@ -456,19 +515,34 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                         }`}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <button className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10" onClick={() => setChatMenuOpenId(null)}>
+                        <button
+                          className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10"
+                          onClick={() => setChatMenuOpenId(null)}
+                        >
                           <Share2 className="w-3.5 h-3.5" /> Share
                         </button>
-                        <button className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10" onClick={() => { handleRenameChat(chat.id); setChatMenuOpenId(null); }}>
+                        <button
+                          className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10"
+                          onClick={() => { handleRenameChat(chat.id); setChatMenuOpenId(null); }}
+                        >
                           <Pencil className="w-3.5 h-3.5" /> Rename
                         </button>
-                        <button className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10" onClick={() => { togglePin(chat.id); setChatMenuOpenId(null); }}>
+                        <button
+                          className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10"
+                          onClick={() => { togglePin(chat.id); setChatMenuOpenId(null); }}
+                        >
                           <Pin className="w-3.5 h-3.5" /> {pinnedChatIds.includes(chat.id) ? 'Unpin' : 'Pin'}
                         </button>
-                        <button className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10" onClick={() => { handleArchive(chat.id); setChatMenuOpenId(null); }}>
+                        <button
+                          className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10"
+                          onClick={() => { handleArchive(chat.id); setChatMenuOpenId(null); }}
+                        >
                           <Archive className="w-3.5 h-3.5" /> Archive
                         </button>
-                        <button className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 text-red-500 hover:bg-red-500/10" onClick={() => { handleDeleteChat(chat.id); setChatMenuOpenId(null); }}>
+                        <button
+                          className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 text-red-500 hover:bg-red-500/10"
+                          onClick={() => { handleDeleteChat(chat.id); setChatMenuOpenId(null); }}
+                        >
                           <Trash2 className="w-3.5 h-3.5" /> Delete
                         </button>
                       </div>
@@ -501,23 +575,33 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0" style={!isMobileView ? { marginLeft: desktopSidebarExpanded ? 256 : 72 } : undefined}>
+      <div
+        className="flex-1 flex flex-col min-w-0"
+        style={!isMobileView ? { marginLeft: desktopSidebarExpanded ? 256 : 72 } : undefined}
+      >
         {/* Header */}
         <header className={`${theme === 'dark' ? 'bg-[#1e1f20] border-b border-neutral-800' : 'bg-white border-b border-neutral-200'} sticky top-0 z-10`}>
           <div className="px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-3">
+              {/* Header Menu: mobile drawer toggle ONLY.
+                  On desktop, it can expand if collapsed, but never collapses. */}
               <button
                 onClick={() => {
                   if (isMobileView) {
                     setMobileSidebarOpen((prev) => !prev);
-                  } else {
-                    setDesktopSidebarExpanded((prev) => !prev);
+                    return;
+                  }
+                  // Desktop: only expand if collapsed (no collapsing from header)
+                  if (!desktopSidebarExpanded) {
+                    setDesktopSidebarExpanded(true);
                   }
                 }}
                 className={`p-2 rounded-lg ${theme === 'dark' ? 'hover:bg-[#2d2e2f]' : 'hover:bg-neutral-100'}`}
+                title={isMobileView ? 'Open menu' : 'Open sidebar'}
               >
                 <Menu className={`w-5 h-5 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`} />
               </button>
+
               <h1 className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
                 {currentChat?.title || 'Ask ADZA'}
               </h1>
@@ -527,6 +611,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
             <button
               onClick={toggleTheme}
               className={`p-2 rounded-lg ${theme === 'dark' ? 'hover:bg-[#2d2e2f]' : 'hover:bg-neutral-100'}`}
+              title="Toggle theme"
             >
               {theme === 'light' ? (
                 <Moon className="w-5 h-5 text-neutral-900" />
@@ -569,7 +654,6 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                 {/* Suggestion Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8">
                   {selectedCategory === null ? (
-                    // Level 1: Show category cards
                     suggestionPrompts.map((suggestion, index) => (
                       <button
                         key={index}
@@ -589,7 +673,6 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                       </button>
                     ))
                   ) : (
-                    // Level 2: Show questions for selected category
                     <>
                       <div className="col-span-full mb-2">
                         <button
@@ -605,6 +688,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                           {suggestionPrompts[selectedCategory].title}
                         </h3>
                       </div>
+
                       {suggestionPrompts[selectedCategory].questions.map((question, qIndex) => (
                         <button
                           key={qIndex}
@@ -646,6 +730,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                     </div>
                   </div>
                 ))}
+
                 {isLoading && (
                   <div className="flex gap-4">
                     <div className="w-8 h-8 rounded-full bg-[#166616] flex items-center justify-center flex-shrink-0">
@@ -663,6 +748,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                     </div>
                   </div>
                 )}
+
                 <div ref={messagesEndRef} />
               </div>
             )}
