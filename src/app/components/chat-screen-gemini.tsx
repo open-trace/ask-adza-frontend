@@ -71,7 +71,7 @@ const suggestionPrompts = [
     category: CHAT_CATEGORIES.NGOS,
     description: "Identify priority regions, overlapping climate–nutrition–market risks, and monitor program relevance using consistent, localized intelligence rather than fragmented project data.",
     questions: [
-      "Which regions show overlapping risks across climate stress, low yields, and nutrition vulnerability?",
+      "How has rainfall variability affected rice production in Sierra Leone recently?",
       "Where are smallholder farmers most exposed to price volatility for staple crops?",
       "How have agricultural conditions changed in regions where we are already operating?",
       "Which regions should be prioritized for early intervention based on combined risk indicators?"
