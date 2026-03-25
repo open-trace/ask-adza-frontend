@@ -60,9 +60,9 @@ const suggestionPrompts = [
     category: CHAT_CATEGORIES.GOVERNMENT,
     description: "Quickly understand production trends, regional risks, and food security pressures to support planning, policy design, and resource allocation, without waiting months for reports.",
     questions: [
-      "What does current crop production look like across regions compared to the last five years?",
-      "Which districts are showing declining yields despite normal rainfall patterns?",
-      "Where are climate stress indicators most closely linked to food insecurity outcomes?",
+      "What is the current state of cassava in Nigeria?",
+      "Which regions in Kenya have seen declining maize yields over the past three seasons?",
+      "Have maize yields in Kenya declined in recent seasons?",
       "How have staple crop prices evolved this season, and where are price pressures emerging?"
     ]
   },
