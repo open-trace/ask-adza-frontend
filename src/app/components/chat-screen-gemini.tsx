@@ -22,7 +22,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   LogOut,
-  X
+  X,
+  Monitor,
+  User as UserIcon
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
@@ -1038,188 +1040,181 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       </Dialog>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-  <DialogContent className="w-[95vw] sm:max-w-4xl max-h-[85vh] overflow-y-auto p-0">
-    <div className="p-6 border-b">
-      <DialogHeader>
-        <DialogTitle>Settings</DialogTitle>
-        <DialogDescription>
-          Manage your Ask ADZA profile and account preferences.
-        </DialogDescription>
-      </DialogHeader>
-    </div>
-
-    <div className="flex flex-col sm:flex-row">
-      {/* LEFT NAV */}
-      <div className="sm:w-56 border-b sm:border-b-0 sm:border-r p-4">
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => setSettingsTab('general')}
-            className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-              settingsTab === 'general'
-                ? 'bg-[#166616] text-white'
-                : 'text-neutral-700 hover:bg-neutral-100'
-            }`}
-          >
-            General
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSettingsTab('profile')}
-            className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-              settingsTab === 'profile'
-                ? 'bg-[#166616] text-white'
-                : 'text-neutral-700 hover:bg-neutral-100'
-            }`}
-          >
-            Profile
-          </button>
-        </div>
-      </div>
-
-      {/* RIGHT CONTENT */}
-      <div className="flex-1 p-6 space-y-5">
-        {settingsError && (
-          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">
-            {settingsError}
-          </p>
-        )}
-        {settingsStatus && (
-          <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-md px-3 py-2">
-            {settingsStatus}
-          </p>
-        )}
-
-        {/* GENERAL TAB */}
-        {settingsTab === 'general' && (
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-neutral-900">Theme</h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <button className="border rounded-lg py-3 hover:bg-neutral-50">
-                Light
-              </button>
-              <button className="border rounded-lg py-3 hover:bg-neutral-50">
-                Dark
-              </button>
-              <button className="border rounded-lg py-3 hover:bg-neutral-50">
-                System
-              </button>
-            </div>
+        <DialogContent className={`w-[95vw] sm:max-w-3xl max-h-[85vh] overflow-hidden rounded-2xl p-0 ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700' : 'bg-white border-neutral-200'}`}>
+          <div className={`p-6 border-b ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'}`}>
+            <DialogHeader>
+              <DialogTitle>Settings</DialogTitle>
+              <DialogDescription>
+                Manage your Ask ADZA profile and account preferences.
+              </DialogDescription>
+            </DialogHeader>
           </div>
-        )}
 
-        {/* PROFILE TAB */}
-        {settingsTab === 'profile' && (
-          <div className="space-y-5">
-            {/* ACCOUNT SUMMARY */}
-            <div className="rounded-xl border p-4 space-y-2">
-              <h3 className="text-sm font-semibold text-neutral-900">Account</h3>
-
-              {isProfileLoading ? (
-                <p className="text-sm text-neutral-500">Loading profile...</p>
-              ) : (
-                <div className="text-sm space-y-1">
-                  <div className="flex justify-between gap-6">
-                    <span className="text-neutral-500">Name</span>
-                    <span className="text-neutral-900 truncate">
-                      {profileData?.name || 'Not set'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-6">
-                    <span className="text-neutral-500">Email</span>
-                    <span className="text-neutral-900 truncate">
-                      {profileData?.email || 'Not set'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-6">
-                    <span className="text-neutral-500">Member since</span>
-                    <span className="text-neutral-900">
-                      {profileData?.createdAt
-                        ? new Date(profileData.createdAt).toLocaleDateString()
-                        : '—'}
-                    </span>
-                  </div>
-                </div>
-              )}
+          <div className="flex h-full flex-col md:grid md:grid-cols-[220px_minmax(0,1fr)]">
+            <div className={`border-b md:border-b-0 md:border-r p-4 ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'}`}>
+              <nav className="flex flex-row gap-2 md:flex-col md:gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSettingsTab('general')}
+                  className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${
+                    settingsTab === 'general'
+                      ? theme === 'dark'
+                        ? 'bg-neutral-700 text-white'
+                        : 'bg-neutral-100 text-neutral-900'
+                      : theme === 'dark'
+                        ? 'text-neutral-300 hover:bg-neutral-800'
+                        : 'text-neutral-700 hover:bg-neutral-100'
+                  }`}
+                >
+                  <Settings className="h-4 w-4" />
+                  General
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsTab('profile')}
+                  className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${
+                    settingsTab === 'profile'
+                      ? theme === 'dark'
+                        ? 'bg-neutral-700 text-white'
+                        : 'bg-neutral-100 text-neutral-900'
+                      : theme === 'dark'
+                        ? 'text-neutral-300 hover:bg-neutral-800'
+                        : 'text-neutral-700 hover:bg-neutral-100'
+                  }`}
+                >
+                  <UserIcon className="h-4 w-4" />
+                  Profile
+                </button>
+              </nav>
             </div>
 
-            {/* UPDATE PROFILE */}
-            <form
-              className="rounded-xl border p-4 space-y-3"
-              onSubmit={handleUpdateProfile}
-            >
-              <h3 className="text-sm font-semibold text-neutral-900">
-                Update profile
-              </h3>
+            <div className="overflow-y-auto p-6">
+              <div className="space-y-5">
+                {settingsError && (
+                  <p className={`rounded-lg border px-3 py-2 text-sm ${theme === 'dark' ? 'bg-red-950/40 border-red-900 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
+                    {settingsError}
+                  </p>
+                )}
+                {settingsStatus && (
+                  <p className={`rounded-lg border px-3 py-2 text-sm ${theme === 'dark' ? 'bg-green-950/40 border-green-900 text-green-300' : 'bg-green-50 border-green-200 text-green-700'}`}>
+                    {settingsStatus}
+                  </p>
+                )}
 
-              <input
-                value={updateName}
-                onChange={(e) => setUpdateName(e.target.value)}
-                placeholder="Name (optional)"
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors"
-              />
-              <input
-                type="email"
-                value={updateEmail}
-                onChange={(e) => setUpdateEmail(e.target.value)}
-                placeholder="Email (optional)"
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors"
-              />
-              <input
-                type="password"
-                value={updatePassword}
-                onChange={(e) => setUpdatePassword(e.target.value)}
-                placeholder="New password (optional)"
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors"
-              />
+                {settingsTab === 'general' && (
+                  <section className="space-y-3">
+                    <h3 className="text-lg font-medium">Theme</h3>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      {[
+                        { value: 'light' as const, label: 'Light', icon: Sun },
+                        { value: 'dark' as const, label: 'Dark', icon: Moon },
+                        { value: 'system' as const, label: 'System', icon: Monitor },
+                      ].map(({ value, label, icon: Icon }) => (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => handleThemePreferenceChange(value)}
+                          className={`rounded-2xl border px-4 py-6 text-center transition-colors ${
+                            themePreference === value
+                              ? theme === 'dark'
+                                ? 'border-neutral-500 bg-neutral-700 text-white'
+                                : 'border-neutral-300 bg-neutral-100 text-neutral-900'
+                              : theme === 'dark'
+                                ? 'border-neutral-700 hover:border-neutral-600 text-neutral-100'
+                                : 'border-neutral-200 hover:border-neutral-300 text-neutral-900'
+                          }`}
+                        >
+                          <Icon className="mx-auto mb-2 h-5 w-5" />
+                          <span className="font-medium">{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
 
-              <div className="flex justify-end pt-2">
-                <Button
-                  type="submit"
-                  disabled={isSettingsSubmitting}
-                  className="bg-[#166616] hover:bg-[#0f4d0f] text-white"
-                >
-                  {isSettingsSubmitting ? 'Saving...' : 'Save changes'}
-                </Button>
+                {settingsTab === 'profile' && (
+                  <div className="space-y-6">
+                    <section className="space-y-2">
+                      <h3 className="text-lg font-medium">Account</h3>
+                      {isProfileLoading ? (
+                        <p className={`text-sm ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>Loading profile...</p>
+                      ) : (
+                        <div className={`rounded-2xl border ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'}`}>
+                          {[
+                            { label: 'Name', value: profileData?.name || 'Not set' },
+                            { label: 'Email address', value: profileData?.email || 'Not set' },
+                            { label: 'Member since', value: profileData?.createdAt ? new Date(profileData.createdAt).toLocaleDateString() : '—' },
+                          ].map((item, index) => (
+                            <div
+                              key={item.label}
+                              className={`flex items-center justify-between gap-4 px-4 py-3 text-sm ${index !== 0 ? theme === 'dark' ? 'border-t border-neutral-700' : 'border-t border-neutral-200' : ''}`}
+                            >
+                              <span className={theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}>{item.label}</span>
+                              <span className={`truncate text-right ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>{item.value}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+
+                    <section className={`space-y-3 rounded-2xl border p-4 ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'}`}>
+                      <h3 className="text-lg font-medium">Update profile</h3>
+                      <form className="space-y-3" onSubmit={handleUpdateProfile}>
+                        <input
+                          value={updateName}
+                          onChange={(e) => setUpdateName(e.target.value)}
+                          placeholder="Name (optional)"
+                          className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500' : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'}`}
+                        />
+                        <input
+                          type="email"
+                          value={updateEmail}
+                          onChange={(e) => setUpdateEmail(e.target.value)}
+                          placeholder="Email (optional)"
+                          className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500' : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'}`}
+                        />
+                        <input
+                          type="password"
+                          value={updatePassword}
+                          onChange={(e) => setUpdatePassword(e.target.value)}
+                          placeholder="New password (optional)"
+                          className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500' : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'}`}
+                        />
+                        <div className="flex justify-end pt-1">
+                          <Button type="submit" disabled={isSettingsSubmitting} className="bg-[#166616] hover:bg-[#0f4d0f] text-white">
+                            {isSettingsSubmitting ? 'Saving...' : 'Save changes'}
+                          </Button>
+                        </div>
+                      </form>
+                    </section>
+
+                    <section className={`space-y-3 rounded-2xl border p-4 ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'}`}>
+                      <h3 className="text-lg font-medium text-red-600">Delete account</h3>
+                      <p className={`text-sm ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                        Deleting your account is permanent and cannot be undone.
+                      </p>
+                      <form className="space-y-3" onSubmit={handleDeleteAccount}>
+                        <input
+                          type="password"
+                          value={deletePassword}
+                          onChange={(e) => setDeletePassword(e.target.value)}
+                          placeholder="Confirm your password"
+                          className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-red-500' : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-red-400'}`}
+                        />
+                        <div className="flex justify-end pt-1">
+                          <Button type="submit" disabled={isSettingsSubmitting} className="bg-red-600 hover:bg-red-700 text-white">
+                            {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
+                          </Button>
+                        </div>
+                      </form>
+                    </section>
+                  </div>
+                )}
               </div>
-            </form>
-
-            {/* DANGER ZONE */}
-            <form
-              className="rounded-xl border border-red-200 p-4 space-y-3"
-              onSubmit={handleDeleteAccount}
-            >
-              <h3 className="text-sm font-semibold text-red-700">Danger zone</h3>
-              <p className="text-sm text-red-600">
-                Deleting your account is permanent and cannot be undone.
-              </p>
-
-              <input
-                type="password"
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                placeholder="Confirm your password"
-                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-red-500 outline-none transition-colors"
-              />
-
-              <div className="flex justify-end pt-2">
-                <Button
-                  type="submit"
-                  disabled={isSettingsSubmitting}
-                  className="bg-red-600 hover:bg-red-700 text-white"
-                >
-                  {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
-                </Button>
-              </div>
-            </form>
+            </div>
           </div>
-        )}
-      </div>
-    </div>
-  </DialogContent>
-</Dialog>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
