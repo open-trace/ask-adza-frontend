@@ -90,7 +90,10 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   className="w-9 h-9"
 />
               </div>
-              <span className="text-xl text-neutral-900">Ask ADZA</span>
+              <div className="leading-tight">
+  <div className="text-xl text-neutral-900">Ask ADZA</div>
+  <div className="text-[10px] text-neutral-400">By OpenTrace Africa</div>
+</div>
             </div>
             <h1 className="text-3xl text-neutral-900 tracking-tight">
               {isLogin ? 'Welcome Back' : 'Create Account'}
