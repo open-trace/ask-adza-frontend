@@ -518,7 +518,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
     <div className={`text-sm truncate ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
       Ask ADZA
     </div>
-    <div className={`text-[10px] truncate ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>
+    <div className={`text-[9px] truncate ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-400'}`}>
       By OpenTrace Africa
     </div>
   </div>
