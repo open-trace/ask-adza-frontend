@@ -82,8 +82,8 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         <div className="w-full max-w-md space-y-8">
           {/* Logo and Title */}
           <div className="space-y-2">
-            <div className="flex items-center gap-2 mb-6">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-md">
+            <div className="flex items-center">
+              <div className="w-10 h-10 flex items-center justify-center">
                 <img
   src="/OpenTrace-Favicon.png"
   alt="Ask ADZA"
