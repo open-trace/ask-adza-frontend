@@ -733,7 +733,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
               <div className="space-y-8 pt-12">
                 <div className="text-center space-y-3">
                   <div className="flex items-center justify-center gap-2 mb-2">
-                    <Sparkles className="w-8 h-8 text-[#166616]" />
+                    
                   </div>
                   <h2 className={`text-4xl ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
                     Hi {userName}, how can I help you today?
