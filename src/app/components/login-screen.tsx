@@ -87,7 +87,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 <img
   src="/OpenTrace-Favicon.png"
   alt="Ask ADZA"
-  className="w-5 h-5"
+  className="w-10 h-10"
 />
               </div>
               <span className="text-xl text-neutral-900">Ask ADZA</span>
