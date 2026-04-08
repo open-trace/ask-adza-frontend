@@ -19,7 +19,8 @@ import {
   Trash2,
   PanelLeftClose,
   PanelLeftOpen,
-  LogOut
+  LogOut,
+  X
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
@@ -488,7 +489,6 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       {isMobileView && mobileSidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 md:hidden"
-          onClick={() => setMobileSidebarOpen(false)}
         />
       )}
 
@@ -526,6 +526,16 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                   title={desktopSidebarExpanded ? 'Collapse sidebar' : 'Expand sidebar'}
                 >
                   {desktopSidebarExpanded ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+                </button>
+              )}
+              {isMobileView && (
+                <button
+                  onClick={() => setMobileSidebarOpen(false)}
+                  aria-label="Close sidebar"
+                  className={`p-1.5 rounded-md ${theme === 'dark' ? 'hover:bg-[#2d2e2f] text-neutral-300' : 'hover:bg-neutral-200 text-neutral-700'}`}
+                  title="Close sidebar"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
