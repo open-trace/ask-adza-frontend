@@ -737,8 +737,10 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
         )}
 
         {/* Chat Area */}
-        <main className="flex-1 overflow-y-auto">
-          <div className="max-w-3xl mx-auto px-4 py-8">
+        <main className="relative flex-1 overflow-y-auto">
+          <div className="absolute inset-0 bg-[url('/chat-bg.webp')] bg-repeat bg-center opacity-[0.12] pointer-events-none" />
+          <div className="absolute inset-0 bg-white/80 dark:bg-black/60 pointer-events-none" />
+          <div className="relative z-10 max-w-3xl mx-auto px-4 py-8">
             {!currentChat || currentChat.messages?.length === 0 ? (
               // Empty State
               <div className="space-y-8 pt-12">
