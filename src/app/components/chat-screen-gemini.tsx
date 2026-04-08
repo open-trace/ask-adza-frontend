@@ -834,7 +834,11 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                 {isLoading && (
                   <div className="flex gap-4">
                     <div className="w-8 h-8 rounded-full bg-[#166616] flex items-center justify-center flex-shrink-0">
-                      <Sparkles className="w-4 h-4 text-white" />
+                      <img
+  src="/OpenTrace-Favicon.png"
+  alt="Ask ADZA"
+  className="w-5 h-5"
+/>
                     </div>
                     <div className="flex-1">
                       <div className={`text-sm mb-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
