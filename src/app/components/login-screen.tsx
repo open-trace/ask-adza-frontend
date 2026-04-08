@@ -299,11 +299,26 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
           {/* Footer */}
           <p className="text-xs text-center text-neutral-500 leading-relaxed pt-4">
-            By continuing, you agree to Ask ADZA's <a href="https://opentrace.africa/policies/ask-adza-terms-of-use/">Terms of Service</a> and <a href="https://opentrace.africa/policies/ask-adza-privacy-policy/">Privacy Policy.</a> 
-            Powered by OpenTrace Africa.
-          </p>
-        </div>
-      </div>
+  By continuing, you agree to Ask ADZA's{" "}
+  <a
+    href="https://opentrace.africa/policies/ask-adza-terms-of-use/"
+    target="_blank"
+    rel="noreferrer"
+    className="text-[#166616] underline hover:opacity-80"
+  >
+    Terms of Service
+  </a>{" "}
+  and{" "}
+  <a
+    href="https://opentrace.africa/policies/ask-adza-privacy-policy/"
+    target="_blank"
+    rel="noreferrer"
+    className="text-[#166616] underline hover:opacity-80"
+  >
+    Privacy Policy
+  </a>
+  . Powered by OpenTrace Africa.
+</p>
 
       {/* Right Side - Image */}
       <div className="hidden lg:block lg:w-1/2 relative overflow-hidden">
