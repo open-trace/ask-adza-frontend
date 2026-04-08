@@ -57,12 +57,12 @@ export default function App() {
       <ThemeProvider>
         <div className="min-h-screen flex items-center justify-center bg-white">
           <div className="text-center space-y-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-[#166616] to-[#166616] rounded-xl flex items-center justify-center shadow-md mx-auto animate-pulse">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-                <path d="M2 17l10 5 10-5"/>
-                <path d="M2 12l10 5 10-5"/>
-              </svg>
+            <div className="w-12 h-12 flex items-center justify-center mx-auto animate-pulse">
+              <img
+  src="/OpenTrace-Favicon.png"
+  alt="Ask ADZA"
+  className="w-10 h-10"
+/>
             </div>
             <p className="text-neutral-600">Loading Ask ADZA...</p>
           </div>
