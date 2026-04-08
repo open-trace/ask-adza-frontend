@@ -496,7 +496,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       <aside
         className={`fixed left-0 top-0 z-50 h-screen transition-all duration-300 ${
           isMobileView ? 'w-64' : desktopSidebarWidthClass
-        } ${theme === 'dark' ? 'bg-[#1e1f20] border-r border-neutral-800' : 'bg-neutral-50 border-r border-neutral-200'} ${
+        } ${theme === 'dark' ? 'bg-[#1e1f20] border-r border-neutral-800' : 'bg-[#F6FFF6] border-r border-neutral-200'} ${
           isMobileView ? (mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'translate-x-0'
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -761,7 +761,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                         className={`p-4 rounded-xl border text-left transition-all hover:shadow-md ${
                           theme === 'dark'
                             ? 'bg-[#1e1f20] border-neutral-800 hover:border-neutral-700'
-                            : 'bg-neutral-50 border-neutral-200 hover:border-[#166616]/30'
+                            : 'bg-[#F6FFF6] border-neutral-200 hover:border-[#166616]/30'
                         }`}
                       >
                         <div className={`text-sm font-medium mb-2 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
@@ -796,7 +796,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                           className={`p-4 rounded-xl border text-left transition-all hover:shadow-md ${
                             theme === 'dark'
                               ? 'bg-[#1e1f20] border-neutral-800 hover:border-[#166616]'
-                              : 'bg-neutral-50 border-neutral-200 hover:border-[#166616]'
+                              : 'bg-[#F6FFF6] border-neutral-200 hover:border-[#166616]'
                           }`}
                         >
                           <div className={`text-sm ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-800'}`}>
@@ -833,7 +833,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                               : 'bg-[#e8f5e9] text-neutral-900'
                             : theme === 'dark'
                               ? 'bg-[#1e1f20] text-white border border-neutral-800'
-                              : 'bg-neutral-100 text-neutral-900 border border-neutral-200'
+                              : 'bg-[#F6FFF6] text-neutral-900 border border-neutral-200'
                         }`}
                       >
                         {msg.content}
@@ -874,7 +874,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
         <div className={`sticky bottom-0 ${theme === 'dark' ? 'bg-[#131314]' : 'bg-white'} border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'}`}>
           <div className="max-w-3xl mx-auto px-4 py-4">
             <form onSubmit={(e) => handleSendMessage(e, selectedCategory ?? undefined)} className="relative">
-              <div className={`flex items-end gap-2 rounded-3xl border ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-neutral-50 border-neutral-300'} px-4 py-3 focus-within:border-[#166616] transition-colors`}>
+              <div className={`flex items-end gap-2 rounded-3xl border ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-[#F6FFF6] border-neutral-300'} px-4 py-3 focus-within:border-[#166616] transition-colors`}>
                 <input
                   type="text"
                   value={message}
