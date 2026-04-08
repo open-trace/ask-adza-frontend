@@ -12,6 +12,8 @@ import {
   Loader2,
   Search,
   MoreHorizontal,
+  ChevronDown,
+  Shield,
   Share2,
   Pencil,
   Pin,
@@ -152,7 +154,9 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  const [settingsTab, setSettingsTab] = useState<'profile' | 'update' | 'delete'>('profile');
+  const [settingsTab, setSettingsTab] = useState<'general' | 'profile'>('general');
+  const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>('system');
+  const [footerMenuOpen, setFooterMenuOpen] = useState(false);
   const [profileData, setProfileData] = useState<User | null>(null);
   const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
@@ -166,6 +170,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMenuRef = useRef<HTMLDivElement>(null);
+  const footerMenuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const previousIsMobileViewRef = useRef(isMobileView);
 
@@ -212,15 +217,26 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
   }, [archivedChatIds]);
 
   useEffect(() => {
+    const storedPreference = localStorage.getItem('ask-adza-theme-preference');
+    if (storedPreference === 'light' || storedPreference === 'dark' || storedPreference === 'system') {
+      setThemePreference(storedPreference);
+    }
+  }, []);
+
+  useEffect(() => {
     const onClickOutside = (event: MouseEvent) => {
       if (chatMenuRef.current && !chatMenuRef.current.contains(event.target as Node)) {
         setChatMenuOpenId(null);
+      }
+      if (footerMenuRef.current && !footerMenuRef.current.contains(event.target as Node)) {
+        setFooterMenuOpen(false);
       }
     };
 
     const onEsc = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setChatMenuOpenId(null);
+        setFooterMenuOpen(false);
       }
     };
 
@@ -368,10 +384,24 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 
   const openSettings = () => {
     setSettingsOpen(true);
-    setSettingsTab('profile');
+    setSettingsTab('general');
     setSettingsStatus(null);
     setSettingsError(null);
+    setFooterMenuOpen(false);
     void loadProfileForSettings();
+  };
+
+  const handleThemePreferenceChange = (preference: 'light' | 'dark' | 'system') => {
+    setThemePreference(preference);
+    localStorage.setItem('ask-adza-theme-preference', preference);
+
+    const targetTheme = preference === 'system'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      : preference;
+
+    if (targetTheme !== theme) {
+      toggleTheme();
+    }
   };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -437,6 +467,10 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 
   // Get user's first name for greeting
   const userName = user.name ? user.name.split(' ')[0] : 'there';
+  const userInitial = user.name?.trim()?.charAt(0)?.toUpperCase() || 'U';
+  const userFullName = user.name?.trim() || 'User';
+  const userAvatarUrl = (user as User & { image?: string; avatarUrl?: string }).image
+    || (user as User & { image?: string; avatarUrl?: string }).avatarUrl;
 
   const visibleChats = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -676,25 +710,91 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
           </div>
 
           {/* Sidebar Footer */}
-          <div className={`mt-auto p-4 border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'} space-y-1 shrink-0`}>
-            <button
-              onClick={openSettings}
-              className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}
-            >
-              <Settings className="w-4 h-4" />
-              {(desktopSidebarExpanded || isMobileView) && 'Settings'}
-            </button>
-            <button className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}>
-              <HelpCircle className="w-4 h-4" />
-              {(desktopSidebarExpanded || isMobileView) && 'Help'}
-            </button>
-            <button
-              onClick={() => setLogoutConfirmOpen(true)}
-              className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center gap-2 transition-colors ${theme === 'dark' ? 'text-neutral-300 hover:bg-[#2d2e2f]' : 'text-neutral-700 hover:bg-white'}`}
-            >
-              <LogOut className="w-4 h-4" />
-              {(desktopSidebarExpanded || isMobileView) && 'Sign out'}
-            </button>
+          <div className={`mt-auto p-3 border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'} shrink-0`}>
+            <div className="relative" ref={footerMenuRef}>
+              {footerMenuOpen && (
+                <div
+                  className={`absolute bottom-full left-0 mb-2 w-[220px] rounded-xl border p-1 shadow-lg z-50 ${
+                    theme === 'dark' ? 'bg-[#2d2e2f] border-neutral-700' : 'bg-white border-neutral-200'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-label="Open settings"
+                    onClick={openSettings}
+                    className={`w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors ${
+                      theme === 'dark' ? 'text-neutral-200 hover:bg-[#3a3b3c]' : 'text-neutral-700 hover:bg-neutral-100'
+                    }`}
+                  >
+                    <Settings className="w-4 h-4" />
+                    Settings
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Open help center in new tab"
+                    onClick={() => {
+                      window.open('https://opentrace.africa/knowledge-center/', '_blank', 'noopener,noreferrer');
+                      setFooterMenuOpen(false);
+                    }}
+                    className={`w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors ${
+                      theme === 'dark' ? 'text-neutral-200 hover:bg-[#3a3b3c]' : 'text-neutral-700 hover:bg-neutral-100'
+                    }`}
+                  >
+                    <HelpCircle className="w-4 h-4" />
+                    Help
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Open privacy policy in new tab"
+                    onClick={() => {
+                      window.open('https://opentrace.africa/policies', '_blank', 'noopener,noreferrer');
+                      setFooterMenuOpen(false);
+                    }}
+                    className={`w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors ${
+                      theme === 'dark' ? 'text-neutral-200 hover:bg-[#3a3b3c]' : 'text-neutral-700 hover:bg-neutral-100'
+                    }`}
+                  >
+                    <Shield className="w-4 h-4" />
+                    Privacy
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Sign out"
+                    onClick={() => {
+                      setLogoutConfirmOpen(true);
+                      setFooterMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors text-red-500 hover:bg-red-500/10"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Logout
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                aria-label="Open user menu"
+                onClick={() => setFooterMenuOpen((prev) => !prev)}
+                className={`w-full rounded-xl px-2 py-2 text-left transition-colors flex items-center gap-2 ${
+                  theme === 'dark' ? 'hover:bg-[#2d2e2f] text-neutral-200' : 'hover:bg-neutral-100 text-neutral-700'
+                }`}
+              >
+                {userAvatarUrl ? (
+                  <img src={userAvatarUrl} alt={userFullName} className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-[#166616]/80 text-white text-sm flex items-center justify-center flex-shrink-0">
+                    {userInitial}
+                  </div>
+                )}
+                {(desktopSidebarExpanded || isMobileView) && (
+                  <>
+                    <span className="truncate text-sm flex-1">{userFullName}</span>
+                    <ChevronDown className={`w-4 h-4 flex-shrink-0 transition-transform ${footerMenuOpen ? 'rotate-180' : ''}`} />
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -945,13 +1045,36 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
           </DialogHeader>
 
           <div className="flex gap-2 border-b pb-3">
-            <button type="button" onClick={() => setSettingsTab('profile')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'profile' ? 'bg-[#166616] text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>View Profile</button>
-            <button type="button" onClick={() => setSettingsTab('update')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'update' ? 'bg-[#166616] text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>Update Profile</button>
-            <button type="button" onClick={() => setSettingsTab('delete')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'delete' ? 'bg-red-600 text-white' : 'text-red-600 hover:bg-red-50'}`}>Delete Account</button>
+            <button type="button" onClick={() => setSettingsTab('general')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'general' ? 'bg-[#166616] text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>General</button>
+            <button type="button" onClick={() => setSettingsTab('profile')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'profile' ? 'bg-[#166616] text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>Profile</button>
           </div>
 
           {settingsError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{settingsError}</p>}
           {settingsStatus && <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-md px-3 py-2">{settingsStatus}</p>}
+
+          {settingsTab === 'general' && (
+            <div className="space-y-5">
+              <div>
+                <h3 className="text-sm font-medium text-neutral-900 mb-3">Theme</h3>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['light', 'dark', 'system'] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => handleThemePreferenceChange(option)}
+                      className={`rounded-lg border px-3 py-3 text-sm capitalize transition-colors ${
+                        themePreference === option
+                          ? 'border-[#166616] bg-[#166616] text-white'
+                          : 'border-neutral-300 text-neutral-700 hover:bg-neutral-100'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {settingsTab === 'profile' && (
             <div className="space-y-3 text-sm">
@@ -962,36 +1085,33 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                   <div><span className="text-neutral-500">Name:</span> <span className="text-neutral-900">{profileData?.name || 'Not set'}</span></div>
                   <div><span className="text-neutral-500">Email:</span> <span className="text-neutral-900">{profileData?.email || 'Not set'}</span></div>
                   <div><span className="text-neutral-500">Member since:</span> <span className="text-neutral-900">{profileData?.createdAt ? new Date(profileData.createdAt).toLocaleDateString() : '—'}</span></div>
+                  <form className="space-y-3 pt-4 border-t mt-4" onSubmit={handleUpdateProfile}>
+                    <h3 className="text-sm font-medium text-neutral-900">Update Profile</h3>
+                    <input value={updateName} onChange={(e) => setUpdateName(e.target.value)} placeholder="Name (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
+                    <input type="email" value={updateEmail} onChange={(e) => setUpdateEmail(e.target.value)} placeholder="Email (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
+                    <input type="password" value={updatePassword} onChange={(e) => setUpdatePassword(e.target.value)} placeholder="New password (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
+                    <DialogFooter>
+                      <Button type="submit" disabled={isSettingsSubmitting} className="bg-[#166616] hover:bg-[#0f4d0f]">
+                        {isSettingsSubmitting ? 'Saving...' : 'Save changes'}
+                      </Button>
+                    </DialogFooter>
+                  </form>
+
+                  <form className="space-y-4 pt-4 border-t mt-4" onSubmit={handleDeleteAccount}>
+                    <h3 className="text-sm font-medium text-neutral-900">Delete account</h3>
+                    <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                      Warning: Deleting your account is permanent and cannot be undone.
+                    </div>
+                    <input type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} placeholder="Confirm your password" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-red-500 outline-none transition-colors" />
+                    <DialogFooter>
+                      <Button type="submit" disabled={isSettingsSubmitting} className="bg-red-600 hover:bg-red-700 text-white">
+                        {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
+                      </Button>
+                    </DialogFooter>
+                  </form>
                 </>
               )}
             </div>
-          )}
-
-          {settingsTab === 'update' && (
-            <form className="space-y-3" onSubmit={handleUpdateProfile}>
-              <input value={updateName} onChange={(e) => setUpdateName(e.target.value)} placeholder="Name (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
-              <input type="email" value={updateEmail} onChange={(e) => setUpdateEmail(e.target.value)} placeholder="Email (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
-              <input type="password" value={updatePassword} onChange={(e) => setUpdatePassword(e.target.value)} placeholder="New password (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
-              <DialogFooter>
-                <Button type="submit" disabled={isSettingsSubmitting} className="bg-[#166616] hover:bg-[#0f4d0f]">
-                  {isSettingsSubmitting ? 'Saving...' : 'Save changes'}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-
-          {settingsTab === 'delete' && (
-            <form className="space-y-4" onSubmit={handleDeleteAccount}>
-              <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                Warning: Deleting your account is permanent and cannot be undone.
-              </div>
-              <input type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} placeholder="Confirm your password" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-red-500 outline-none transition-colors" />
-              <DialogFooter>
-                <Button type="submit" disabled={isSettingsSubmitting} className="bg-red-600 hover:bg-red-700 text-white">
-                  {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
-                </Button>
-              </DialogFooter>
-            </form>
           )}
         </DialogContent>
       </Dialog>
