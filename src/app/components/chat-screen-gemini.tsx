@@ -67,7 +67,7 @@ const suggestionPrompts = [
     ]
   },
   {
-    title: "Foundations, NGOs & Development Partners",
+    title: "Development Partners & Foundations",
     category: CHAT_CATEGORIES.NGOS,
     description: "Identify priority regions, overlapping climate–nutrition–market risks, and monitor program relevance using consistent, localized intelligence rather than fragmented project data.",
     questions: [
@@ -78,7 +78,7 @@ const suggestionPrompts = [
     ]
   },
   {
-    title: "Agribusinesses & Financial Institutions",
+    title: "Private Sector Actors",
     category: CHAT_CATEGORIES.AGRIBUSINESSES,
     description: "Assess production stability, market volatility, and regional risk exposure to guide sourcing strategies, investment decisions, and agricultural finance.",
     questions: [
@@ -97,6 +97,17 @@ const suggestionPrompts = [
       "How are crop yields in our region doing compared to recent years?",
       "How have market prices for our main crops changed recently?",
       "What risks should we be aware of based on recent conditions?"
+    ]
+  },
+  {
+    title: "Entrepreneurs & Ecosystem Builders",
+    category: CHAT_CATEGORIES.AGRIBUSINESSES,
+    description: "Identify market opportunities, validate ideas, and build more relevant solutions using reliable, localized insights on agriculture, climate, and economic trends, reducing guesswork and strengthening impact at scale.",
+    questions: [
+      "Have cassava prices in Nigeria become more volatile in recent seasons?",
+      "Which regions show the highest variability in yields, and what factors are associated with that?",
+      "How do market price trends differ between surplus and deficit regions?",
+      "Where are supply risks emerging for specific crops this season?"
     ]
   }
 ];
