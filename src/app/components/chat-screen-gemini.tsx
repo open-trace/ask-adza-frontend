@@ -510,7 +510,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                   <img
   src="/OpenTrace-Favicon.png"
   alt="Ask ADZA"
-  className="w-7 h-7 object-contain"
+  className="w-9 h-9 object-contain"
 />
                 </div>
                 {(desktopSidebarExpanded || isMobileView) ? (
