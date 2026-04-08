@@ -3,7 +3,14 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Mail, Lock, Eye, EyeOff, User } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog';
 import loginImage from '../../assets/ML-Ask-ADZA.webp';
 import { login, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
@@ -25,6 +32,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
@@ -36,11 +44,9 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
     try {
       if (isLogin) {
-        // Login flow
         const response = await login({ email, password });
         onLogin(response.user);
       } else {
-        // Sign up flow - validation
         if (!firstName.trim() || !lastName.trim()) {
           setError('Please enter your first and last name');
           setIsLoading(false);
@@ -57,19 +63,16 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           return;
         }
 
-        // Combine first and last name
         const fullName = `${firstName.trim()} ${lastName.trim()}`;
-        
-        const response = await signUp({ 
-          email, 
+        const response = await signUp({
+          email,
           password,
-          name: fullName 
+          name: fullName,
         });
         onLogin(response.user);
       }
     } catch (err) {
-      const errorMessage = handleApiError(err);
-      setError(errorMessage);
+      setError(handleApiError(err));
     } finally {
       setIsLoading(false);
     }
@@ -85,23 +88,25 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <div className="flex items-center gap-2 mb-6">
               <div className="w-10 h-10 flex items-center justify-center">
                 <img
-  src="/OpenTrace-Favicon.png"
-  alt="Ask ADZA"
-  className="w-9 h-9"
-/>
+                  src="/OpenTrace-Favicon.png"
+                  alt="Ask ADZA"
+                  className="w-9 h-9"
+                />
               </div>
+
               <div className="leading-tight">
-  <div className="text-xl text-neutral-900">Ask ADZA</div>
-  <div className="text-[10px] text-neutral-400">By OpenTrace Africa</div>
-</div>
+                <div className="text-xl text-neutral-900">Ask ADZA</div>
+                <div className="text-[10px] text-neutral-400">By OpenTrace Africa</div>
+              </div>
             </div>
+
             <h1 className="text-3xl text-neutral-900 tracking-tight">
               {isLogin ? 'Welcome Back' : 'Create Account'}
             </h1>
             <p className="text-neutral-500">
-              {isLogin 
-                ? 'Sign in to access Africa’s agricultural intelligence' 
-                : 'Join Africa\'s agricultural intelligence platform'}
+              {isLogin
+                ? 'Sign in to access Africa’s agricultural intelligence'
+                : "Join Africa's agricultural intelligence platform"}
             </p>
           </div>
 
@@ -111,9 +116,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               type="button"
               onClick={() => setIsLogin(true)}
               className={`flex-1 py-2.5 rounded-lg text-sm transition-all ${
-                isLogin
-                  ? 'bg-white text-[#166616] shadow-sm'
-                  : 'text-neutral-600 hover:text-neutral-900'
+                isLogin ? 'bg-white text-[#166616] shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
               Sign In
@@ -122,9 +125,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               type="button"
               onClick={() => setIsLogin(false)}
               className={`flex-1 py-2.5 rounded-lg text-sm transition-all ${
-                !isLogin
-                  ? 'bg-white text-[#166616] shadow-sm'
-                  : 'text-neutral-600 hover:text-neutral-900'
+                !isLogin ? 'bg-white text-[#166616] shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
               Sign Up
@@ -153,6 +154,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                     />
                   </div>
                 </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="lastName" className="text-neutral-700 text-sm">
                     Last Name
@@ -210,14 +212,10 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 />
                 <button
                   type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
-                  >
-                  {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
             </div>
@@ -241,14 +239,10 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   />
                   <button
                     type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
                   >
-                    {showConfirmPassword ? (
-                      <EyeOff className="w-5 h-5" />
-                    ) : (
-                      <Eye className="w-5 h-5" />
-                    )}
+                    {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
               </div>
@@ -273,6 +267,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   />
                   <span className="text-sm text-neutral-600">Remember me</span>
                 </label>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -293,32 +288,34 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               className="w-full h-12 bg-[#166616] hover:bg-[#0f4d0f] text-white rounded-xl transition-colors shadow-sm"
               disabled={isLoading}
             >
-              {isLoading ? 'Loading...' : (isLogin ? 'Sign In' : 'Create Account')}
+              {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
             </Button>
           </form>
 
           {/* Footer */}
           <p className="text-xs text-center text-neutral-500 leading-relaxed pt-4">
-  By continuing, you agree to Ask ADZA&apos;s{" "}
-  <a
-    href="https://opentrace.africa/policies/ask-adza-terms-of-use/"
-    target="_blank"
-    rel="noreferrer"
-    className="text-[#166616] underline hover:opacity-80"
-  >
-    Terms of Service
-  </a>{" "}
-  and{" "}
-  <a
-    href="https://opentrace.africa/policies/ask-adza-privacy-policy/"
-    target="_blank"
-    rel="noreferrer"
-    className="text-[#166616] underline hover:opacity-80"
-  >
-    Privacy Policy
-  </a>
-  . Powered by OpenTrace Africa.
-</p>
+            By continuing, you agree to Ask ADZA&apos;s{' '}
+            <a
+              href="https://opentrace.africa/policies/ask-adza-terms-of-use/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#166616] underline hover:opacity-80"
+            >
+              Terms of Service
+            </a>{' '}
+            and{' '}
+            <a
+              href="https://opentrace.africa/policies/ask-adza-privacy-policy/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#166616] underline hover:opacity-80"
+            >
+              Privacy Policy
+            </a>
+            . Powered by OpenTrace Africa.
+          </p>
+        </div>
+      </div>
 
       {/* Right Side - Image */}
       <div className="hidden lg:block lg:w-1/2 relative overflow-hidden">
@@ -331,6 +328,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         />
       </div>
 
+      {/* Forgot Password Modal */}
       <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -364,7 +362,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             {!forgotPasswordSent ? (
               <Button
                 type="button"
-                className="bg-[#166616] hover:bg-[#0f4d0f]"
+                className="bg-[#166616] hover:bg-[#0f4d0f] text-white"
                 onClick={() => setForgotPasswordSent(true)}
               >
                 Send reset link
