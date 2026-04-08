@@ -299,7 +299,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
           {/* Footer */}
           <p className="text-xs text-center text-neutral-500 leading-relaxed pt-4">
-  By continuing, you agree to Ask ADZA's{" "}
+  By continuing, you agree to Ask ADZA&apos;s{" "}
   <a
     href="https://opentrace.africa/policies/ask-adza-terms-of-use/"
     target="_blank"
