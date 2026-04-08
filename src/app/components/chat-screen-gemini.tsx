@@ -1038,83 +1038,188 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       </Dialog>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Settings</DialogTitle>
-            <DialogDescription>Manage your Ask ADZA profile and account preferences.</DialogDescription>
-          </DialogHeader>
+  <DialogContent className="w-[95vw] sm:max-w-4xl max-h-[85vh] overflow-y-auto p-0">
+    <div className="p-6 border-b">
+      <DialogHeader>
+        <DialogTitle>Settings</DialogTitle>
+        <DialogDescription>
+          Manage your Ask ADZA profile and account preferences.
+        </DialogDescription>
+      </DialogHeader>
+    </div>
 
-          <div className="flex gap-2 border-b pb-3">
-            <button type="button" onClick={() => setSettingsTab('general')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'general' ? 'bg-[#166616] text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>General</button>
-            <button type="button" onClick={() => setSettingsTab('profile')} className={`px-3 py-1.5 rounded-md text-sm transition-colors ${settingsTab === 'profile' ? 'bg-[#166616] text-white' : 'text-neutral-600 hover:bg-neutral-100'}`}>Profile</button>
-          </div>
+    <div className="flex flex-col sm:flex-row">
+      {/* LEFT NAV */}
+      <div className="sm:w-56 border-b sm:border-b-0 sm:border-r p-4">
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => setSettingsTab('general')}
+            className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+              settingsTab === 'general'
+                ? 'bg-[#166616] text-white'
+                : 'text-neutral-700 hover:bg-neutral-100'
+            }`}
+          >
+            General
+          </button>
 
-          {settingsError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{settingsError}</p>}
-          {settingsStatus && <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-md px-3 py-2">{settingsStatus}</p>}
+          <button
+            type="button"
+            onClick={() => setSettingsTab('profile')}
+            className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+              settingsTab === 'profile'
+                ? 'bg-[#166616] text-white'
+                : 'text-neutral-700 hover:bg-neutral-100'
+            }`}
+          >
+            Profile
+          </button>
+        </div>
+      </div>
 
-          {settingsTab === 'general' && (
-            <div className="space-y-5">
-              <div>
-                <h3 className="text-sm font-medium text-neutral-900 mb-3">Theme</h3>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['light', 'dark', 'system'] as const).map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => handleThemePreferenceChange(option)}
-                      className={`rounded-lg border px-3 py-3 text-sm capitalize transition-colors ${
-                        themePreference === option
-                          ? 'border-[#166616] bg-[#166616] text-white'
-                          : 'border-neutral-300 text-neutral-700 hover:bg-neutral-100'
-                      }`}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              </div>
+      {/* RIGHT CONTENT */}
+      <div className="flex-1 p-6 space-y-5">
+        {settingsError && (
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+            {settingsError}
+          </p>
+        )}
+        {settingsStatus && (
+          <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-md px-3 py-2">
+            {settingsStatus}
+          </p>
+        )}
+
+        {/* GENERAL TAB */}
+        {settingsTab === 'general' && (
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold text-neutral-900">Theme</h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button className="border rounded-lg py-3 hover:bg-neutral-50">
+                Light
+              </button>
+              <button className="border rounded-lg py-3 hover:bg-neutral-50">
+                Dark
+              </button>
+              <button className="border rounded-lg py-3 hover:bg-neutral-50">
+                System
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {settingsTab === 'profile' && (
-            <div className="space-y-3 text-sm">
+        {/* PROFILE TAB */}
+        {settingsTab === 'profile' && (
+          <div className="space-y-5">
+            {/* ACCOUNT SUMMARY */}
+            <div className="rounded-xl border p-4 space-y-2">
+              <h3 className="text-sm font-semibold text-neutral-900">Account</h3>
+
               {isProfileLoading ? (
-                <p className="text-neutral-500">Loading profile...</p>
+                <p className="text-sm text-neutral-500">Loading profile...</p>
               ) : (
-                <>
-                  <div><span className="text-neutral-500">Name:</span> <span className="text-neutral-900">{profileData?.name || 'Not set'}</span></div>
-                  <div><span className="text-neutral-500">Email:</span> <span className="text-neutral-900">{profileData?.email || 'Not set'}</span></div>
-                  <div><span className="text-neutral-500">Member since:</span> <span className="text-neutral-900">{profileData?.createdAt ? new Date(profileData.createdAt).toLocaleDateString() : '—'}</span></div>
-                  <form className="space-y-3 pt-4 border-t mt-4" onSubmit={handleUpdateProfile}>
-                    <h3 className="text-sm font-medium text-neutral-900">Update Profile</h3>
-                    <input value={updateName} onChange={(e) => setUpdateName(e.target.value)} placeholder="Name (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
-                    <input type="email" value={updateEmail} onChange={(e) => setUpdateEmail(e.target.value)} placeholder="Email (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
-                    <input type="password" value={updatePassword} onChange={(e) => setUpdatePassword(e.target.value)} placeholder="New password (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors" />
-                    <DialogFooter>
-                      <Button type="submit" disabled={isSettingsSubmitting} className="bg-[#166616] hover:bg-[#0f4d0f]">
-                        {isSettingsSubmitting ? 'Saving...' : 'Save changes'}
-                      </Button>
-                    </DialogFooter>
-                  </form>
-
-                  <form className="space-y-4 pt-4 border-t mt-4" onSubmit={handleDeleteAccount}>
-                    <h3 className="text-sm font-medium text-neutral-900">Delete account</h3>
-                    <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                      Warning: Deleting your account is permanent and cannot be undone.
-                    </div>
-                    <input type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} placeholder="Confirm your password" className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-red-500 outline-none transition-colors" />
-                    <DialogFooter>
-                      <Button type="submit" disabled={isSettingsSubmitting} className="bg-red-600 hover:bg-red-700 text-white">
-                        {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </>
+                <div className="text-sm space-y-1">
+                  <div className="flex justify-between gap-6">
+                    <span className="text-neutral-500">Name</span>
+                    <span className="text-neutral-900 truncate">
+                      {profileData?.name || 'Not set'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-6">
+                    <span className="text-neutral-500">Email</span>
+                    <span className="text-neutral-900 truncate">
+                      {profileData?.email || 'Not set'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-6">
+                    <span className="text-neutral-500">Member since</span>
+                    <span className="text-neutral-900">
+                      {profileData?.createdAt
+                        ? new Date(profileData.createdAt).toLocaleDateString()
+                        : '—'}
+                    </span>
+                  </div>
+                </div>
               )}
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+
+            {/* UPDATE PROFILE */}
+            <form
+              className="rounded-xl border p-4 space-y-3"
+              onSubmit={handleUpdateProfile}
+            >
+              <h3 className="text-sm font-semibold text-neutral-900">
+                Update profile
+              </h3>
+
+              <input
+                value={updateName}
+                onChange={(e) => setUpdateName(e.target.value)}
+                placeholder="Name (optional)"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors"
+              />
+              <input
+                type="email"
+                value={updateEmail}
+                onChange={(e) => setUpdateEmail(e.target.value)}
+                placeholder="Email (optional)"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors"
+              />
+              <input
+                type="password"
+                value={updatePassword}
+                onChange={(e) => setUpdatePassword(e.target.value)}
+                placeholder="New password (optional)"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-[#166616] outline-none transition-colors"
+              />
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  type="submit"
+                  disabled={isSettingsSubmitting}
+                  className="bg-[#166616] hover:bg-[#0f4d0f] text-white"
+                >
+                  {isSettingsSubmitting ? 'Saving...' : 'Save changes'}
+                </Button>
+              </div>
+            </form>
+
+            {/* DANGER ZONE */}
+            <form
+              className="rounded-xl border border-red-200 p-4 space-y-3"
+              onSubmit={handleDeleteAccount}
+            >
+              <h3 className="text-sm font-semibold text-red-700">Danger zone</h3>
+              <p className="text-sm text-red-600">
+                Deleting your account is permanent and cannot be undone.
+              </p>
+
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Confirm your password"
+                className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-red-500 outline-none transition-colors"
+              />
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  type="submit"
+                  disabled={isSettingsSubmitting}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                >
+                  {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        )}
+      </div>
+    </div>
+  </DialogContent>
+</Dialog>
     </div>
   );
 }
