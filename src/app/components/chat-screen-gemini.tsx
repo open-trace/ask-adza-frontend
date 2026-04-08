@@ -1050,7 +1050,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
             </DialogHeader>
           </div>
 
-          <div className="flex h-full flex-col md:grid md:grid-cols-[220px_minmax(0,1fr)]">
+          <div className="flex flex-1 min-h-0 flex-col md:grid md:grid-cols-[220px_minmax(0,1fr)]">
             <div className={`border-b md:border-b-0 md:border-r p-4 ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'}`}>
               <nav className="flex flex-row gap-2 md:flex-col md:gap-1">
                 <button
@@ -1088,7 +1088,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
               </nav>
             </div>
 
-            <div className="overflow-y-auto p-6">
+            <div className="min-h-0 overflow-y-auto p-6">
               <div className="space-y-5">
                 {settingsError && (
                   <p className={`rounded-lg border px-3 py-2 text-sm ${theme === 'dark' ? 'bg-red-950/40 border-red-900 text-red-300' : 'bg-red-50 border-red-200 text-red-700'}`}>
@@ -1143,7 +1143,6 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                           {[
                             { label: 'Name', value: profileData?.name || 'Not set' },
                             { label: 'Email address', value: profileData?.email || 'Not set' },
-                            { label: 'Member since', value: profileData?.createdAt ? new Date(profileData.createdAt).toLocaleDateString() : '—' },
                           ].map((item, index) => (
                             <div
                               key={item.label}
