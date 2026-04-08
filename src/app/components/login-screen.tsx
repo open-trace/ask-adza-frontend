@@ -83,12 +83,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           {/* Logo and Title */}
           <div className="space-y-2">
             <div className="flex items-center gap-2 mb-6">
-              <div className="w-10 h-10 bg-gradient-to-br from-[#166616] to-[#166616] rounded-xl flex items-center justify-center shadow-md">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                  <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-                  <path d="M2 17l10 5 10-5"/>
-                  <path d="M2 12l10 5 10-5"/>
-                </svg>
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-md">
+                <img
+  src="/OpenTrace-Favicon.png"
+  alt="Ask ADZA"
+  className="w-5 h-5"
+/>
               </div>
               <span className="text-xl text-neutral-900">Ask ADZA</span>
             </div>
