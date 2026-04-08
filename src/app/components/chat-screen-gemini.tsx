@@ -514,8 +514,15 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 />
                 </div>
                 {(desktopSidebarExpanded || isMobileView) ? (
-                  <span className={`text-sm truncate ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>Ask ADZA</span>
-                ) : null}
+  <div className="leading-tight min-w-0">
+    <div className={`text-sm truncate ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
+      Ask ADZA
+    </div>
+    <div className={`text-[10px] truncate ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>
+      By OpenTrace Africa
+    </div>
+  </div>
+) : null}
               </div>
 
               {/* Only ONE collapse/expand control on desktop (here) */}
