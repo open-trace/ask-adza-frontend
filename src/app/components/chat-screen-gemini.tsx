@@ -167,6 +167,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMenuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const previousIsMobileViewRef = useRef(isMobileView);
 
   const isDesktop = !isMobileView;
   const desktopSidebarWidthClass = desktopSidebarExpanded ? 'w-64' : 'w-[72px]';
@@ -183,18 +184,17 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
   useEffect(() => {
     const onResize = () => {
       const nextMobile = window.innerWidth < 768;
+      const previousMobile = previousIsMobileViewRef.current;
       setIsMobileView(nextMobile);
+      previousIsMobileViewRef.current = nextMobile;
 
-      // When switching to desktop, ensure mobile drawer closes
-      if (!nextMobile) {
+      // When switching from mobile to desktop, ensure mobile drawer closes
+      if (previousMobile && !nextMobile) {
         setMobileSidebarOpen(false);
         // Keep desktop sidebar visible (expanded by default)
         if (desktopSidebarExpanded === false && window.innerWidth >= 1024) {
           // optional: keep whatever state user chose; do nothing
         }
-      } else {
-        // On mobile, never auto-open
-        setMobileSidebarOpen(false);
       }
     };
 
@@ -488,7 +488,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       {/* Mobile backdrop */}
       {isMobileView && mobileSidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          className="fixed inset-0 z-40 bg-black/50 md:hidden pointer-events-none"
         />
       )}
 
