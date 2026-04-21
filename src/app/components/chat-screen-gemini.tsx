@@ -537,7 +537,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="h-full flex flex-col overflow-hidden">
+        <div className="h-full flex flex-col">
           {/* Sidebar Header */}
           <div className="p-4 space-y-2 shrink-0">
             <div className="flex items-center justify-between mb-4">
@@ -626,7 +626,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
           </div>
 
           {/* Chat History */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-2">
+          <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-20">
             {(desktopSidebarExpanded || isMobileView) && (
               <div className={`text-xs px-3 py-2 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-600'}`}>Recent</div>
             )}
