@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { LoginScreen } from './components/login-screen';
 import { ChatScreenGemini } from './components/chat-screen-gemini';
 import { ThemeProvider } from './components/theme-provider';
+import { InstallPwaPrompt } from './components/install-pwa-prompt';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
 import type { User } from '../services/types';
 
@@ -73,6 +74,7 @@ export default function App() {
 
   return (
     <ThemeProvider>
+      <InstallPwaPrompt />
       {!isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
       ) : (

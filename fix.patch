@@ -1,0 +1,495 @@
+diff --git a/index.html b/index.html
+index a4161647e7af8b1907a49920f5272585f012f2c5..b0ffeaad6daab76adba27b36de2473c3ceba8228 100644
+--- a/index.html
++++ b/index.html
+@@ -1,18 +1,23 @@
+ 
+   <!DOCTYPE html>
+   <html lang="en">
+     <head>
+       <meta charset="UTF-8" />
+       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++      <meta name="theme-color" content="#166616" />
++      <meta name="apple-mobile-web-app-capable" content="yes" />
++      <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+       <meta property="og:image" content="/OpenTrace-Favicon.png" />
+ <meta name="twitter:image" content="/OpenTrace-Favicon.png" />
+       <link rel="icon" type="image/png" href="/OpenTrace-Favicon.png" />
++      <link rel="manifest" href="/manifest.webmanifest" />
++      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+       <title>Ask ADZA</title>
+     </head>
+ 
+     <body>
+       <div id="root"></div>
+       <script type="module" src="/src/main.tsx"></script>
+     </body>
+   </html>
+   
+diff --git a/package.json b/package.json
+index 722997ff98787d2f443b463bacac31fc1291864a..b4a176ece44dc54988d9001d351e8148c581b3c9 100644
+--- a/package.json
++++ b/package.json
+@@ -64,26 +64,26 @@
+     "vaul": "1.1.2"
+   },
+   "devDependencies": {
+     "@tailwindcss/vite": "4.1.12",
+     "@vitejs/plugin-react": "4.7.0",
+     "tailwindcss": "4.1.12",
+     "vite": "6.3.5"
+   },
+   "peerDependencies": {
+     "react": "18.3.1",
+     "react-dom": "18.3.1"
+   },
+   "peerDependenciesMeta": {
+     "react": {
+       "optional": true
+     },
+     "react-dom": {
+       "optional": true
+     }
+   },
+   "pnpm": {
+     "overrides": {
+       "vite": "6.3.5"
+     }
+   }
+-}
+\ No newline at end of file
++}
+diff --git a/public/apple-touch-icon.png b/public/apple-touch-icon.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..c22307801186755f17cb2fd7d8f6ecec8ff102aa
+GIT binary patch
+literal 419
+zcmeAS@N?(olHy`uVBq!ia0vp^TR@nD4M^IaWiw)6V9fG#aSW-r_4bk>F9QPyi($wf
+zmp|4F{5?yYd1KaHlKipA<-mo63<DDhDd*;e2f@rXHYk&a7s`~7f-(((>cGrouofWm
+z7)&>JBPH5-da0vZjFAkt!!3sg0x3R+>fRAOf4aA}sF>_AVBj-&y85}Sb4q9e09c`h
+A%K!iX
+
+literal 0
+HcmV?d00001
+
+diff --git a/public/manifest.webmanifest b/public/manifest.webmanifest
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b9566491914a6e866829f6bccfece6e4c259059
+--- /dev/null
++++ b/public/manifest.webmanifest
+@@ -0,0 +1,29 @@
++{
++  "name": "Ask ADZA",
++  "short_name": "Ask ADZA",
++  "description": "Africa agricultural intelligence assistant by OpenTrace Africa.",
++  "start_url": "/",
++  "scope": "/",
++  "display": "standalone",
++  "orientation": "portrait",
++  "background_color": "#ffffff",
++  "theme_color": "#166616",
++  "icons": [
++    {
++      "src": "/pwa-192x192.png",
++      "sizes": "192x192",
++      "type": "image/png"
++    },
++    {
++      "src": "/pwa-512x512.png",
++      "sizes": "512x512",
++      "type": "image/png"
++    },
++    {
++      "src": "/pwa-512x512.png",
++      "sizes": "512x512",
++      "type": "image/png",
++      "purpose": "maskable any"
++    }
++  ]
++}
+diff --git a/public/offline.html b/public/offline.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..ad880c9fc398abe2eebb7ef0c384ef12eee76508
+--- /dev/null
++++ b/public/offline.html
+@@ -0,0 +1,46 @@
++<!doctype html>
++<html lang="en">
++  <head>
++    <meta charset="UTF-8" />
++    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++    <title>Ask ADZA - Offline</title>
++    <style>
++      body {
++        margin: 0;
++        min-height: 100vh;
++        display: grid;
++        place-items: center;
++        font-family: "IBM Plex Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
++        background: #f8fafc;
++        color: #0f172a;
++      }
++      .card {
++        max-width: 420px;
++        margin: 1rem;
++        border: 1px solid #e2e8f0;
++        border-radius: 16px;
++        background: #ffffff;
++        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.08);
++        padding: 1.25rem;
++      }
++      h1 {
++        margin: 0 0 0.5rem;
++        font-size: 1.25rem;
++      }
++      p {
++        margin: 0;
++        line-height: 1.5;
++        color: #334155;
++      }
++    </style>
++  </head>
++  <body>
++    <main class="card">
++      <h1>You're offline</h1>
++      <p>
++        Ask ADZA is not connected right now. Reconnect to continue real-time chat,
++        and this app will automatically resume once network is available.
++      </p>
++    </main>
++  </body>
++</html>
+diff --git a/public/pwa-192x192.png b/public/pwa-192x192.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..583985a0668fe50743908cb3937e51546b4b0a11
+GIT binary patch
+literal 450
+zcmeAS@N?(olHy`uVBq!ia0vp^2SAvE4M+yv$zf+;VC?jCaSW-r_4cwMF9QPyi($wf
+zmp|4F!Z{@?8ok$DlKipC<p4thg8_pC0}lfm19Jl-)wyf}jI=No$-ziWT6pCEgA(P&
+a>gfhtnrpzZsL2`_Hw>PxelF{r5}E+<lS+*M
+
+literal 0
+HcmV?d00001
+
+diff --git a/public/pwa-512x512.png b/public/pwa-512x512.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..1335f9aebe7afa0ca60a5b65b5b50fa08abb632b
+GIT binary patch
+literal 1820
+zcmeAS@N?(olHy`uVBq!ia0y~yU;;9k7&zE~)R&4YzZe+U9(%ethE&{od(DuMfq~<&
+zL5PpiKiLLOyP_iw>%**=8U6$*F*E?Bco-NGfV!9&7$g`N4ggs|GYl9ANs*`=VF^*D
+zBa|cDgiVaFJAt|+7!-;37m6(g45L9rAXSV85y6}=8bqT(1S?KQ%OZj`4$(n$U@q&K
+X-q^o47jIJs)>;gnu6{1-oD!M<q1&04
+
+literal 0
+HcmV?d00001
+
+diff --git a/public/sw.js b/public/sw.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..c982772e7c44b13f6cf8b09cda51962cc0fbe7ab
+--- /dev/null
++++ b/public/sw.js
+@@ -0,0 +1,99 @@
++const CACHE_VERSION = 'ask-adza-v1';
++const APP_SHELL_CACHE = `app-shell-${CACHE_VERSION}`;
++const IMAGE_CACHE = `images-${CACHE_VERSION}`;
++const API_CACHE = `api-${CACHE_VERSION}`;
++
++const PRECACHE_URLS = ['/', '/offline.html', '/manifest.webmanifest', '/OpenTrace-Favicon.png'];
++
++self.addEventListener('install', (event) => {
++  event.waitUntil(
++    caches
++      .open(APP_SHELL_CACHE)
++      .then((cache) => cache.addAll(PRECACHE_URLS))
++      .then(() => self.skipWaiting())
++  );
++});
++
++self.addEventListener('activate', (event) => {
++  event.waitUntil(
++    caches
++      .keys()
++      .then((keys) =>
++        Promise.all(
++          keys
++            .filter(
++              (key) =>
++                ![APP_SHELL_CACHE, IMAGE_CACHE, API_CACHE].includes(key)
++            )
++            .map((key) => caches.delete(key))
++        )
++      )
++      .then(() => self.clients.claim())
++  );
++});
++
++const networkFirst = async (request, cacheName, fallback) => {
++  const cache = await caches.open(cacheName);
++  try {
++    const response = await fetch(request);
++    if (response && response.status === 200) {
++      cache.put(request, response.clone());
++    }
++    return response;
++  } catch {
++    const cached = await cache.match(request);
++    if (cached) {
++      return cached;
++    }
++    if (fallback) {
++      return caches.match(fallback);
++    }
++    throw new Error('Network unavailable and no cache');
++  }
++};
++
++const cacheFirst = async (request, cacheName) => {
++  const cache = await caches.open(cacheName);
++  const cached = await cache.match(request);
++  if (cached) {
++    return cached;
++  }
++
++  const response = await fetch(request);
++  if (response && response.status === 200) {
++    cache.put(request, response.clone());
++  }
++  return response;
++};
++
++self.addEventListener('fetch', (event) => {
++  const { request } = event;
++  if (request.method !== 'GET') {
++    return;
++  }
++
++  const url = new URL(request.url);
++
++  if (request.mode === 'navigate') {
++    event.respondWith(networkFirst(request, APP_SHELL_CACHE, '/offline.html'));
++    return;
++  }
++
++  if (request.destination === 'image' || /\.(png|jpg|jpeg|gif|svg|webp)$/i.test(url.pathname)) {
++    event.respondWith(cacheFirst(request, IMAGE_CACHE));
++    return;
++  }
++
++  if (url.pathname.startsWith('/api/')) {
++    event.respondWith(networkFirst(request, API_CACHE));
++    return;
++  }
++
++  if (
++    request.destination === 'script' ||
++    request.destination === 'style' ||
++    request.destination === 'font'
++  ) {
++    event.respondWith(networkFirst(request, APP_SHELL_CACHE));
++  }
++});
+diff --git a/src/app/App.tsx b/src/app/App.tsx
+index 3873679461bb8e21b39aa308a33790222c2f240d..93d20a9b715e8ee970834c3b62edf4cbe529d6c6 100644
+--- a/src/app/App.tsx
++++ b/src/app/App.tsx
+@@ -1,29 +1,30 @@
+ import { useState, useEffect } from 'react';
+ import { LoginScreen } from './components/login-screen';
+ import { ChatScreenGemini } from './components/chat-screen-gemini';
+ import { ThemeProvider } from './components/theme-provider';
++import { InstallPwaPrompt } from './components/install-pwa-prompt';
+ import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
+ import type { User } from '../services/types';
+ 
+ export default function App() {
+   const [isLoggedIn, setIsLoggedIn] = useState(false);
+   const [user, setUser] = useState<User | null>(null);
+   const [isLoading, setIsLoading] = useState(true);
+ 
+   // Check authentication on mount
+   useEffect(() => {
+     const checkAuth = async () => {
+       if (isAuthenticated()) {
+         try {
+           const userData = await getCurrentUser();
+           setUser(userData);
+           setIsLoggedIn(true);
+         } catch (error) {
+           // Token is invalid or expired
+           clearAuthToken();
+           setIsLoggedIn(false);
+           setUser(null);
+         }
+       }
+       setIsLoading(false);
+     };
+@@ -51,33 +52,34 @@ export default function App() {
+     setUser(null);
+   };
+ 
+   // Show loading state while checking authentication
+   if (isLoading) {
+     return (
+       <ThemeProvider>
+         <div className="min-h-screen flex items-center justify-center bg-white">
+           <div className="text-center space-y-4">
+             <div className="w-12 h-12 flex items-center justify-center mx-auto animate-pulse">
+               <img
+   src="/OpenTrace-Favicon.png"
+   alt="Ask ADZA"
+   className="w-10 h-10"
+ />
+             </div>
+             <p className="text-neutral-600">Loading Ask ADZA...</p>
+           </div>
+         </div>
+       </ThemeProvider>
+     );
+   }
+ 
+   return (
+     <ThemeProvider>
++      <InstallPwaPrompt />
+       {!isLoggedIn ? (
+         <LoginScreen onLogin={handleLogin} />
+       ) : (
+         <ChatScreenGemini onLogout={handleLogout} user={user!} />
+       )}
+     </ThemeProvider>
+   );
+ }
+diff --git a/src/app/components/install-pwa-prompt.tsx b/src/app/components/install-pwa-prompt.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..1cb7f7d92d2db2adf47683f226667201f84cdacc
+--- /dev/null
++++ b/src/app/components/install-pwa-prompt.tsx
+@@ -0,0 +1,104 @@
++import { useEffect, useMemo, useState } from 'react';
++import { Download, X } from 'lucide-react';
++import { Button } from './ui/button';
++
++type BeforeInstallPromptEvent = Event & {
++  prompt: () => Promise<void>;
++  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
++};
++
++const isIosSafari = (): boolean => {
++  const ua = window.navigator.userAgent;
++  const isIOS = /iphone|ipad|ipod/i.test(ua);
++  const isWebkit = /webkit/i.test(ua);
++  const isCriOS = /crios|fxios|opios|edgios/i.test(ua);
++  return isIOS && isWebkit && !isCriOS;
++};
++
++export function InstallPwaPrompt() {
++  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
++  const [isInstalled, setIsInstalled] = useState(false);
++  const [dismissed, setDismissed] = useState(false);
++
++  const showIosHint = useMemo(() => {
++    const standalone = window.matchMedia('(display-mode: standalone)').matches;
++    return isIosSafari() && !standalone;
++  }, []);
++
++  useEffect(() => {
++    const standalone = window.matchMedia('(display-mode: standalone)').matches;
++    const fromNavigator = (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
++    if (standalone || fromNavigator) {
++      setIsInstalled(true);
++    }
++
++    const onBeforeInstallPrompt = (event: Event) => {
++      event.preventDefault();
++      setDeferredPrompt(event as BeforeInstallPromptEvent);
++    };
++
++    const onInstalled = () => {
++      setIsInstalled(true);
++      setDeferredPrompt(null);
++    };
++
++    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
++    window.addEventListener('appinstalled', onInstalled);
++
++    return () => {
++      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
++      window.removeEventListener('appinstalled', onInstalled);
++    };
++  }, []);
++
++  if (isInstalled || dismissed) {
++    return null;
++  }
++
++  const installFromPrompt = async () => {
++    if (!deferredPrompt) {
++      return;
++    }
++
++    await deferredPrompt.prompt();
++    const choice = await deferredPrompt.userChoice;
++    if (choice.outcome === 'accepted') {
++      setIsInstalled(true);
++    }
++    setDeferredPrompt(null);
++  };
++
++  if (!deferredPrompt && !showIosHint) {
++    return null;
++  }
++
++  return (
++    <div className="fixed bottom-4 right-4 z-[100] w-[calc(100%-2rem)] max-w-sm rounded-xl border border-neutral-200 bg-white/95 shadow-lg backdrop-blur-sm p-4">
++      <button
++        type="button"
++        aria-label="Dismiss install prompt"
++        onClick={() => setDismissed(true)}
++        className="absolute right-2 top-2 rounded p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700"
++      >
++        <X className="h-4 w-4" />
++      </button>
++
++      <p className="text-sm font-medium text-neutral-900">Install Ask ADZA</p>
++      <p className="mt-1 text-xs text-neutral-600">
++        {deferredPrompt
++          ? 'Add Ask ADZA to your device for a faster, app-like experience.'
++          : 'On iPhone/iPad, tap Share and choose “Add to Home Screen”.'}
++      </p>
++
++      {deferredPrompt && (
++        <Button
++          onClick={installFromPrompt}
++          className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 bg-[#166616] hover:bg-[#145914]"
++        >
++          <Download className="h-4 w-4" />
++          Install App
++        </Button>
++      )}
++    </div>
++  );
++}
+diff --git a/src/main.tsx b/src/main.tsx
+index 3b6615ff9ff0de94d53927faef54c332d674d511..f45032adf6a246990f2b036cd4bf2bee0af4d110 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -1,9 +1,17 @@
+ 
+   import { createRoot } from "react-dom/client";
+   import App from "./app/App.tsx";
+   import "./styles/fonts.css";
+   import "./styles/theme.css";
+   import "./styles/tailwind.css";
+ 
++  if ("serviceWorker" in navigator) {
++    window.addEventListener("load", () => {
++      navigator.serviceWorker.register("/sw.js").catch((error) => {
++        console.error("Service worker registration failed:", error);
++      });
++    });
++  }
++
+   createRoot(document.getElementById("root")!).render(<App />);
+   
+ 
+)
