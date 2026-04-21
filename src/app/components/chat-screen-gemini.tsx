@@ -857,7 +857,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 
         {/* Chat Area */}
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-3xl mx-auto px-4 py-8">
+          <div className="max-w-5xl mx-auto px-4 py-8">
             {!currentChat || currentChat.messages?.length === 0 ? (
               // Empty State
               <div className="space-y-8 pt-12">
@@ -871,7 +871,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                 </div>
 
                 {/* Suggestion Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4 mt-8">
                   {selectedCategory === null ? (
                     suggestionPrompts.map((suggestion, index) => (
                       <button
