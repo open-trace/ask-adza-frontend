@@ -13,7 +13,7 @@ import {
   Search,
   MoreHorizontal,
   ChevronDown,
-  Shield,
+  ChevronRight,
   Share2,
   Pencil,
   Pin,
@@ -42,6 +42,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog';
+import { Textarea } from './ui/textarea';
 import {
   getAllChats,
   createChat,
@@ -159,6 +160,10 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
   const [settingsTab, setSettingsTab] = useState<'general' | 'profile'>('general');
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>('system');
   const [footerMenuOpen, setFooterMenuOpen] = useState(false);
+  const [helpMenuOpen, setHelpMenuOpen] = useState(false);
+  const [reportBugOpen, setReportBugOpen] = useState(false);
+  const [reportBugTitle, setReportBugTitle] = useState('');
+  const [reportBugDescription, setReportBugDescription] = useState('');
   const [profileData, setProfileData] = useState<User | null>(null);
   const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
@@ -530,14 +535,14 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 z-50 h-screen transition-all duration-300 ${
+        className={`fixed left-0 top-0 z-50 h-[100dvh] transition-all duration-300 ${
           isMobileView ? 'w-64' : desktopSidebarWidthClass
         } ${theme === 'dark' ? 'bg-[#1e1f20] border-r border-neutral-800' : 'bg-[#FBFFFB] border-r border-neutral-200'} ${
           isMobileView ? (mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full') : 'translate-x-0'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="h-full flex flex-col">
+        <div className="h-full flex flex-col overflow-hidden">
           {/* Sidebar Header */}
           <div className="p-4 space-y-2 shrink-0">
             <div className="flex items-center justify-between mb-4">
@@ -626,7 +631,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
           </div>
 
           {/* Chat History */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-20">
+          <div className="flex-1 min-h-0 overflow-y-auto px-2">
             {(desktopSidebarExpanded || isMobileView) && (
               <div className={`text-xs px-3 py-2 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-600'}`}>Recent</div>
             )}
@@ -712,7 +717,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
           </div>
 
           {/* Sidebar Footer */}
-          <div className={`mt-auto p-3 border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'} shrink-0`}>
+          <div className={`p-3 border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'} shrink-0`}>
             <div className="relative" ref={footerMenuRef}>
               {footerMenuOpen && (
                 <div
@@ -733,32 +738,67 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                   </button>
                   <button
                     type="button"
-                    aria-label="Open help center in new tab"
+                    aria-label="Toggle help submenu"
                     onClick={() => {
-                      window.open('https://opentrace.africa/knowledge-center/', '_blank', 'noopener,noreferrer');
-                      setFooterMenuOpen(false);
+                      setHelpMenuOpen((prev) => !prev);
                     }}
                     className={`w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors ${
                       theme === 'dark' ? 'text-neutral-200 hover:bg-[#3a3b3c]' : 'text-neutral-700 hover:bg-neutral-100'
                     }`}
                   >
                     <HelpCircle className="w-4 h-4" />
-                    Help
+                    <span className="flex-1">Help</span>
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${helpMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
-                  <button
-                    type="button"
-                    aria-label="Open privacy policy in new tab"
-                    onClick={() => {
-                      window.open('https://opentrace.africa/policies', '_blank', 'noopener,noreferrer');
-                      setFooterMenuOpen(false);
-                    }}
-                    className={`w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors ${
-                      theme === 'dark' ? 'text-neutral-200 hover:bg-[#3a3b3c]' : 'text-neutral-700 hover:bg-neutral-100'
-                    }`}
-                  >
-                    <Shield className="w-4 h-4" />
-                    Privacy
-                  </button>
+                  {helpMenuOpen && (
+                    <div className="pl-3 pr-1 pb-1 space-y-1">
+                      <button
+                        type="button"
+                        aria-label="Open help center in new tab"
+                        onClick={() => {
+                          window.open('https://opentrace.africa/knowledge-center/', '_blank', 'noopener,noreferrer');
+                          setFooterMenuOpen(false);
+                          setHelpMenuOpen(false);
+                        }}
+                        className={`w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors ${
+                          theme === 'dark' ? 'text-neutral-300 hover:bg-[#3a3b3c]' : 'text-neutral-700 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                        Help Center
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Open privacy policy in new tab"
+                        onClick={() => {
+                          window.open('https://opentrace.africa/policies', '_blank', 'noopener,noreferrer');
+                          setFooterMenuOpen(false);
+                          setHelpMenuOpen(false);
+                        }}
+                        className={`w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors ${
+                          theme === 'dark' ? 'text-neutral-300 hover:bg-[#3a3b3c]' : 'text-neutral-700 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                        Privacy
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Open report bug modal"
+                        onClick={() => {
+                          setReportBugOpen(true);
+                          setFooterMenuOpen(false);
+                          setHelpMenuOpen(false);
+                        }}
+                        className={`w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors ${
+                          theme === 'dark' ? 'text-neutral-300 hover:bg-[#3a3b3c]' : 'text-neutral-700 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                        Report a bug
+                      </button>
+                    </div>
+                  )}
                   <button
                     type="button"
                     aria-label="Sign out"
@@ -881,6 +921,10 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                           theme === 'dark'
                             ? 'bg-[#1e1f20] border-neutral-800 hover:border-neutral-700'
                             : 'bg-[#FBFFFB] border-neutral-200 hover:border-[#166616]/30'
+                        } ${
+                          suggestionPrompts.length % 2 !== 0 && index === suggestionPrompts.length - 1
+                            ? 'sm:col-span-2 sm:mx-auto sm:w-[calc(50%-0.5rem)]'
+                            : ''
                         }`}
                       >
                         <div className={`text-sm font-medium mb-2 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
@@ -1310,6 +1354,65 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
     </div>
   </DialogContent>
 </Dialog>
+
+      <Dialog open={reportBugOpen} onOpenChange={setReportBugOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Report a bug</DialogTitle>
+            <DialogDescription>
+              Share the issue details and we&apos;ll investigate.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              console.log('Bug report submitted:', {
+                title: reportBugTitle,
+                description: reportBugDescription,
+              });
+              setReportBugOpen(false);
+              setReportBugTitle('');
+              setReportBugDescription('');
+            }}
+          >
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Title</label>
+              <input
+                type="text"
+                value={reportBugTitle}
+                onChange={(e) => setReportBugTitle(e.target.value)}
+                className={`w-full rounded-md border px-3 py-2 text-sm outline-none focus:border-[#166616] ${
+                  theme === 'dark'
+                    ? 'bg-[#1e1f20] border-neutral-700 text-white placeholder:text-neutral-500'
+                    : 'bg-white border-neutral-300 text-neutral-900 placeholder:text-neutral-500'
+                }`}
+                placeholder="Short summary of the issue"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Description</label>
+              <Textarea
+                value={reportBugDescription}
+                onChange={(e) => setReportBugDescription(e.target.value)}
+                className={`min-h-28 ${
+                  theme === 'dark'
+                    ? 'bg-[#1e1f20] border-neutral-700 text-white placeholder:text-neutral-500'
+                    : 'bg-white border-neutral-300 text-neutral-900 placeholder:text-neutral-500'
+                }`}
+                placeholder="What happened, and how can we reproduce it?"
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button type="submit" className="bg-[#166616] hover:bg-[#0f4d0f]">
+                Submit
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
