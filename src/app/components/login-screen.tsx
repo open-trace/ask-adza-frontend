@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog';
-import loginImage from '../../assets/ML-Ask-ADZA.webp';
+import loginImage from '../../assets/ML-Ask-ADZA-new.webp';
 import { login, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
 import type { User as UserType } from '../../services/types';
