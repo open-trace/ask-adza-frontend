@@ -9,6 +9,25 @@ import type { SubscriptionPlan } from '../../services/types';
 
 type PaymentState = 'idle' | 'processing' | 'success' | 'failure';
 
+const VALID_PLAN_TYPES = ['Government', 'NGOs', 'Agribusinesses', 'Farmers', 'Integrated'] as const;
+
+const PLAN_NAME_TO_TYPE: Record<string, (typeof VALID_PLAN_TYPES)[number]> = {
+  'Government & Public Institutions': 'Government',
+  'Foundations, NGOs & Development Partners': 'NGOs',
+  'Agribusinesses & Financial Institutions': 'Agribusinesses',
+  'Farmers, Cooperatives & Communities': 'Farmers',
+  'Integrated Account': 'Integrated',
+};
+
+const isValidPlanType = (value: string): value is (typeof VALID_PLAN_TYPES)[number] =>
+  VALID_PLAN_TYPES.includes(value as (typeof VALID_PLAN_TYPES)[number]);
+
+const getPlanType = (plan: SubscriptionPlan): (typeof VALID_PLAN_TYPES)[number] | null => {
+  if (isValidPlanType(plan.planType)) return plan.planType;
+  if (isValidPlanType(plan.id)) return plan.id;
+  return PLAN_NAME_TO_TYPE[plan.name] ?? null;
+};
+
 function PaymentForm({
   clientSecret,
   paymentIntentId,
@@ -111,11 +130,16 @@ export function SubscriptionScreen({ onActivated }: { onActivated: () => void })
       setError('Please choose a subscription plan before continuing.');
       return;
     }
+    const planType = getPlanType(selectedPlan);
+    if (!planType) {
+      setError('Unable to identify this subscription plan. Please try again.');
+      return;
+    }
     setError('');
     setStatusMessage('');
     setCreatingIntent(true);
     try {
-      await selectSubscription(selectedPlan.planType);
+      await selectSubscription(planType);
       const intent = await createPaymentIntent();
       setPaymentIntentId(intent.paymentIntentId);
       setClientSecret(intent.clientSecret);
