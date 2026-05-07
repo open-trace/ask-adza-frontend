@@ -9,6 +9,12 @@ export interface User {
 }
 
 // Auth Response Types
+export interface SignUpResponse {
+  success: boolean;
+  message: string;
+  user: User;
+}
+
 export interface AuthResponse {
   success: boolean;
   token: string;
@@ -114,4 +120,58 @@ export interface ShareChatResponse {
   message: string;
   shareToken: string;
   shareLink: string;
+}
+
+
+export interface SubscriptionPlan {
+  id?: string;
+  planType: string;
+  name?: string;
+  description?: string;
+  amount: number;
+  currency: string;
+  interval?: 'month' | 'year' | string;
+  features?: string[];
+}
+
+export interface CurrentSubscription {
+  id: string;
+  planType: string;
+  status: string;
+  currentPeriodStart?: string;
+  currentPeriodEnd?: string;
+  cancelAtPeriodEnd?: boolean;
+}
+
+export interface SubscriptionActiveResponse {
+  success?: boolean;
+  isActive: boolean;
+  status?: string;
+  message?: string;
+}
+
+export interface SubscriptionSelectResponse {
+  success?: boolean;
+  message: string;
+  subscription?: CurrentSubscription;
+}
+
+export interface PaymentIntentResponse {
+  success?: boolean;
+  clientSecret: string;
+  paymentIntentId: string;
+  publishableKey: string;
+  message?: string;
+}
+
+export interface PaymentConfirmResponse {
+  success?: boolean;
+  message: string;
+  subscription?: CurrentSubscription;
+}
+
+export interface PaymentUpgradeResponse {
+  success?: boolean;
+  message: string;
+  subscription?: CurrentSubscription;
 }

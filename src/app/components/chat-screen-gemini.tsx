@@ -59,6 +59,7 @@ import type { User, Chat as ChatType, ChatListItem } from '../../services/types'
 
 interface ChatScreenProps {
   onLogout: () => void;
+  onSubscriptionRequired: () => void;
   user: User;
 }
 
@@ -120,7 +121,7 @@ const suggestionPrompts = [
   }
 ];
 
-export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
+export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: ChatScreenProps) {
   const { theme, toggleTheme } = useTheme();
 
   const [isMobileView, setIsMobileView] = useState(() => window.innerWidth < 768);
@@ -365,7 +366,12 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
       }
     } catch (err) {
       console.error('Failed to send message:', err);
-      setError(handleApiError(err));
+      const message = handleApiError(err);
+      if (message.toLowerCase().includes('subscription') || message.includes('402')) {
+        onSubscriptionRequired();
+        return;
+      }
+      setError(message);
     } finally {
       setIsLoading(false);
       setSelectedCategory(null);
