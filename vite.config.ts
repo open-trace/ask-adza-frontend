@@ -14,8 +14,6 @@ export default defineConfig({
     alias: {
       // Alias @ to the src directory
       '@': path.resolve(__dirname, './src'),
-      '@stripe/react-stripe-js': path.resolve(__dirname, './src/shims/stripe-react.tsx'),
-      '@stripe/stripe-js': path.resolve(__dirname, './src/shims/stripe-js.ts'),
     },
   },
 })
