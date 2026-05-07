@@ -10,8 +10,13 @@ import {
   ShareChatResponse
 } from './types';
 
+const sanitizePayload = <T extends Record<string, unknown>>(payload: T): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(payload).filter(([, value]) => value !== undefined && value !== null)
+  ) as Partial<T>;
+
 export const createChat = async (data: CreateChatRequest): Promise<Chat> => {
-  const response = await apiClient.post<Chat>('/chats', data);
+  const response = await apiClient.post<Chat>('/chats', sanitizePayload(data));
   return response.data;
 };
 
@@ -28,7 +33,7 @@ export const getChat = async (chatId: string): Promise<Chat> => {
 };
 
 export const sendMessage = async (chatId: string, data: SendMessageRequest): Promise<Chat> => {
-  const response = await apiClient.post<Chat>(`/chats/${chatId}/messages`, data);
+  const response = await apiClient.post<Chat>(`/chats/${chatId}/messages`, sanitizePayload(data));
   return response.data;
 };
 

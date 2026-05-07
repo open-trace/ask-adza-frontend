@@ -55,6 +55,7 @@ import {
 } from '../../services/chat';
 import { handleApiError } from '../../services/api';
 import { CHAT_CATEGORIES } from '../../services/constants';
+import { getCurrentSubscription } from '../../services/subscription';
 import type { User, Chat as ChatType, ChatListItem } from '../../services/types';
 
 interface ChatScreenProps {
@@ -62,6 +63,12 @@ interface ChatScreenProps {
   onSubscriptionRequired: () => void;
   user: User;
 }
+
+
+const INTEGRATED_PLAN_TYPE = 'integrated';
+
+const isIntegratedPlan = (planType?: string | null): boolean =>
+  typeof planType === 'string' && planType.trim().toLowerCase() === INTEGRATED_PLAN_TYPE;
 
 const suggestionPrompts = [
   {
@@ -157,6 +164,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
   const [isLoadingChats, setIsLoadingChats] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [currentPlanType, setCurrentPlanType] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
@@ -263,6 +271,19 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
     loadChatList();
   }, []);
 
+  useEffect(() => {
+    const loadSubscription = async () => {
+      try {
+        const subscription = await getCurrentSubscription();
+        setCurrentPlanType(subscription.planType ?? null);
+      } catch (err) {
+        console.error('Failed to load subscription details:', err);
+      }
+    };
+
+    void loadSubscription();
+  }, []);
+
   const loadChatList = async () => {
     try {
       setIsLoadingChats(true);
@@ -331,6 +352,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
     setError(null);
 
     try {
+      const allowIntegratedOverrides = isIntegratedPlan(currentPlanType);
+
       if (!currentChat) {
         // Create new chat with optional category
         const category = categoryIndex !== undefined
@@ -339,7 +362,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
 
         const newChat = await createChat({
           message: userMessage,
-          perspective: category
+          ...(allowIntegratedOverrides && category ? { perspective: category } : {})
         });
 
         setCurrentChat(newChat);
