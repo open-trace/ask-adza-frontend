@@ -323,7 +323,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         <img
           src={loginImage}
           alt="Ask ADZA Agricultural Intelligence"
-          className="w-full h-full object-right saturate-150 brightness-75"
+          className="w-full h-full object-cover saturate-150 brightness-75 translate-x-[20px]"
           style={{ filter: 'sepia(0.3) hue-rotate(-20deg)' }}
         />
       </div>
