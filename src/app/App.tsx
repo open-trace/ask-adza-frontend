@@ -4,6 +4,7 @@ import { ChatScreenGemini } from './components/chat-screen-gemini';
 import { ThemeProvider } from './components/theme-provider';
 import { InstallPwaPrompt } from './components/install-pwa-prompt';
 import { SubscriptionScreen } from './components/subscription-screen';
+import { EmailVerificationScreen } from './components/email-verification-screen';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
 import { isSubscriptionActive } from '../services/subscription';
 import type { User } from '../services/types';
@@ -80,10 +81,14 @@ export default function App() {
     );
   }
 
+  const isEmailVerifyRoute = window.location.pathname === '/verify-email';
+
   return (
     <ThemeProvider>
       <InstallPwaPrompt />
-      {!isLoggedIn ? (
+      {isEmailVerifyRoute ? (
+        <EmailVerificationScreen />
+      ) : !isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
       ) : !subscriptionActive ? (
         <SubscriptionScreen onActivated={() => setSubscriptionActive(true)} />
