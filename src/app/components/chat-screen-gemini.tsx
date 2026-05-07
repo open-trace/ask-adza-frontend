@@ -49,7 +49,9 @@ import {
   getChat,
   sendMessage,
   deleteChat as deleteChatApi,
-  updateChatTitle
+  updateChatTitle,
+  archiveChat,
+  shareChat
 } from '../../services/chat';
 import { handleApiError } from '../../services/api';
 import { CHAT_CATEGORIES } from '../../services/constants';
@@ -336,7 +338,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
 
         const newChat = await createChat({
           message: userMessage,
-          category
+          perspective: category
         });
 
         setCurrentChat(newChat);
@@ -517,10 +519,29 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
     setPinnedChatIds((prev) => (prev.includes(chatId) ? prev.filter((id) => id !== chatId) : [chatId, ...prev]));
   };
 
-  const handleArchive = (chatId: string) => {
-    setArchivedChatIds((prev) => (prev.includes(chatId) ? prev : [chatId, ...prev]));
-    if (currentChat?.id === chatId) {
-      setCurrentChat(null);
+  const handleArchive = async (chatId: string) => {
+    try {
+      await archiveChat(chatId);
+      setArchivedChatIds((prev) => (prev.includes(chatId) ? prev : [chatId, ...prev]));
+      setChatList((prev) => prev.filter((chat) => chat.id !== chatId));
+      if (currentChat?.id === chatId) {
+        setCurrentChat(null);
+      }
+    } catch (err) {
+      console.error('Failed to archive chat:', err);
+      setError(handleApiError(err));
+    }
+  };
+
+  const handleShareChat = async (chatId: string) => {
+    try {
+      const shared = await shareChat(chatId);
+      await navigator.clipboard.writeText(shared.shareLink);
+      setError(null);
+      alert('Share link copied to clipboard');
+    } catch (err) {
+      console.error('Failed to share chat:', err);
+      setError(handleApiError(err));
     }
   };
 
@@ -680,7 +701,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                       >
                         <button
                           className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10"
-                          onClick={() => setChatMenuOpenId(null)}
+                          onClick={async () => { await handleShareChat(chat.id); setChatMenuOpenId(null); }}
                         >
                           <Share2 className="w-3.5 h-3.5" /> Share
                         </button>
@@ -698,7 +719,7 @@ export function ChatScreenGemini({ onLogout, user }: ChatScreenProps) {
                         </button>
                         <button
                           className="w-full px-2 py-1.5 rounded text-left text-sm flex items-center gap-2 hover:bg-neutral-500/10"
-                          onClick={() => { handleArchive(chat.id); setChatMenuOpenId(null); }}
+                          onClick={async () => { await handleArchive(chat.id); setChatMenuOpenId(null); }}
                         >
                           <Archive className="w-3.5 h-3.5" /> Archive
                         </button>
