@@ -1,9 +1,84 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { CardElement, Elements, useElements, useStripe } from '@stripe/react-stripe-js';
+import { loadStripe } from '@stripe/stripe-js';
 import { Button } from './ui/button';
 import { handleApiError } from '../../services/api';
 import { createPaymentIntent, confirmPayment } from '../../services/payment';
 import { getSubscriptionPlans, isSubscriptionActive, selectSubscription } from '../../services/subscription';
 import type { SubscriptionPlan } from '../../services/types';
+
+type PaymentState = 'idle' | 'processing' | 'success' | 'failure';
+
+function PaymentForm({
+  clientSecret,
+  paymentIntentId,
+  onSuccess,
+  onFailure,
+}: {
+  clientSecret: string;
+  paymentIntentId: string;
+  onSuccess: (message: string) => Promise<void>;
+  onFailure: (message: string) => void;
+}) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!stripe || !elements) {
+      onFailure('Payment engine is still loading. Please wait a moment.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    onFailure('');
+
+    try {
+      const card = elements.getElement(CardElement);
+      if (!card) throw new Error('Card details are missing. Please enter your card details.');
+
+      const result = await stripe.confirmCardPayment(clientSecret, {
+        payment_method: {
+          card,
+        },
+      });
+
+      if (result.error) {
+        throw new Error(result.error.message || 'Payment was not completed.');
+      }
+
+      await confirmPayment(paymentIntentId);
+      await onSuccess('Payment successful. Activating your subscription...');
+    } catch (error) {
+      onFailure(handleApiError(error));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="rounded-xl border border-neutral-200 p-4 bg-white">
+        <CardElement
+          options={{
+            style: {
+              base: {
+                color: '#171717',
+                fontSize: '16px',
+                '::placeholder': { color: '#a3a3a3' },
+              },
+              invalid: { color: '#dc2626' },
+            },
+          }}
+        />
+      </div>
+      <Button type="submit" disabled={!stripe || isSubmitting} className="bg-[#166616] text-white w-full">
+        {isSubmitting ? 'Processing Payment...' : 'Pay & Activate Subscription'}
+      </Button>
+    </form>
+  );
+}
 
 export function SubscriptionScreen({ onActivated }: { onActivated: () => void }) {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
@@ -12,7 +87,10 @@ export function SubscriptionScreen({ onActivated }: { onActivated: () => void })
   const [clientSecret, setClientSecret] = useState('');
   const [publishableKey, setPublishableKey] = useState('');
   const [error, setError] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [creatingIntent, setCreatingIntent] = useState(false);
+  const [paymentState, setPaymentState] = useState<PaymentState>('idle');
 
   useEffect(() => {
     (async () => {
@@ -29,6 +107,8 @@ export function SubscriptionScreen({ onActivated }: { onActivated: () => void })
   const startCheckout = async () => {
     if (!selected) return;
     setError('');
+    setStatusMessage('');
+    setCreatingIntent(true);
     try {
       await selectSubscription(selected);
       const intent = await createPaymentIntent();
@@ -37,20 +117,54 @@ export function SubscriptionScreen({ onActivated }: { onActivated: () => void })
       setPublishableKey(intent.publishableKey);
     } catch (err) {
       setError(handleApiError(err));
+    } finally {
+      setCreatingIntent(false);
     }
   };
 
-  const finalizePayment = async () => {
-    if (!paymentIntentId) return;
-    try {
-      await confirmPayment(paymentIntentId);
-      const status = await isSubscriptionActive();
-      if (status.isActive) onActivated();
-      else setError('Payment confirmation received, but subscription is not active yet. Please try again in a moment.');
-    } catch (err) {
-      setError(handleApiError(err));
+  const stripePromise = useMemo(() => (publishableKey ? loadStripe(publishableKey) : null), [publishableKey]);
+
+  const handlePaymentSuccess = async (message: string) => {
+    setPaymentState('processing');
+    setStatusMessage(message);
+    const status = await isSubscriptionActive();
+    if (status.isActive) {
+      setPaymentState('success');
+      setStatusMessage('Subscription activated successfully. Redirecting to chat...');
+      onActivated();
+      return;
     }
+
+    setPaymentState('failure');
+    setError('Payment succeeded, but your subscription is still pending. Please refresh in a few seconds.');
   };
 
-  return <div className="min-h-screen bg-white flex items-center justify-center p-6"><div className="w-full max-w-2xl rounded-2xl border border-neutral-200 p-6 space-y-5"><h2 className="text-2xl text-neutral-900">Choose a subscription to continue</h2>{loading ? <p>Loading plans...</p> : <div className="grid gap-3">{plans.map((p) => <button key={p.planType} onClick={() => setSelected(p.planType)} className={`text-left border rounded-xl p-4 ${selected === p.planType ? 'border-[#166616] bg-[#166616]/5' : 'border-neutral-200'}`}><p className="font-medium">{p.name ?? p.planType}</p><p className="text-sm text-neutral-600">{p.currency} {Number(p.amount) / 100}</p></button>)}</div>}{error && <p className="text-sm text-red-600">{error}</p>}{!paymentIntentId ? <Button disabled={!selected} className="bg-[#166616] text-white" onClick={startCheckout}>Continue to Payment</Button> : <div className="space-y-3 rounded-xl border border-neutral-200 p-4"><p className="text-sm text-neutral-600">Use your Stripe checkout flow with the payment details below, then confirm payment.</p><p className="text-xs break-all text-neutral-500">clientSecret: {clientSecret}</p><p className="text-xs break-all text-neutral-500">publishableKey: {publishableKey}</p><Button className="bg-[#166616] text-white" onClick={finalizePayment}>I completed payment, confirm</Button></div>}</div></div>;
+  const handlePaymentFailure = (message: string) => {
+    if (message) setError(message);
+    setPaymentState('failure');
+  };
+
+  return <div className="min-h-screen bg-white flex items-center justify-center p-6"><div className="w-full max-w-2xl rounded-2xl border border-neutral-200 p-6 space-y-5"><h2 className="text-2xl text-neutral-900">Choose a subscription to continue</h2>{loading ? <p className="text-neutral-600">Loading plans...</p> : <div className="grid gap-3">{plans.map((p) => <button key={p.planType} onClick={() => setSelected(p.planType)} className={`text-left border rounded-xl p-4 ${selected === p.planType ? 'border-[#166616] bg-[#166616]/5' : 'border-neutral-200'}`}><p className="font-medium text-neutral-900">{p.name ?? p.planType}</p><p className="text-sm text-neutral-600">{p.currency} {(Number(p.amount) / 100).toFixed(2)}</p>{p.description ? <p className="text-xs text-neutral-500 mt-1">{p.description}</p> : null}</button>)}</div>}
+      {statusMessage && <p className="text-sm text-[#166616]">{statusMessage}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      {!clientSecret ? (
+        <Button disabled={!selected || creatingIntent} className="bg-[#166616] text-white" onClick={startCheckout}>
+          {creatingIntent ? 'Preparing Payment...' : 'Continue to Payment'}
+        </Button>
+      ) : stripePromise ? (
+        <div className="space-y-3 rounded-xl border border-neutral-200 p-4 bg-neutral-50">
+          <p className="text-sm text-neutral-600">Enter your payment details to activate subscription access.</p>
+          <Elements stripe={stripePromise}>
+            <PaymentForm
+              clientSecret={clientSecret}
+              paymentIntentId={paymentIntentId}
+              onSuccess={handlePaymentSuccess}
+              onFailure={handlePaymentFailure}
+            />
+          </Elements>
+          {paymentState === 'success' && <p className="text-sm text-[#166616]">Payment successful.</p>}
+          {paymentState === 'failure' && <p className="text-sm text-red-600">Payment failed. Please check details and retry.</p>}
+        </div>
+      ) : null}
+    </div></div>;
 }

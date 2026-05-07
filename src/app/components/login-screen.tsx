@@ -276,7 +276,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             {successMessage && (
               <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-2 space-y-2">
                 <p>{successMessage}</p>
-                {!isLogin && <Button type="button" variant="outline" onClick={handleResendVerification}>Resend verification email</Button>}
+                {isLogin && <Button type="button" variant="outline" onClick={handleResendVerification}>Resend verification email</Button>}
               </div>
             )}
 
