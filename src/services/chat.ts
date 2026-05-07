@@ -6,7 +6,8 @@ import {
   SendMessageRequest, 
   UpdateChatTitleRequest,
   SuccessResponse,
-  QAHistoryItem
+  QAHistoryItem,
+  ShareChatResponse
 } from './types';
 
 export const createChat = async (data: CreateChatRequest): Promise<Chat> => {
@@ -14,8 +15,10 @@ export const createChat = async (data: CreateChatRequest): Promise<Chat> => {
   return response.data;
 };
 
-export const getAllChats = async (): Promise<ChatListItem[]> => {
-  const response = await apiClient.get<ChatListItem[]>('/chats');
+export const getAllChats = async (includeArchived = false): Promise<ChatListItem[]> => {
+  const response = await apiClient.get<ChatListItem[]>('/chats', {
+    params: { includeArchived },
+  });
   return response.data;
 };
 
@@ -36,6 +39,31 @@ export const updateChatTitle = async (chatId: string, data: UpdateChatTitleReque
 
 export const deleteChat = async (chatId: string): Promise<SuccessResponse> => {
   const response = await apiClient.delete<SuccessResponse>(`/chats/${chatId}`);
+  return response.data;
+};
+
+export const archiveChat = async (chatId: string): Promise<SuccessResponse> => {
+  const response = await apiClient.post<SuccessResponse>(`/chats/${chatId}/archive`);
+  return response.data;
+};
+
+export const unarchiveChat = async (chatId: string): Promise<SuccessResponse> => {
+  const response = await apiClient.post<SuccessResponse>(`/chats/${chatId}/unarchive`);
+  return response.data;
+};
+
+export const shareChat = async (chatId: string): Promise<ShareChatResponse> => {
+  const response = await apiClient.post<ShareChatResponse>(`/chats/${chatId}/share`);
+  return response.data;
+};
+
+export const unshareChat = async (chatId: string): Promise<SuccessResponse> => {
+  const response = await apiClient.post<SuccessResponse>(`/chats/${chatId}/unshare`);
+  return response.data;
+};
+
+export const getSharedChat = async (shareToken: string): Promise<Chat> => {
+  const response = await apiClient.get<Chat>(`/chats/share/${shareToken}`);
   return response.data;
 };
 

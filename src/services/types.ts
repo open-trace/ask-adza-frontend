@@ -27,6 +27,16 @@ export interface SignUpRequest {
   name?: string;
 }
 
+export interface VerifyEmailResponse {
+  success: boolean;
+  message: string;
+  user: User;
+}
+
+export interface ResendVerificationRequest {
+  email: string;
+}
+
 // Message Types
 export interface Message {
   id: string;
@@ -52,16 +62,18 @@ export interface ChatListItem {
   id: string;
   title: string;
   category: ChatCategory | null;
+  archived?: boolean;
   createdAt: string;
 }
 
 export interface CreateChatRequest {
   message: string;
-  category?: ChatCategory;
+  perspective?: ChatCategory;
 }
 
 export interface SendMessageRequest {
   message: string;
+  perspective?: ChatCategory;
 }
 
 export interface UpdateChatTitleRequest {
@@ -76,7 +88,7 @@ export interface ApiError {
 }
 
 export interface SuccessResponse {
-  success: boolean;
+  success?: boolean;
   message: string;
 }
 
@@ -87,4 +99,19 @@ export interface QAHistoryItem {
   answer: string;
   chatId: string;
   createdAt: string;
+}
+
+export interface UserSettings {
+  theme: 'light' | 'dark';
+  notifications: boolean;
+  chatHistoryEnabled: boolean;
+  language: 'en' | 'es' | 'fr' | 'de' | 'pt' | 'zh';
+  modelTemperature: number;
+  exportFormat: 'json' | 'pdf' | 'csv';
+}
+
+export interface ShareChatResponse {
+  message: string;
+  shareToken: string;
+  shareLink: string;
 }

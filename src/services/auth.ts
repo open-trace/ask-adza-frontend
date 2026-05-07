@@ -5,7 +5,10 @@ import {
   LoginRequest, 
   SignUpRequest, 
   User,
-  SuccessResponse 
+  SuccessResponse,
+  UserSettings,
+  VerifyEmailResponse,
+  ResendVerificationRequest
 } from './types';
 
 // Store token in localStorage
@@ -51,6 +54,16 @@ export const logout = async (): Promise<SuccessResponse> => {
   return response.data;
 };
 
+export const verifyEmail = async (token: string): Promise<VerifyEmailResponse> => {
+  const response = await apiClient.get<VerifyEmailResponse>(`/auth/verify-email?token=${encodeURIComponent(token)}`);
+  return response.data;
+};
+
+export const resendVerification = async (data: ResendVerificationRequest): Promise<SuccessResponse> => {
+  const response = await apiClient.post<SuccessResponse>('/auth/resend-verification', data);
+  return response.data;
+};
+
 // Get current user profile
 export const getCurrentUser = async (): Promise<User> => {
   const response = await apiClient.get<User>('/users/me');
@@ -72,5 +85,15 @@ export const deleteUserAccount = async (password: string): Promise<SuccessRespon
   });
 
   clearAuthToken();
+  return response.data;
+};
+
+export const getUserSettings = async (): Promise<UserSettings> => {
+  const response = await apiClient.get<UserSettings>('/users/settings');
+  return response.data;
+};
+
+export const updateUserSettings = async (data: Partial<UserSettings>): Promise<UserSettings> => {
+  const response = await apiClient.put<UserSettings>('/users/settings', data);
   return response.data;
 };
