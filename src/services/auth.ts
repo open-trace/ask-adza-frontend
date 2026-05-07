@@ -2,6 +2,7 @@ import apiClient from './api';
 import { STORAGE_KEYS } from './constants';
 import { 
   AuthResponse, 
+  SignUpResponse,
   LoginRequest, 
   SignUpRequest, 
   User,
@@ -32,10 +33,9 @@ export const isAuthenticated = (): boolean => {
 };
 
 // Sign Up API
-export const signUp = async (data: SignUpRequest): Promise<AuthResponse> => {
-  const response = await apiClient.post<AuthResponse>('/auth/signup', data);
-
-  if (response.data.token) setAuthToken(response.data.token);
+// Backend verification email should link to: https://askadza.com/verify-email?token=<token>
+export const signUp = async (data: SignUpRequest): Promise<SignUpResponse> => {
+  const response = await apiClient.post<SignUpResponse>('/auth/signup', data);
   return response.data;
 };
 

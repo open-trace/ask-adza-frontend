@@ -12,12 +12,12 @@ import {
   DialogTitle,
 } from './ui/dialog';
 import loginImage from '../../assets/ML-Ask-ADZA-new.webp';
-import { login, signUp } from '../../services/auth';
+import { login, resendVerification, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
 import type { User as UserType } from '../../services/types';
 
 interface LoginScreenProps {
-  onLogin: (user: UserType) => void;
+  onLogin: (user: UserType) => void | Promise<void>;
 }
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
@@ -31,6 +31,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
@@ -40,12 +41,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSuccessMessage('');
     setIsLoading(true);
 
     try {
       if (isLogin) {
         const response = await login({ email, password });
-        onLogin(response.user);
+        await onLogin(response.user);
       } else {
         if (!firstName.trim() || !lastName.trim()) {
           setError('Please enter your first and last name');
@@ -69,12 +71,29 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           password,
           name: fullName,
         });
-        onLogin(response.user);
+        setIsLogin(true);
+        setPassword('');
+        setConfirmPassword('');
+        setSuccessMessage(response.message || 'Registration successful. Please check your email/spam folder to verify your account.');
       }
     } catch (err) {
       setError(handleApiError(err));
     } finally {
       setIsLoading(false);
+    }
+  };
+
+
+  const handleResendVerification = async () => {
+    try {
+      if (!email) {
+        setError('Enter your email to resend verification.');
+        return;
+      }
+      const response = await resendVerification({ email });
+      setSuccessMessage(response.message);
+    } catch (err) {
+      setError(handleApiError(err));
     }
   };
 
@@ -252,6 +271,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             {error && (
               <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
                 {error}
+              </div>
+            )}
+            {successMessage && (
+              <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-2 space-y-2">
+                <p>{successMessage}</p>
+                {!isLogin && <Button type="button" variant="outline" onClick={handleResendVerification}>Resend verification email</Button>}
               </div>
             )}
 

@@ -3,13 +3,16 @@ import { LoginScreen } from './components/login-screen';
 import { ChatScreenGemini } from './components/chat-screen-gemini';
 import { ThemeProvider } from './components/theme-provider';
 import { InstallPwaPrompt } from './components/install-pwa-prompt';
+import { SubscriptionScreen } from './components/subscription-screen';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
+import { isSubscriptionActive } from '../services/subscription';
 import type { User } from '../services/types';
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [subscriptionActive, setSubscriptionActive] = useState(false);
 
   // Check authentication on mount
   useEffect(() => {
@@ -19,6 +22,8 @@ export default function App() {
           const userData = await getCurrentUser();
           setUser(userData);
           setIsLoggedIn(true);
+          const subscription = await isSubscriptionActive();
+          setSubscriptionActive(subscription.isActive);
         } catch (error) {
           // Token is invalid or expired
           clearAuthToken();
@@ -41,15 +46,18 @@ export default function App() {
     return () => window.removeEventListener('auth:logout', handleLogout);
   }, []);
 
-  const handleLogin = (userData: User) => {
+  const handleLogin = async (userData: User) => {
     setUser(userData);
     setIsLoggedIn(true);
+    const subscription = await isSubscriptionActive();
+    setSubscriptionActive(subscription.isActive);
   };
 
   const handleLogout = () => {
     clearAuthToken();
     setIsLoggedIn(false);
     setUser(null);
+    setSubscriptionActive(false);
   };
 
   // Show loading state while checking authentication
@@ -77,8 +85,10 @@ export default function App() {
       <InstallPwaPrompt />
       {!isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
+      ) : !subscriptionActive ? (
+        <SubscriptionScreen onActivated={() => setSubscriptionActive(true)} />
       ) : (
-        <ChatScreenGemini onLogout={handleLogout} user={user!} />
+        <ChatScreenGemini onLogout={handleLogout} onSubscriptionRequired={() => setSubscriptionActive(false)} user={user!} />
       )}
     </ThemeProvider>
   );
