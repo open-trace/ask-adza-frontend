@@ -124,11 +124,11 @@ export interface ShareChatResponse {
 
 
 export interface SubscriptionPlan {
-  id?: string;
+  id: string;
   planType: string;
-  name?: string;
-  description?: string;
-  amount: number;
+  name: string;
+  description: string;
+  price: number | null;
   currency: string;
   interval?: 'month' | 'year' | string;
   features?: string[];
