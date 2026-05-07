@@ -82,7 +82,7 @@ function PaymentForm({
 
 export function SubscriptionScreen({ onActivated }: { onActivated: () => void }) {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
-  const [selected, setSelected] = useState<string>('');
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('');
   const [paymentIntentId, setPaymentIntentId] = useState('');
   const [clientSecret, setClientSecret] = useState('');
   const [publishableKey, setPublishableKey] = useState('');
@@ -105,12 +105,17 @@ export function SubscriptionScreen({ onActivated }: { onActivated: () => void })
   }, []);
 
   const startCheckout = async () => {
-    if (!selected) return;
+    if (!selectedPlanId) return;
+    const selectedPlan = plans.find((plan) => plan.id === selectedPlanId);
+    if (!selectedPlan) {
+      setError('Please choose a subscription plan before continuing.');
+      return;
+    }
     setError('');
     setStatusMessage('');
     setCreatingIntent(true);
     try {
-      await selectSubscription(selected);
+      await selectSubscription(selectedPlan.planType);
       const intent = await createPaymentIntent();
       setPaymentIntentId(intent.paymentIntentId);
       setClientSecret(intent.clientSecret);
@@ -144,11 +149,20 @@ export function SubscriptionScreen({ onActivated }: { onActivated: () => void })
     setPaymentState('failure');
   };
 
-  return <div className="min-h-screen bg-white flex items-center justify-center p-6"><div className="w-full max-w-2xl rounded-2xl border border-neutral-200 p-6 space-y-5"><h2 className="text-2xl text-neutral-900">Choose a subscription to continue</h2>{loading ? <p className="text-neutral-600">Loading plans...</p> : <div className="grid gap-3">{plans.map((p) => <button key={p.planType} onClick={() => setSelected(p.planType)} className={`text-left border rounded-xl p-4 ${selected === p.planType ? 'border-[#166616] bg-[#166616]/5' : 'border-neutral-200'}`}><p className="font-medium text-neutral-900">{p.name ?? p.planType}</p><p className="text-sm text-neutral-600">{p.currency} {(Number(p.amount) / 100).toFixed(2)}</p>{p.description ? <p className="text-xs text-neutral-500 mt-1">{p.description}</p> : null}</button>)}</div>}
+  const formatPlanPrice = (plan: SubscriptionPlan) => {
+    if (typeof plan.price !== 'number' || !Number.isFinite(plan.price)) return 'Price unavailable';
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: plan.currency || 'USD',
+      maximumFractionDigits: 2,
+    }).format(plan.price);
+  };
+
+  return <div className="min-h-screen bg-white flex items-center justify-center p-6"><div className="w-full max-w-2xl rounded-2xl border border-neutral-200 p-6 space-y-5"><h2 className="text-2xl text-neutral-900">Choose a subscription to continue</h2>{loading ? <p className="text-neutral-600">Loading plans...</p> : <div className="grid gap-3">{plans.map((p) => <button key={p.id} onClick={() => setSelectedPlanId(p.id)} className={`text-left border rounded-xl p-4 ${selectedPlanId === p.id ? 'border-[#166616] bg-[#166616]/10 ring-1 ring-[#166616]/40' : 'border-neutral-200 bg-white'}`}><p className="font-medium text-neutral-900">{p.name}</p><p className="text-sm text-neutral-600">{formatPlanPrice(p)}</p>{p.description ? <p className="text-xs text-neutral-500 mt-1">{p.description}</p> : null}</button>)}</div>}
       {statusMessage && <p className="text-sm text-[#166616]">{statusMessage}</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!clientSecret ? (
-        <Button disabled={!selected || creatingIntent} className="bg-[#166616] text-white" onClick={startCheckout}>
+        <Button disabled={!selectedPlanId || creatingIntent} className="bg-[#166616] text-white" onClick={startCheckout}>
           {creatingIntent ? 'Preparing Payment...' : 'Continue to Payment'}
         </Button>
       ) : stripePromise ? (
