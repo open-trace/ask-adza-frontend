@@ -24,7 +24,10 @@ import {
   LogOut,
   X,
   Monitor,
-  User as UserIcon
+  User as UserIcon,
+  BadgeCheck,
+  ReceiptText,
+  ArchiveRestore
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
@@ -175,6 +178,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
   const [footerMenuOpen, setFooterMenuOpen] = useState(false);
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
   const [reportBugOpen, setReportBugOpen] = useState(false);
+  const [archivedChatsOpen, setArchivedChatsOpen] = useState(false);
+  const [archivedChatRows, setArchivedChatRows] = useState<ChatListItem[]>([]);
+  const [archivedChatsLoading, setArchivedChatsLoading] = useState(false);
   const [reportBugTitle, setReportBugTitle] = useState('');
   const [reportBugDescription, setReportBugDescription] = useState('');
   const [profileData, setProfileData] = useState<User | null>(null);
@@ -622,6 +628,18 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
     }
   };
 
+  const loadArchivedChats = async () => {
+    try {
+      setArchivedChatsLoading(true);
+      const chats = await getAllChats(true);
+      setArchivedChatRows(chats.filter((chat) => chat.archived === true));
+    } catch (err) {
+      setSettingsError(handleApiError(err));
+    } finally {
+      setArchivedChatsLoading(false);
+    }
+  };
+
   const handleShareChat = async (chatId: string) => {
     try {
       const shared = await shareChat(chatId);
@@ -859,6 +877,20 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
                   >
                     <Settings className="w-4 h-4" />
                     Settings
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setArchivedChatsOpen(true);
+                      setFooterMenuOpen(false);
+                      void loadArchivedChats();
+                    }}
+                    className={`w-full px-3 py-2 rounded-lg text-left text-sm flex items-center gap-2 transition-colors ${
+                      theme === 'dark' ? 'text-neutral-200 hover:bg-[#3a3b3c]' : 'text-neutral-700 hover:bg-neutral-100'
+                    }`}
+                  >
+                    <ArchiveRestore className="w-4 h-4" />
+                    Archived chats
                   </button>
                   <button
                     type="button"
@@ -1271,8 +1303,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
             <UserIcon className="h-4 w-4" />
             Profile
           </button>
-          <button type="button" onClick={() => setSettingsTab('subscription')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${settingsTab === 'subscription' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}>Subscription / Plan</button>
-          <button type="button" onClick={() => setSettingsTab('billing')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${settingsTab === 'billing' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}>Billing</button>
+          <button type="button" onClick={() => setSettingsTab('subscription')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${settingsTab === 'subscription' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><BadgeCheck className="h-4 w-4" />Subscription / Plan</button>
+          <button type="button" onClick={() => setSettingsTab('billing')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${settingsTab === 'billing' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><ReceiptText className="h-4 w-4" />Billing</button>
         </nav>
       </div>
 
@@ -1478,28 +1510,44 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
           {settingsTab === 'subscription' && (
             <section className="space-y-4">
               <h3 className="text-lg font-medium">Subscription / Plan</h3>
-              <div className="rounded-xl border p-4 space-y-2">
-                <p>Current plan: {subscriptionStatus?.planType || 'Not available'}</p>
-                <p>Status: {subscriptionStatus?.status || 'Unknown'} {subscriptionActiveStatus === true ? '(Active)' : '(Inactive)'}</p>
-                {subscriptionStatus?.cancelAtPeriodEnd && <p className="text-amber-600">Cancellation scheduled. {subscriptionStatus?.currentPeriodEnd ? `Access ends ${new Date(subscriptionStatus.currentPeriodEnd).toLocaleDateString()}.` : ''}</p>}
+              <div className={`rounded-2xl border p-4 space-y-2 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
+                <p className="text-xs uppercase tracking-wide text-neutral-500">Current Plan</p>
+                <p className="text-base font-semibold">{subscriptionStatus?.planType || 'Not available'}</p>
+                <p className={theme === 'dark' ? 'text-neutral-300 text-sm' : 'text-neutral-700 text-sm'}>Status: {subscriptionStatus?.status || 'Unknown'} {subscriptionActiveStatus === true ? '(Active)' : '(Inactive)'}</p>
+                {subscriptionStatus?.currentPeriodEnd && <p className="text-sm text-neutral-500 dark:text-neutral-400">Renews on {new Date(subscriptionStatus.currentPeriodEnd).toLocaleDateString()}.</p>}
+                {subscriptionStatus?.cancelAtPeriodEnd && <p className="text-amber-600 text-sm">Cancellation scheduled at period end.</p>}
               </div>
-              <div className="space-y-2">
-                <select value={selectedUpgradePlan} onChange={(e) => setSelectedUpgradePlan(e.target.value)} className="w-full rounded-lg border px-3 py-2 bg-transparent">
+              <div className={`space-y-3 rounded-2xl border p-4 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-white'}`}>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">Upgrade your plan to unlock more Ask ADZA capabilities. Changes apply immediately.</p>
+                <select value={selectedUpgradePlan} onChange={(e) => setSelectedUpgradePlan(e.target.value)} className={`w-full rounded-xl border px-3 py-2.5 ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-900'}`}>
                   <option value="">Select plan to upgrade</option>
                   {availablePlans.map((plan) => <option key={plan.id} value={plan.planType}>{plan.name}</option>)}
                 </select>
                 <div className="flex gap-2">
-                  <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan}>Upgrade plan</Button>
-                  <Button type="button" variant="outline" onClick={handleCancelPlan}>Cancel subscription</Button>
+                  <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan} className="bg-[#166616] text-white hover:bg-[#115411]">Upgrade plan</Button>
+                  <Button type="button" variant="outline" onClick={handleCancelPlan} className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30">Cancel subscription</Button>
                 </div>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">Canceling keeps access until the current billing period ends.</p>
               </div>
             </section>
           )}
           {settingsTab === 'billing' && (
-            <section className="space-y-2">
+            <section className="space-y-4">
               <h3 className="text-lg font-medium">Billing / Payment status</h3>
-              <p className={theme === 'dark' ? 'text-neutral-300' : 'text-neutral-700'}>Plan status: {subscriptionStatus?.status || 'Unknown'}.</p>
-              <p className={theme === 'dark' ? 'text-neutral-300' : 'text-neutral-700'}>If an upgrade requires payment, you will see a pending payment message in Subscription / Plan.</p>
+              <div className={`rounded-2xl border p-5 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
+                {subscriptionStatus?.status ? (
+                  <div className="space-y-2">
+                    <p className="text-sm">Current billing status: <span className="font-medium">{subscriptionStatus.status}</span></p>
+                    <p className="text-sm text-neutral-500 dark:text-neutral-400">Plan: {subscriptionStatus?.planType || 'Unknown'}.</p>
+                  </div>
+                ) : (
+                  <div className="text-center py-4 space-y-2">
+                    <ReceiptText className="mx-auto w-8 h-8 text-neutral-400" />
+                    <p className="font-medium">No billing history available yet.</p>
+                    <p className="text-sm text-neutral-500 dark:text-neutral-400">Your payment records will appear here after successful payments.</p>
+                  </div>
+                )}
+              </div>
             </section>
           )}
         </div>
@@ -1507,6 +1555,30 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
     </div>
   </DialogContent>
 </Dialog>
+      <Dialog open={archivedChatsOpen} onOpenChange={setArchivedChatsOpen}>
+        <DialogContent className={`sm:max-w-xl rounded-2xl ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700' : 'bg-white border-neutral-200'}`}>
+          <DialogHeader>
+            <DialogTitle>Archived chats</DialogTitle>
+            <DialogDescription>Review archived conversations, reopen them, or unarchive.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1">
+            {archivedChatsLoading && <p className="text-sm text-neutral-500">Loading archived chats...</p>}
+            {!archivedChatsLoading && archivedChatRows.length === 0 && <p className="text-sm text-neutral-500">No archived chats yet.</p>}
+            {archivedChatRows.map((chat) => (
+              <div key={chat.id} className={`rounded-2xl border p-3 flex items-center justify-between gap-3 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{chat.title}</p>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">{new Date(chat.createdAt).toLocaleDateString()}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={() => { handleChatSelect(chat.id); setArchivedChatsOpen(false); }}>Open</Button>
+                  <Button size="sm" onClick={async () => { await handleUnarchive(chat.id); setArchivedChatRows((prev) => prev.filter((item) => item.id !== chat.id)); await loadChatList(); }} className="bg-[#166616] text-white hover:bg-[#115411]">Unarchive</Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={reportBugOpen} onOpenChange={setReportBugOpen}>
         <DialogContent className="sm:max-w-lg">
