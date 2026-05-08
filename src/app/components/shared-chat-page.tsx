@@ -2,9 +2,76 @@ import { useEffect, useState } from 'react';
 import { getSharedChat } from '../../services/chat';
 import { handleApiError } from '../../services/api';
 
+const formatBold = (text: string) => {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={`${part}-${index}`}>{part.slice(2, -2)}</strong>;
+    }
+    return <span key={`${part}-${index}`}>{part}</span>;
+  });
+};
+
+const formatContent = (text: string) => {
+  return text.split(/\n{2,}/).map((paragraph, pIndex) => (
+    <p key={`p-${pIndex}`} className="leading-7 text-sm sm:text-[15px] whitespace-pre-line">
+      {formatBold(paragraph)}
+    </p>
+  ));
+};
+
 export function SharedChatPage({ shareToken }: { shareToken: string }) {
   const [chat, setChat] = useState<any>(null);
   const [error, setError] = useState('');
   useEffect(() => { (async () => { try { setChat(await getSharedChat(shareToken)); } catch (e) { setError(handleApiError(e)); } })(); }, [shareToken]);
-  return <div className="min-h-screen bg-white dark:bg-[#131314] p-6"><div className="max-w-3xl mx-auto rounded-2xl border p-6 space-y-4"><h1 className="text-2xl">Shared chat</h1>{error && <p className="text-red-600">{error}</p>}{!chat ? <p>Loading...</p> : <>{(chat.messages || []).map((m:any)=><div key={m.id} className="rounded-xl border p-3"><p className="text-xs text-neutral-500 mb-1">{m.role}</p><p>{m.content}</p></div>)}</>}</div></div>;
+  return (
+    <div className="min-h-screen bg-neutral-50 dark:bg-[#131314] text-neutral-900 dark:text-white">
+      <header className="sticky top-0 z-10 border-b border-neutral-200/80 dark:border-neutral-800 bg-white/90 dark:bg-[#1e1f20]/95 backdrop-blur">
+        <div className="mx-auto max-w-4xl px-4 py-3 flex items-center gap-3">
+          <div className="h-9 w-9 rounded-xl bg-[#166616] text-white font-semibold text-sm flex items-center justify-center">AA</div>
+          <div>
+            <p className="font-semibold leading-tight">Ask ADZA</p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">Shared conversation</p>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl px-4 py-6 sm:py-8">
+        <div className="rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-[#1e1f20] p-4 sm:p-6 space-y-4">
+          {error && <p className="rounded-xl border border-red-300/60 bg-red-50 dark:bg-red-950/30 dark:border-red-900 px-3 py-2 text-red-700 dark:text-red-300 text-sm">{error}</p>}
+          {!chat ? (
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">Loading shared chat…</p>
+          ) : (
+            <div className="space-y-4">
+              {(chat.messages || []).map((m: any) => (
+                <div key={m.id} className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  {m.role !== 'user' && (
+                    <div className="h-8 w-8 rounded-full bg-[#166616] text-white text-xs font-semibold flex items-center justify-center shrink-0 mt-1">
+                      AA
+                    </div>
+                  )}
+                  <div className={`max-w-[85%] rounded-2xl px-4 py-3 space-y-2 border ${
+                    m.role === 'user'
+                      ? 'bg-[#166616] text-white border-[#166616]'
+                      : 'bg-neutral-50 dark:bg-[#26272b] border-neutral-200 dark:border-neutral-700'
+                  }`}>
+                    {formatContent(m.content || '')}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 space-y-4 text-center">
+          <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
+            Shared from Ask ADZA. Responses may contain errors, please verify important information.
+          </p>
+          <a href="https://www.askadza.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-xl bg-[#166616] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#115411] transition-colors">
+            Start your own chat
+          </a>
+        </div>
+      </main>
+    </div>
+  );
 }
