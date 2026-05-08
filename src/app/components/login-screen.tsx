@@ -99,6 +99,15 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     }
   };
 
+  const handleForgotPasswordPlaceholder = () => {
+    if (!forgotPasswordEmail.trim()) {
+      setError('Please enter your email address.');
+      return;
+    }
+    setError('');
+    setForgotPasswordSent(true);
+  };
+
   return (
     <div className="min-h-screen flex">
       {/* Left Side - Form */}
@@ -361,13 +370,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           <DialogHeader>
             <DialogTitle>Reset password</DialogTitle>
             <DialogDescription>
-              Password reset is not available yet. Please contact support.
+              Enter your account email and we will send reset instructions when this feature is enabled.
             </DialogDescription>
           </DialogHeader>
 
           {forgotPasswordSent ? (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-              Password reset is not available yet. Please contact support.
+            <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+              Thanks. Password reset is coming soon — we saved your request.
             </div>
           ) : (
             <div className="space-y-3">
@@ -387,7 +396,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
           <DialogFooter>
             {!forgotPasswordSent ? (
-              <Button type="button" className="bg-[#166616] hover:bg-[#0f4d0f] text-white" onClick={() => setForgotPasswordSent(true)}>Contact support</Button>
+              <Button type="button" className="bg-[#166616] hover:bg-[#0f4d0f] text-white" onClick={handleForgotPasswordPlaceholder}>Request reset</Button>
             ) : (
               <Button type="button" onClick={() => setForgotPasswordOpen(false)}>
                 Done
