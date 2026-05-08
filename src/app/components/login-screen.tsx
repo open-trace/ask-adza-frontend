@@ -21,6 +21,8 @@ interface LoginScreenProps {
 }
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
+  // TODO(backend): add password reset endpoints and wire this modal:
+  // POST /api/auth/forgot-password and POST /api/auth/reset-password
   const [isLogin, setIsLogin] = useState(true);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -359,13 +361,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           <DialogHeader>
             <DialogTitle>Reset password</DialogTitle>
             <DialogDescription>
-              Enter your email and we&apos;ll send you a reset link.
+              Password reset is not available yet. Please contact support.
             </DialogDescription>
           </DialogHeader>
 
           {forgotPasswordSent ? (
-            <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-              Success! If an account exists for this email, a reset link has been sent.
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+              Password reset is not available yet. Please contact support.
             </div>
           ) : (
             <div className="space-y-3">
@@ -385,13 +387,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
           <DialogFooter>
             {!forgotPasswordSent ? (
-              <Button
-                type="button"
-                className="bg-[#166616] hover:bg-[#0f4d0f] text-white"
-                onClick={() => setForgotPasswordSent(true)}
-              >
-                Send reset link
-              </Button>
+              <Button type="button" className="bg-[#166616] hover:bg-[#0f4d0f] text-white" onClick={() => setForgotPasswordSent(true)}>Contact support</Button>
             ) : (
               <Button type="button" onClick={() => setForgotPasswordOpen(false)}>
                 Done

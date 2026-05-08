@@ -51,11 +51,13 @@ import {
   deleteChat as deleteChatApi,
   updateChatTitle,
   archiveChat,
-  shareChat
+  shareChat,
+  unarchiveChat
 } from '../../services/chat';
 import { handleApiError } from '../../services/api';
 import { CHAT_CATEGORIES } from '../../services/constants';
-import { getCurrentSubscription } from '../../services/subscription';
+import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } from '../../services/subscription';
+import { cancelSubscription, upgradeSubscription } from '../../services/payment';
 import type { User, Chat as ChatType, ChatListItem } from '../../services/types';
 
 interface ChatScreenProps {
@@ -168,7 +170,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  const [settingsTab, setSettingsTab] = useState<'general' | 'profile'>('general');
+  const [settingsTab, setSettingsTab] = useState<'general' | 'profile' | 'subscription' | 'billing'>('general');
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>('system');
   const [footerMenuOpen, setFooterMenuOpen] = useState(false);
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
@@ -180,6 +182,10 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const [isSettingsSubmitting, setIsSettingsSubmitting] = useState(false);
+  const [subscriptionStatus, setSubscriptionStatus] = useState<any>(null);
+  const [subscriptionActiveStatus, setSubscriptionActiveStatus] = useState<boolean | null>(null);
+  const [availablePlans, setAvailablePlans] = useState<any[]>([]);
+  const [selectedUpgradePlan, setSelectedUpgradePlan] = useState('');
 
   const [updateName, setUpdateName] = useState('');
   const [updateEmail, setUpdateEmail] = useState('');
@@ -427,6 +433,43 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
     setSettingsError(null);
     setFooterMenuOpen(false);
     void loadProfileForSettings();
+    void (async () => {
+      try {
+        const [current, active, plans] = await Promise.all([getCurrentSubscription(), isSubscriptionActive(), getSubscriptionPlans()]);
+        setSubscriptionStatus(current);
+        setSubscriptionActiveStatus(active.isActive);
+        setAvailablePlans(plans);
+      } catch (err) {
+        setSettingsError(handleApiError(err));
+      }
+    })();
+  };
+
+  const handleUpgrade = async () => {
+    if (!selectedUpgradePlan) return;
+    try {
+      const response: any = await upgradeSubscription(selectedUpgradePlan);
+      if (response?.clientSecret || response?.paymentIntentId || response?.message?.includes('pending_payment')) {
+        setSettingsStatus('Upgrade initiated. Payment is pending; please complete the payment flow.');
+      } else {
+        setSettingsStatus(response?.message || 'Plan upgraded successfully.');
+      }
+      const current = await getCurrentSubscription();
+      setSubscriptionStatus(current);
+    } catch (err) {
+      setSettingsError(handleApiError(err));
+    }
+  };
+
+  const handleCancelPlan = async () => {
+    try {
+      const response = await cancelSubscription();
+      setSettingsStatus(response.message || 'Subscription cancellation requested.');
+      const current = await getCurrentSubscription();
+      setSubscriptionStatus(current);
+    } catch (err) {
+      setSettingsError(handleApiError(err));
+    }
   };
 
   const handleThemePreferenceChange = (preference: 'light' | 'dark' | 'system') => {
@@ -525,6 +568,14 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   }, [chatList, archivedChatIds, pinnedChatIds, searchQuery]);
+  const archivedChats = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    return chatList.filter((chat) => {
+      const archived = chat.archived || archivedChatIds.includes(chat.id);
+      if (!archived) return false;
+      return !normalizedQuery || chat.title.toLowerCase().includes(normalizedQuery);
+    });
+  }, [chatList, archivedChatIds, searchQuery]);
 
   const handleRenameChat = async (chatId: string) => {
     const targetChat = chatList.find((chat) => chat.id === chatId);
@@ -561,13 +612,23 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
       setError(handleApiError(err));
     }
   };
+  const handleUnarchive = async (chatId: string) => {
+    try {
+      await unarchiveChat(chatId);
+      setArchivedChatIds((prev) => prev.filter((id) => id !== chatId));
+      setChatList((prev) => prev.map((chat) => (chat.id === chatId ? { ...chat, archived: false } : chat)));
+    } catch (err) {
+      setError(handleApiError(err));
+    }
+  };
 
   const handleShareChat = async (chatId: string) => {
     try {
       const shared = await shareChat(chatId);
-      await navigator.clipboard.writeText(shared.shareLink);
+      const frontendShareUrl = `${window.location.origin}/share/${shared.shareToken}`;
+      await navigator.clipboard.writeText(frontendShareUrl);
       setError(null);
-      alert('Share link copied to clipboard');
+      alert('Public share link copied to clipboard');
     } catch (err) {
       console.error('Failed to share chat:', err);
       setError(handleApiError(err));
@@ -763,6 +824,19 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
                   </div>
                 ))}
               </div>
+            )}
+            {(desktopSidebarExpanded || isMobileView) && archivedChats.length > 0 && (
+              <>
+                <div className={`text-xs px-3 py-2 mt-3 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-600'}`}>Archived chats</div>
+                <div className="space-y-1">
+                  {archivedChats.map((chat) => (
+                    <div key={chat.id} className={`w-full px-2 py-2 rounded-lg text-sm flex items-center justify-between ${theme === 'dark' ? 'text-neutral-400 bg-[#2d2e2f]' : 'text-neutral-700 bg-neutral-100'}`}>
+                      <button className="truncate text-left flex-1" onClick={() => handleChatSelect(chat.id)}>{chat.title}</button>
+                      <button className="text-xs text-[#166616]" onClick={() => handleUnarchive(chat.id)}>Unarchive</button>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
 
@@ -1197,6 +1271,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
             <UserIcon className="h-4 w-4" />
             Profile
           </button>
+          <button type="button" onClick={() => setSettingsTab('subscription')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${settingsTab === 'subscription' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}>Subscription / Plan</button>
+          <button type="button" onClick={() => setSettingsTab('billing')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${settingsTab === 'billing' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}>Billing</button>
         </nav>
       </div>
 
@@ -1398,6 +1474,33 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
                 </form>
               </section>
             </div>
+          )}
+          {settingsTab === 'subscription' && (
+            <section className="space-y-4">
+              <h3 className="text-lg font-medium">Subscription / Plan</h3>
+              <div className="rounded-xl border p-4 space-y-2">
+                <p>Current plan: {subscriptionStatus?.planType || 'Not available'}</p>
+                <p>Status: {subscriptionStatus?.status || 'Unknown'} {subscriptionActiveStatus === true ? '(Active)' : '(Inactive)'}</p>
+                {subscriptionStatus?.cancelAtPeriodEnd && <p className="text-amber-600">Cancellation scheduled. {subscriptionStatus?.currentPeriodEnd ? `Access ends ${new Date(subscriptionStatus.currentPeriodEnd).toLocaleDateString()}.` : ''}</p>}
+              </div>
+              <div className="space-y-2">
+                <select value={selectedUpgradePlan} onChange={(e) => setSelectedUpgradePlan(e.target.value)} className="w-full rounded-lg border px-3 py-2 bg-transparent">
+                  <option value="">Select plan to upgrade</option>
+                  {availablePlans.map((plan) => <option key={plan.id} value={plan.planType}>{plan.name}</option>)}
+                </select>
+                <div className="flex gap-2">
+                  <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan}>Upgrade plan</Button>
+                  <Button type="button" variant="outline" onClick={handleCancelPlan}>Cancel subscription</Button>
+                </div>
+              </div>
+            </section>
+          )}
+          {settingsTab === 'billing' && (
+            <section className="space-y-2">
+              <h3 className="text-lg font-medium">Billing / Payment status</h3>
+              <p className={theme === 'dark' ? 'text-neutral-300' : 'text-neutral-700'}>Plan status: {subscriptionStatus?.status || 'Unknown'}.</p>
+              <p className={theme === 'dark' ? 'text-neutral-300' : 'text-neutral-700'}>If an upgrade requires payment, you will see a pending payment message in Subscription / Plan.</p>
+            </section>
           )}
         </div>
       </div>

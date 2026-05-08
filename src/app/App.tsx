@@ -5,6 +5,7 @@ import { ThemeProvider } from './components/theme-provider';
 import { InstallPwaPrompt } from './components/install-pwa-prompt';
 import { SubscriptionScreen } from './components/subscription-screen';
 import { EmailVerificationScreen } from './components/email-verification-screen';
+import { SharedChatPage } from './components/shared-chat-page';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
 import { isSubscriptionActive } from '../services/subscription';
 import type { User } from '../services/types';
@@ -82,11 +83,15 @@ export default function App() {
   }
 
   const isEmailVerifyRoute = window.location.pathname === '/verify-email';
+  const shareMatch = window.location.pathname.match(/^\/share\/([^/]+)$/);
+  const shareToken = shareMatch?.[1];
 
   return (
     <ThemeProvider>
       <InstallPwaPrompt />
-      {isEmailVerifyRoute ? (
+      {shareToken ? (
+        <SharedChatPage shareToken={shareToken} />
+      ) : isEmailVerifyRoute ? (
         <EmailVerificationScreen />
       ) : !isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
