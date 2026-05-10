@@ -16,6 +16,9 @@ import { login, resendVerification, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
 import type { User as UserType } from '../../services/types';
 
+const AUTH_MAINTENANCE_MODE = true;
+const AUTH_MAINTENANCE_MESSAGE = 'Ask ADZA is currently undergoing a system upgrade. Login and registration are temporarily unavailable. Users will be notified once access is restored.';
+
 interface LoginScreenProps {
   onLogin: (user: UserType) => void | Promise<void>;
 }
@@ -35,6 +38,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [maintenanceDialogOpen, setMaintenanceDialogOpen] = useState(AUTH_MAINTENANCE_MODE);
 
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
@@ -42,6 +46,10 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (AUTH_MAINTENANCE_MODE) {
+      setError('Login and registration are temporarily unavailable during system upgrade.');
+      return;
+    }
     setError('');
     setSuccessMessage('');
     setIsLoading(true);
@@ -87,6 +95,9 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
 
   const handleResendVerification = async () => {
+    if (AUTH_MAINTENANCE_MODE) {
+      return;
+    }
     try {
       if (!email) {
         setError('Enter your email to resend verification.');
@@ -145,6 +156,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <button
               type="button"
               onClick={() => setIsLogin(true)}
+              disabled={AUTH_MAINTENANCE_MODE}
               className={`flex-1 py-2.5 rounded-lg text-sm transition-all ${
                 isLogin ? 'bg-white text-[#166616] shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
               }`}
@@ -154,6 +166,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <button
               type="button"
               onClick={() => setIsLogin(false)}
+              disabled={AUTH_MAINTENANCE_MODE}
               className={`flex-1 py-2.5 rounded-lg text-sm transition-all ${
                 !isLogin ? 'bg-white text-[#166616] shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
               }`}
@@ -164,6 +177,11 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
+            {AUTH_MAINTENANCE_MODE && (
+              <div className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+                {AUTH_MAINTENANCE_MESSAGE}
+              </div>
+            )}
             {/* First Name and Last Name - Only for Sign Up */}
             {!isLogin && (
               <div className="grid grid-cols-2 gap-4">
@@ -179,6 +197,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                       placeholder="First name"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
+                      disabled={AUTH_MAINTENANCE_MODE}
                       className="h-12 pl-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                       required
                     />
@@ -197,6 +216,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                       placeholder="Last name"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
+                      disabled={AUTH_MAINTENANCE_MODE}
                       className="h-12 pl-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                       required
                     />
@@ -218,6 +238,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   placeholder="Enter your email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={AUTH_MAINTENANCE_MODE}
                   className="h-12 pl-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                   required
                 />
@@ -237,13 +258,15 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={AUTH_MAINTENANCE_MODE}
                   className="h-12 pl-12 pr-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                   required
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    disabled={AUTH_MAINTENANCE_MODE}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -264,12 +287,14 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                     placeholder="Confirm your password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
+                    disabled={AUTH_MAINTENANCE_MODE}
                     className="h-12 pl-12 pr-12 bg-white text-neutral-900 placeholder:text-neutral-400 border-neutral-200 focus:border-[#166616] focus:ring-[#166616]/20 rounded-xl"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    disabled={AUTH_MAINTENANCE_MODE}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
                   >
                     {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -299,6 +324,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
+                    disabled={AUTH_MAINTENANCE_MODE}
                     className="w-4 h-4 rounded border-neutral-300 text-[#166616] focus:ring-[#166616]"
                   />
                   <span className="text-sm text-neutral-600">Remember me</span>
@@ -306,6 +332,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
                 <button
                   type="button"
+                  disabled={AUTH_MAINTENANCE_MODE}
                   onClick={() => {
                     setForgotPasswordEmail(email);
                     setForgotPasswordSent(false);
@@ -322,7 +349,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <Button
               type="submit"
               className="w-full h-12 bg-[#166616] hover:bg-[#0f4d0f] text-white rounded-xl transition-colors shadow-sm"
-              disabled={isLoading}
+              disabled={isLoading || AUTH_MAINTENANCE_MODE}
             >
               {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
             </Button>
@@ -402,6 +429,20 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 Done
               </Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={maintenanceDialogOpen} onOpenChange={setMaintenanceDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>System Upgrade in Progress</DialogTitle>
+            <DialogDescription>{AUTH_MAINTENANCE_MESSAGE}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" className="bg-[#166616] hover:bg-[#0f4d0f] text-white" onClick={() => setMaintenanceDialogOpen(false)}>
+              Okay
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
