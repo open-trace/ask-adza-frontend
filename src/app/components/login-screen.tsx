@@ -40,6 +40,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(AUTH_MAINTENANCE_MODE);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
 
