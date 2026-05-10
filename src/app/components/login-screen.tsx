@@ -40,6 +40,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(AUTH_MAINTENANCE_MODE);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
 
@@ -383,7 +384,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
 
       {/* Auth Maintenance Modal */}
-      <Dialog defaultOpen={AUTH_MAINTENANCE_MODE}>
+      <Dialog open={AUTH_MAINTENANCE_MODE}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Maintenance in progress</DialogTitle>
