@@ -20,6 +20,9 @@ interface LoginScreenProps {
   onLogin: (user: UserType) => void | Promise<void>;
 }
 
+const AUTH_MAINTENANCE_MODE = true;
+const AUTH_MAINTENANCE_MESSAGE = 'Ask ADZA is currently undergoing a system upgrade. Login and registration are temporarily unavailable. Users will be notified once access is restored.';
+
 export function LoginScreen({ onLogin }: LoginScreenProps) {
   // TODO(backend): add password reset endpoints and wire this modal:
   // POST /api/auth/forgot-password and POST /api/auth/reset-password
@@ -37,6 +40,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(AUTH_MAINTENANCE_MODE);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
 
@@ -44,6 +48,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
+
+    if (AUTH_MAINTENANCE_MODE) {
+      setError(AUTH_MAINTENANCE_MESSAGE);
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -145,6 +155,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <button
               type="button"
               onClick={() => setIsLogin(true)}
+              disabled={AUTH_MAINTENANCE_MODE}
               className={`flex-1 py-2.5 rounded-lg text-sm transition-all ${
                 isLogin ? 'bg-white text-[#166616] shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
               }`}
@@ -154,6 +165,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <button
               type="button"
               onClick={() => setIsLogin(false)}
+              disabled={AUTH_MAINTENANCE_MODE}
               className={`flex-1 py-2.5 rounded-lg text-sm transition-all ${
                 !isLogin ? 'bg-white text-[#166616] shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
               }`}
@@ -161,6 +173,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               Sign Up
             </button>
           </div>
+
+          {AUTH_MAINTENANCE_MODE && (
+            <div className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+              {AUTH_MAINTENANCE_MESSAGE}
+            </div>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -322,7 +340,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <Button
               type="submit"
               className="w-full h-12 bg-[#166616] hover:bg-[#0f4d0f] text-white rounded-xl transition-colors shadow-sm"
-              disabled={isLoading}
+              disabled={isLoading || AUTH_MAINTENANCE_MODE}
             >
               {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
             </Button>
@@ -363,6 +381,19 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           style={{ filter: 'sepia(0.3) hue-rotate(-20deg)' }}
         />
       </div>
+
+
+      {/* Auth Maintenance Modal */}
+      <Dialog open={maintenanceModalOpen} onOpenChange={setMaintenanceModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Maintenance in progress</DialogTitle>
+            <DialogDescription>
+              {AUTH_MAINTENANCE_MESSAGE}
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
 
       {/* Forgot Password Modal */}
       <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
