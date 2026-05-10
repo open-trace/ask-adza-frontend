@@ -384,7 +384,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
 
       {/* Auth Maintenance Modal */}
-      <Dialog open={AUTH_MAINTENANCE_MODE}>
+      <Dialog open={maintenanceModalOpen} onOpenChange={setMaintenanceModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Maintenance in progress</DialogTitle>
