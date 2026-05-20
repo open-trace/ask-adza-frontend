@@ -47,7 +47,7 @@ export function SubscriptionScreen({ onActivated, user }: { onActivated: () => v
     } finally { setLoading(false); }
   };
 
-  return <div className="mx-auto max-w-4xl rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171819] p-5 md:p-8 space-y-6 shadow-xl">
+  return <div className="mx-auto w-full max-w-4xl max-h-[calc(100dvh-7rem)] overflow-y-auto overflow-x-hidden rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171819] p-4 sm:p-5 md:p-8 space-y-6 shadow-xl">
     <h1 className="text-2xl md:text-3xl font-semibold text-neutral-900 dark:text-white">Complete onboarding</h1>
     <p className="text-sm text-neutral-600 dark:text-neutral-300">Step {step} of 3</p>
 

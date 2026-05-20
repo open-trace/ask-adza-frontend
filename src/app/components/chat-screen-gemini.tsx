@@ -743,6 +743,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search chats"
+                  disabled={onboardingIncomplete}
                   className={`w-full bg-transparent text-sm outline-none ${
                     theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'
                   }`}
@@ -1233,8 +1234,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       </div>
       {onboardingIncomplete && (
         <div className="absolute inset-0 z-30 pointer-events-none">
-          <div className="pointer-events-auto absolute inset-0 bg-black/30 backdrop-blur-[1px]" />
-          <div className="pointer-events-auto absolute inset-x-0 top-16 bottom-24 overflow-y-auto p-4 md:p-6">
+          <div className="pointer-events-auto absolute inset-x-0 top-16 bottom-0 bg-black/30 backdrop-blur-[1px]" />
+          <div className="pointer-events-auto absolute inset-x-0 top-16 bottom-4 overflow-y-auto p-3 sm:p-4 md:p-6">
             <SubscriptionScreen onActivated={onSubscriptionActivated} user={user} />
           </div>
         </div>

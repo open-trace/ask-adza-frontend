@@ -15,7 +15,6 @@ import loginImage from '../../assets/ML-Ask-ADZA-updated2.webp';
 import { forgotPassword, login, resendVerification, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
 import type { User as UserType } from '../../services/types';
-import { AuthOptionsButton } from './auth-options-button';
 
 interface LoginScreenProps {
   onLogin: (user: UserType) => void | Promise<void>;
@@ -119,7 +118,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
   return (
     <div className="min-h-screen flex relative">
-      <AuthOptionsButton />
       {/* Left Side - Form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-white">
         <div className="w-full max-w-md space-y-8">

@@ -5,7 +5,6 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { resetPassword } from '../../services/auth';
 import { handleApiError } from '../../services/api';
-import { AuthOptionsButton } from './auth-options-button';
 
 const isValidPassword = (password: string) =>
   password.length >= 8 && /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password);
@@ -39,7 +38,6 @@ export function ResetPasswordScreen() {
   };
 
   return <div className="min-h-screen bg-neutral-50 dark:bg-[#131314] flex items-center justify-center p-6 relative">
-    <AuthOptionsButton />
     <div className="w-full max-w-md rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1c1d] p-6 md:p-8 space-y-5 shadow-sm">
       <h1 className="text-2xl font-semibold text-neutral-900 dark:text-white">Reset Password</h1>
       {success ? <>
