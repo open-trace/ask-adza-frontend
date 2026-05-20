@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
+import { SubscriptionScreen } from './subscription-screen';
 import {
   logout as logoutApi,
   getCurrentUser,
@@ -66,6 +67,8 @@ import type { User, Chat as ChatType, ChatListItem } from '../../services/types'
 interface ChatScreenProps {
   onLogout: () => void;
   onSubscriptionRequired: () => void;
+  onSubscriptionActivated: () => void;
+  onboardingIncomplete: boolean;
   user: User;
 }
 
@@ -133,7 +136,7 @@ const suggestionPrompts = [
   }
 ];
 
-export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: ChatScreenProps) {
+export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscriptionActivated, onboardingIncomplete, user }: ChatScreenProps) {
   const { theme, toggleTheme } = useTheme();
 
   const [isMobileView, setIsMobileView] = useState(() => window.innerWidth < 768);
@@ -329,6 +332,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
   };
 
   const createNewChat = () => {
+    if (onboardingIncomplete) return;
     setCurrentChat(null);
     setSelectedCategory(null);
     if (isMobileView) setMobileSidebarOpen(false);
@@ -356,7 +360,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
 
   const handleSendMessage = async (e: React.FormEvent, categoryIndex?: number) => {
     e.preventDefault();
-    if (!message.trim() || isLoading) return;
+    if (onboardingIncomplete || !message.trim() || isLoading) return;
 
     const userMessage = message.trim();
     setMessage('');
@@ -719,6 +723,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
 
             <Button
               onClick={createNewChat}
+              disabled={onboardingIncomplete}
               className={`w-full ${(desktopSidebarExpanded || isMobileView) ? 'justify-start' : 'justify-center'} gap-2 ${
                 theme === 'dark' ? 'bg-[#2d2e2f] hover:bg-[#3a3b3c] text-white' : 'bg-white hover:bg-neutral-100 text-neutral-900'
               } border ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-300'}`}
@@ -1200,11 +1205,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Ask anything about African agriculture..."
                   className={`flex-1 bg-transparent border-none outline-none ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'}`}
-                  disabled={isLoading}
+                  disabled={isLoading || onboardingIncomplete}
                 />
                 <button
                   type="submit"
-                  disabled={!message.trim() || isLoading}
+                  disabled={!message.trim() || isLoading || onboardingIncomplete}
                   className="p-2 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
                 >
                   {isLoading ? (
@@ -1218,9 +1223,22 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, user }: Cha
             <p className={`text-xs text-center mt-3 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-500'}`}>
               Ask ADZA can make mistakes. Verify important information.
             </p>
+            {onboardingIncomplete && (
+              <p className={`text-xs text-center mt-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                Complete onboarding to start chatting.
+              </p>
+            )}
           </div>
         </div>
       </div>
+      {onboardingIncomplete && (
+        <div className="absolute inset-0 z-30 pointer-events-none">
+          <div className="pointer-events-auto absolute inset-0 bg-black/30 backdrop-blur-[1px]" />
+          <div className="pointer-events-auto absolute inset-x-0 top-16 bottom-24 overflow-y-auto p-4 md:p-6">
+            <SubscriptionScreen onActivated={onSubscriptionActivated} user={user} />
+          </div>
+        </div>
+      )}
 
       <Dialog open={logoutConfirmOpen} onOpenChange={setLogoutConfirmOpen}>
         <DialogContent className="sm:max-w-md">

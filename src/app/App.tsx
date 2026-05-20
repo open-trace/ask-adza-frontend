@@ -3,7 +3,6 @@ import { LoginScreen } from './components/login-screen';
 import { ChatScreenGemini } from './components/chat-screen-gemini';
 import { ThemeProvider } from './components/theme-provider';
 import { InstallPwaPrompt } from './components/install-pwa-prompt';
-import { SubscriptionScreen } from './components/subscription-screen';
 import { EmailVerificationScreen } from './components/email-verification-screen';
 import { SharedChatPage } from './components/shared-chat-page';
 import { ResetPasswordScreen } from './components/reset-password-screen';
@@ -99,10 +98,14 @@ export default function App() {
         <ResetPasswordScreen />
       ) : !isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
-      ) : !subscriptionActive ? (
-        <SubscriptionScreen onActivated={() => setSubscriptionActive(true)} />
       ) : (
-        <ChatScreenGemini onLogout={handleLogout} onSubscriptionRequired={() => setSubscriptionActive(false)} user={user!} />
+        <ChatScreenGemini
+          onLogout={handleLogout}
+          onSubscriptionRequired={() => setSubscriptionActive(false)}
+          onSubscriptionActivated={() => setSubscriptionActive(true)}
+          onboardingIncomplete={!subscriptionActive}
+          user={user!}
+        />
       )}
     </ThemeProvider>
   );
