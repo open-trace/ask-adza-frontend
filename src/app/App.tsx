@@ -6,6 +6,7 @@ import { InstallPwaPrompt } from './components/install-pwa-prompt';
 import { SubscriptionScreen } from './components/subscription-screen';
 import { EmailVerificationScreen } from './components/email-verification-screen';
 import { SharedChatPage } from './components/shared-chat-page';
+import { ResetPasswordScreen } from './components/reset-password-screen';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
 import { isSubscriptionActive } from '../services/subscription';
 import type { User } from '../services/types';
@@ -83,6 +84,7 @@ export default function App() {
   }
 
   const isEmailVerifyRoute = window.location.pathname === '/verify-email';
+  const isResetPasswordRoute = window.location.pathname === '/reset-password';
   const shareMatch = window.location.pathname.match(/^\/share\/([^/]+)$/);
   const shareToken = shareMatch?.[1];
 
@@ -93,6 +95,8 @@ export default function App() {
         <SharedChatPage shareToken={shareToken} />
       ) : isEmailVerifyRoute ? (
         <EmailVerificationScreen />
+      ) : isResetPasswordRoute ? (
+        <ResetPasswordScreen />
       ) : !isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
       ) : !subscriptionActive ? (
