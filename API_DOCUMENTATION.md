@@ -1,4 +1,4 @@
-# OpenTrace API Documentation
+# OpenTrace Backend API Documentation
 
 ## Overview
 
@@ -8,34 +8,38 @@
 | API Prefix | /api |
 | Content Type | application/json |
 | Auth Scheme | Authorization: Bearer <token> |
-| Stripe Webhook | POST /api/payments/webhooks/stripe |
+
+### Stripe Webhook
+`POST /api/payments/webhooks/stripe`
+
+> Webhook uses raw JSON body and is called only by Stripe.
 
 ---
 
-## Common Response Notes
+# Common Response Notes
 
-- Public and protected routes return JSON.
-- `400` — Validation failures
-- `401` — Missing or invalid auth token
-- `402` — Subscription required (chat routes)
-- `403` — Forbidden feature usage
-- `404` — Resource not found
-- `500` — Unexpected server error
+| Status | Meaning |
+|---|---|
+| 400 | Validation failure |
+| 401 | Missing or invalid auth token |
+| 402 | Subscription inactive or payment required |
+| 403 | Forbidden feature usage |
+| 404 | Resource not found |
+| 429 | Monthly query limit reached |
+| 500 | Unexpected server error |
 
 ---
 
 # Health & Root APIs
+
+---
 
 ## GET /health
 
 ### Access
 Public
 
-### Description
-Checks whether the server is running.
-
-### Success Response
-
+### Response
 ```json
 {
   "status": "OK",
@@ -50,11 +54,7 @@ Checks whether the server is running.
 ### Access
 Public
 
-### Description
-Simple API welcome route.
-
-### Success Response
-
+### Response
 ```json
 {
   "message": "Welcome to OpenTrace API"
@@ -65,16 +65,17 @@ Simple API welcome route.
 
 # Authentication APIs
 
+---
+
 ## POST /api/auth/signup
 
 ### Access
 Public
 
 ### Description
-Registers a new user and sends an email verification link.
+Registers a new user and sends email verification link.
 
-### Request Body
-
+### Request
 ```json
 {
   "email": "user@example.com",
@@ -83,8 +84,7 @@ Registers a new user and sends an email verification link.
 }
 ```
 
-### Success Response (201)
-
+### Response
 ```json
 {
   "success": true,
@@ -107,10 +107,9 @@ Registers a new user and sends an email verification link.
 Public
 
 ### Description
-Logs in a verified user and returns a JWT token.
+Logs in verified users only.
 
-### Request Body
-
+### Request
 ```json
 {
   "email": "user@example.com",
@@ -118,8 +117,7 @@ Logs in a verified user and returns a JWT token.
 }
 ```
 
-### Success Response (200)
-
+### Response
 ```json
 {
   "success": true,
@@ -141,11 +139,15 @@ Logs in a verified user and returns a JWT token.
 ### Access
 Public
 
+### Frontend Route
+```txt
+https://www.askadza.com/verify-email?token=<token>
+```
+
 ### Description
-Verifies a user email using the token from the email link.
+Frontend should read token from URL and call backend verification endpoint.
 
-### Success Response (200)
-
+### Response
 ```json
 {
   "success": true,
@@ -167,19 +169,14 @@ Verifies a user email using the token from the email link.
 ### Access
 Public
 
-### Description
-Sends a new verification email for an unverified account.
-
-### Request Body
-
+### Request
 ```json
 {
   "email": "user@example.com"
 }
 ```
 
-### Success Response (200)
-
+### Response
 ```json
 {
   "success": true,
@@ -194,17 +191,12 @@ Sends a new verification email for an unverified account.
 ### Access
 Protected
 
-### Description
-Invalidates the current JWT by adding it to the token blacklist.
-
 ### Headers
-
 ```txt
 Authorization: Bearer <token>
 ```
 
-### Success Response (200)
-
+### Response
 ```json
 {
   "success": true,
@@ -214,18 +206,72 @@ Authorization: Bearer <token>
 
 ---
 
+## POST /api/auth/forgot-password
+
+### Access
+Public
+
+### Request
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+### Response
+```json
+{
+  "success": true,
+  "message": "If the email exists, a password reset link has been sent."
+}
+```
+
+---
+
+## POST /api/auth/reset-password
+
+### Access
+Public
+
+### Frontend Route
+```txt
+https://www.askadza.com/reset-password?token=<token>
+```
+
+### Request
+```json
+{
+  "token": "reset-token",
+  "newPassword": "NewStrongPassword123"
+}
+```
+
+### Password Rules
+- Minimum 8 characters
+- One uppercase letter
+- One lowercase letter
+- One number
+
+### Response
+```json
+{
+  "success": true,
+  "message": "Password has been reset successfully. You can now log in with your new password."
+}
+```
+
+---
+
 # User APIs
+
+---
 
 ## GET /api/users/me
 
 ### Access
 Protected
 
-### Description
-Returns the authenticated user’s profile.
-
-### Success Response (200)
-
+### Response
 ```json
 {
   "id": "clx...",
@@ -241,11 +287,7 @@ Returns the authenticated user’s profile.
 ### Access
 Protected
 
-### Description
-Updates the current user’s profile.
-
-### Request Body
-
+### Request
 ```json
 {
   "name": "Jane Updated",
@@ -254,8 +296,7 @@ Updates the current user’s profile.
 }
 ```
 
-### Success Response (200)
-
+### Response
 ```json
 {
   "id": "clx...",
@@ -272,19 +313,14 @@ Updates the current user’s profile.
 ### Access
 Protected
 
-### Description
-Deletes the current user account after password confirmation.
-
-### Request Body
-
+### Request
 ```json
 {
   "password": "CurrentPassword123"
 }
 ```
 
-### Success Response (200)
-
+### Response
 ```json
 {
   "message": "Account deleted successfully"
@@ -293,16 +329,13 @@ Deletes the current user account after password confirmation.
 
 ---
 
+# User Settings APIs
+
+---
+
 ## GET /api/users/settings
 
-### Access
-Protected
-
-### Description
-Gets the current user settings.
-
-### Default Settings Shape
-
+### Default Settings
 ```json
 {
   "theme": "light",
@@ -318,14 +351,7 @@ Gets the current user settings.
 
 ## PUT /api/users/settings
 
-### Access
-Protected
-
-### Description
-Updates user settings.
-
-### Request Body Example
-
+### Request
 ```json
 {
   "theme": "dark",
@@ -337,29 +363,27 @@ Updates user settings.
 
 ### Validation Rules
 
-| Field | Valid Values |
+| Field | Allowed Values |
 |---|---|
 | theme | light, dark |
 | notifications | boolean |
 | chatHistoryEnabled | boolean |
 | language | en, es, fr, de, pt, zh |
-| modelTemperature | number between 0 and 1 |
+| modelTemperature | 0 - 1 |
 | exportFormat | json, pdf, csv |
 
 ---
 
 # Prompt APIs
 
+---
+
 ## GET /api/prompts
 
 ### Access
 Protected
 
-### Description
-Returns extracted Q&A pairs from authenticated user chats.
-
-### Success Response
-
+### Response
 ```json
 [
   {
@@ -376,22 +400,14 @@ Returns extracted Q&A pairs from authenticated user chats.
 
 # Chat APIs
 
+---
+
 ## GET /api/chats?includeArchived=false
 
 ### Access
 Protected
 
-### Description
-Returns authenticated user chats.
-
-### Query Parameter
-
-| Parameter | Description |
-|---|---|
-| includeArchived | Optional. Defaults to true |
-
-### Success Response
-
+### Response
 ```json
 [
   {
@@ -408,59 +424,23 @@ Returns authenticated user chats.
 
 ## GET /api/chats/:id
 
-### Access
-Protected
-
-### Description
-Returns a specific chat and all messages.
-
-### Success Response
-
-```json
-{
-  "id": "chat_1",
-  "title": "How is maize production changing?",
-  "category": "Government",
-  "messages": [
-    {
-      "id": "msg_1",
-      "role": "user",
-      "content": "How is maize production changing?"
-    },
-    {
-      "id": "msg_2",
-      "role": "assistant",
-      "content": "Production is changing due to..."
-    }
-  ]
-}
-```
+Returns chat with messages.
 
 ---
 
 ## POST /api/chats
 
-### Access
-Protected
+### Requirements
+- Active or past_due subscription
+- Remaining monthly queries
 
-### Description
-Creates a new chat and returns AI response.
-
-### Notes
-
-- User must have an active subscription.
-- Perspective override is only available to Integrated plan users.
-
-### Valid Perspective Values
-
+### Valid Perspectives
 - Government
 - NGOs
 - Agribusinesses
 - Farmers
-- Integrated
 
-### Request Body
-
+### Request
 ```json
 {
   "message": "How is maize production changing?",
@@ -468,42 +448,11 @@ Creates a new chat and returns AI response.
 }
 ```
 
-### Success Response
-
-```json
-{
-  "id": "chat_1",
-  "title": "How is maize production changing?",
-  "category": "Government",
-  "userId": "clx...",
-  "createdAt": "2026-04-10T08:00:00.000Z",
-  "messages": [
-    {
-      "id": "msg_1",
-      "role": "user",
-      "content": "..."
-    },
-    {
-      "id": "msg_2",
-      "role": "assistant",
-      "content": "..."
-    }
-  ]
-}
-```
-
 ---
 
 ## POST /api/chats/:id/messages
 
-### Access
-Protected
-
-### Description
-Adds a new message to an existing chat.
-
-### Request Body
-
+### Request
 ```json
 {
   "message": "Can you summarize this by region?",
@@ -511,18 +460,15 @@ Adds a new message to an existing chat.
 }
 ```
 
+### Errors
+- 429 → Query limit reached
+- 403 → Invalid perspective access
+
 ---
 
 ## PATCH /api/chats/:id
 
-### Access
-Protected
-
-### Description
-Updates chat title.
-
-### Request Body
-
+### Request
 ```json
 {
   "title": "Regional maize production summary"
@@ -533,34 +479,19 @@ Updates chat title.
 
 ## POST /api/chats/:id/archive
 
-### Access
-Protected
-
-### Description
 Archives a chat.
 
 ---
 
 ## POST /api/chats/:id/unarchive
 
-### Access
-Protected
-
-### Description
-Restores an archived chat.
+Restores archived chat.
 
 ---
 
 ## POST /api/chats/:id/share
 
-### Access
-Protected
-
-### Description
-Generates a public share link.
-
-### Success Response
-
+### Response
 ```json
 {
   "message": "Chat shared successfully",
@@ -573,119 +504,168 @@ Generates a public share link.
 
 ## POST /api/chats/:id/unshare
 
-### Access
-Protected
-
-### Description
-Revokes a public share link.
+Revokes public share link.
 
 ---
 
 ## GET /api/chats/share/:shareToken
 
-### Access
-Public
-
-### Description
-Returns a shared chat without authentication.
+Returns public shared chat.
 
 ---
 
 ## DELETE /api/chats/:id
 
-### Access
-Protected
-
-### Description
-Deletes a chat and its messages.
+Deletes chat and messages.
 
 ---
 
 # Subscription APIs
 
-> DO NOT IMPLEMENT YET
+---
 
 ## GET /api/subscriptions/plans
 
-Returns available subscription plans.
+Returns all available plans.
+
+### Example Response
+```json
+[
+  {
+    "id": "Free",
+    "name": "Free",
+    "price": 0,
+    "queriesPerMonth": 5
+  },
+  {
+    "id": "Integrated",
+    "name": "Integrated Account",
+    "price": 49.99,
+    "queriesPerMonth": null
+  }
+]
+```
 
 ---
 
 ## POST /api/subscriptions/select
 
-Selects a subscription plan.
+### Request
+```json
+{
+  "planType": "Integrated"
+}
+```
+
+### Notes
+- Free activates instantly
+- Paid plans require payment flow
 
 ---
 
 ## GET /api/subscriptions/current
 
-Returns current subscription.
+Returns:
+- plan details
+- usage
+- status
+- isActive
 
 ---
 
 ## GET /api/subscriptions/is-active
 
-Checks whether user subscription is active.
+Returns chat-access boolean.
 
 ---
 
 # Payment APIs
 
-> DO NOT IMPLEMENT YET
+---
 
 ## POST /api/payments/create-intent
 
-Creates Stripe payment intent.
+### Requirements
+- Paid plan already selected
+
+### Response
+```json
+{
+  "message": "Payment intent created",
+  "stripeCustomerId": "cus_123",
+  "stripeSubscriptionId": "sub_123",
+  "clientSecret": "pi_123_secret_abc",
+  "paymentIntentId": "pi_123",
+  "publishableKey": "pk_test_123"
+}
+```
 
 ---
 
 ## POST /api/payments/confirm
 
-Confirms Stripe payment.
+### Request
+```json
+{
+  "paymentIntentId": "pi_123"
+}
+```
 
 ---
 
 ## POST /api/payments/cancel
 
-Cancels subscription renewal.
+### Response
+```json
+{
+  "message": "Subscription scheduled to cancel...",
+  "cancellation": {
+    "cancelAtPeriodEnd": true,
+    "expiresAt": "2026-05-10T08:00:00.000Z"
+  }
+}
+```
 
 ---
 
 ## POST /api/payments/upgrade
 
-Upgrades subscription plan.
+### Request
+```json
+{
+  "planType": "Integrated"
+}
+```
+
+### Possible Responses
+- updated
+- pending_payment
 
 ---
 
-## POST /api/payments/webhooks/stripe
+# Protected Routes
 
-Stripe webhook endpoint.
-
----
-
-# Authentication Header
-
-Use this header for all protected routes:
+All protected routes require:
 
 ```txt
-Authorization: Bearer <your-jwt-token>
+Authorization: Bearer <jwt-token>
 ```
 
 ---
 
 # Frontend Integration Notes
 
-- Verify email before allowing login flows.
-- Call `/api/subscriptions/select` before `/api/payments/create-intent`.
-- Chat access requires active subscription.
-- Perspective override only works for Integrated subscribers.
-- Handle both immediate success and pending payment upgrade flows.
-- Cancellation remains active until billing period ends.
+- Verify email before login-based flows
+- Call `/subscriptions/select` before payment intent
+- Chat requires active/past_due subscription
+- Integrated + Free can override perspectives
+- Single-perspective plans are restricted
+- Upgrades may return:
+  - immediate success
+  - pending payment
+- Use Stripe.js with:
+  - clientSecret
+  - paymentIntentId
+- Do NOT call webhook endpoint from frontend
 
 ---
-
-# Base API URL
-
-```txt
-https://api.askadza.com
-```
