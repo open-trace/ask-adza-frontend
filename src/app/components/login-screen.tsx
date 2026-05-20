@@ -12,16 +12,14 @@ import {
   DialogTitle,
 } from './ui/dialog';
 import loginImage from '../../assets/ML-Ask-ADZA-updated2.webp';
-import { login, resendVerification, signUp } from '../../services/auth';
+import { forgotPassword, login, resendVerification, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
 import type { User as UserType } from '../../services/types';
+import { AuthOptionsButton } from './auth-options-button';
 
 interface LoginScreenProps {
   onLogin: (user: UserType) => void | Promise<void>;
 }
-
-const AUTH_MAINTENANCE_MODE = true;
-const AUTH_MAINTENANCE_MESSAGE = 'Ask ADZA is currently undergoing a system upgrade. Login and registration are temporarily unavailable. Users will be notified once access is restored.';
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
   // TODO(backend): add password reset endpoints and wire this modal:
@@ -40,7 +38,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
-  const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(AUTH_MAINTENANCE_MODE);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
 
@@ -48,11 +45,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
-
-    if (AUTH_MAINTENANCE_MODE) {
-      setError(AUTH_MAINTENANCE_MESSAGE);
-      return;
-    }
 
     setIsLoading(true);
 
@@ -109,17 +101,25 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     }
   };
 
-  const handleForgotPasswordPlaceholder = () => {
+  const handleForgotPassword = async () => {
     if (!forgotPasswordEmail.trim()) {
       setError('Please enter your email address.');
       return;
     }
-    setError('');
-    setForgotPasswordSent(true);
+
+    try {
+      const response = await forgotPassword({ email: forgotPasswordEmail.trim() });
+      setError('');
+      setForgotPasswordSent(true);
+      setSuccessMessage(response.message);
+    } catch (err) {
+      setError(handleApiError(err));
+    }
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex relative">
+      <AuthOptionsButton />
       {/* Left Side - Form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-white">
         <div className="w-full max-w-md space-y-8">
@@ -155,7 +155,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <button
               type="button"
               onClick={() => setIsLogin(true)}
-              disabled={AUTH_MAINTENANCE_MODE}
+              
               className={`flex-1 py-2.5 rounded-lg text-sm transition-all ${
                 isLogin ? 'bg-white text-[#166616] shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
               }`}
@@ -165,7 +165,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <button
               type="button"
               onClick={() => setIsLogin(false)}
-              disabled={AUTH_MAINTENANCE_MODE}
+              
               className={`flex-1 py-2.5 rounded-lg text-sm transition-all ${
                 !isLogin ? 'bg-white text-[#166616] shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
               }`}
@@ -174,13 +174,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             </button>
           </div>
 
-          {AUTH_MAINTENANCE_MODE && (
-            <div className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
-              {AUTH_MAINTENANCE_MESSAGE}
-            </div>
-          )}
-
-          {/* Form */}
+                    {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* First Name and Last Name - Only for Sign Up */}
             {!isLogin && (
@@ -340,7 +334,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <Button
               type="submit"
               className="w-full h-12 bg-[#166616] hover:bg-[#0f4d0f] text-white rounded-xl transition-colors shadow-sm"
-              disabled={isLoading || AUTH_MAINTENANCE_MODE}
+              disabled={isLoading}
             >
               {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
             </Button>
@@ -383,31 +377,19 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
       </div>
 
 
-      {/* Auth Maintenance Modal */}
-      <Dialog open={maintenanceModalOpen} onOpenChange={setMaintenanceModalOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Maintenance in progress</DialogTitle>
-            <DialogDescription>
-              {AUTH_MAINTENANCE_MESSAGE}
-            </DialogDescription>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
-
       {/* Forgot Password Modal */}
       <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Reset password</DialogTitle>
             <DialogDescription>
-              Enter your account email and we will send reset instructions when this feature is enabled.
+              Enter your account email and we will send password reset instructions.
             </DialogDescription>
           </DialogHeader>
 
           {forgotPasswordSent ? (
             <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-              Thanks. Password reset is coming soon — we saved your request.
+              Password reset instructions sent. Check your email for the reset link.
             </div>
           ) : (
             <div className="space-y-3">
@@ -427,7 +409,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
           <DialogFooter>
             {!forgotPasswordSent ? (
-              <Button type="button" className="bg-[#166616] hover:bg-[#0f4d0f] text-white" onClick={handleForgotPasswordPlaceholder}>Request reset</Button>
+              <Button type="button" className="bg-[#166616] hover:bg-[#0f4d0f] text-white" onClick={handleForgotPassword}>Request reset</Button>
             ) : (
               <Button type="button" onClick={() => setForgotPasswordOpen(false)}>
                 Done

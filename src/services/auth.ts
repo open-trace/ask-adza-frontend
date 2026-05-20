@@ -9,7 +9,9 @@ import {
   SuccessResponse,
   UserSettings,
   VerifyEmailResponse,
-  ResendVerificationRequest
+  ResendVerificationRequest,
+  ForgotPasswordRequest,
+  ResetPasswordRequest
 } from './types';
 
 // Store token in localStorage
@@ -64,6 +66,16 @@ export const resendVerification = async (data: ResendVerificationRequest): Promi
   return response.data;
 };
 
+
+export const forgotPassword = async (data: ForgotPasswordRequest): Promise<SuccessResponse> => {
+  const response = await apiClient.post<SuccessResponse>('/auth/forgot-password', data);
+  return response.data;
+};
+
+export const resetPassword = async (data: ResetPasswordRequest): Promise<SuccessResponse> => {
+  const response = await apiClient.post<SuccessResponse>('/auth/reset-password', data);
+  return response.data;
+};
 // Get current user profile
 export const getCurrentUser = async (): Promise<User> => {
   const response = await apiClient.get<User>('/users/me');
