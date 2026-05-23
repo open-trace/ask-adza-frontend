@@ -101,7 +101,7 @@ export function SubscriptionScreen({ onActivated, user }: { onActivated: () => v
                 <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[--radix-popover-trigger-width] p-0">
+            <PopoverContent align="start" sideOffset={8} className="z-[10050] w-[--radix-popover-trigger-width] p-0">
               <Command>
                 <CommandInput placeholder="Search country..." className="h-11" />
                 <CommandList>
