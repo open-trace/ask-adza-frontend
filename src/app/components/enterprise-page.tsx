@@ -119,7 +119,11 @@ export function EnterprisePage() {
 
           <nav className="hidden items-center gap-5 lg:flex">
             {navItems.map((item) => (
-              <a key={item.href} href={item.href} className="text-sm text-neutral-700 transition hover:text-[#166616]">
+              <a
+                key={item.href}
+                href={item.href}
+                className="text-sm text-neutral-700 transition hover:text-[#166616] dark:text-neutral-200 dark:hover:text-[#8fe38f]"
+              >
                 {item.label}
               </a>
             ))}
@@ -166,7 +170,7 @@ export function EnterprisePage() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-md px-2 py-1 text-neutral-700 hover:bg-[#eef6ee] hover:text-[#166616]"
+                  className="rounded-md px-2 py-1 text-neutral-700 hover:bg-[#eef6ee] hover:text-[#166616] dark:text-neutral-100 dark:hover:bg-[#1b2b1f] dark:hover:text-[#9ae59a]"
                 >
                   {item.label}
                 </a>
@@ -188,7 +192,7 @@ export function EnterprisePage() {
             <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
               Agricultural intelligence, deployed across your entire organisation.
             </h1>
-            <p className="max-w-2xl text-lg text-neutral-650">
+            <p className="max-w-2xl text-lg text-neutral-650 dark:text-neutral-300">
               When one analyst seat isn&apos;t enough — when your ministry, bank, foundation, or agribusiness needs Ask ADZA working across teams, regions, and systems — that&apos;s where our institutional partnerships begin.
             </p>
             <a href="mailto:contact@opentrace.africa" className="inline-block">
@@ -226,28 +230,28 @@ export function EnterprisePage() {
 
         <section id="who-its-for" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-semibold tracking-tight">Built for organisations that decide at scale</h2>
-          <p className="mt-3 max-w-3xl text-neutral-600">Self-serve plans are designed for individuals. Institutional access is designed for the teams, mandates, and systems behind them.</p>
+          <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Self-serve plans are designed for individuals. Institutional access is designed for the teams, mandates, and systems behind them.</p>
           <div className="mt-8 grid gap-5 md:grid-cols-2">
             {whoItsForCards.map((card) => (
-              <article key={card.title} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e2ece2]">
+              <article key={card.title} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-[#e2ece2] dark:bg-[#1e1f20] dark:ring-neutral-800">
                 <card.icon className="h-6 w-6 text-[#166616]" />
-                <h3 className="mt-4 text-xl font-semibold">{card.title}</h3>
-                <p className="mt-2 text-neutral-600">{card.description}</p>
+                <h3 className="mt-4 text-xl font-semibold dark:text-neutral-100">{card.title}</h3>
+                <p className="mt-2 text-neutral-600 dark:text-neutral-300">{card.description}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section id="whats-included" className="bg-white py-14">
+        <section id="whats-included" className="bg-white py-14 dark:bg-[#141816]">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <h2 className="text-3xl font-semibold tracking-tight">What institutional access unlocks</h2>
-            <p className="mt-3 max-w-3xl text-neutral-600">Everything in our individual plans, plus the capabilities organisations actually need to operate at scale.</p>
+            <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Everything in our individual plans, plus the capabilities organisations actually need to operate at scale.</p>
             <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {includedCards.map((card) => (
-                <article key={card.title} className="rounded-2xl bg-[#f7fbf7] p-6 shadow-sm ring-1 ring-[#e2ece2]">
+                <article key={card.title} className="rounded-2xl bg-[#f7fbf7] p-6 shadow-sm ring-1 ring-[#e2ece2] dark:bg-[#26272b] dark:ring-neutral-700">
                   <card.icon className="h-6 w-6 text-[#166616]" />
-                  <h3 className="mt-4 text-lg font-semibold">{card.title}</h3>
-                  <p className="mt-2 text-neutral-600">{card.description}</p>
+                  <h3 className="mt-4 text-lg font-semibold dark:text-neutral-100">{card.title}</h3>
+                  <p className="mt-2 text-neutral-600 dark:text-neutral-300">{card.description}</p>
                 </article>
               ))}
             </div>
@@ -263,20 +267,20 @@ export function EnterprisePage() {
           </div>
         </section>
 
-        <section id="how-it-works" className="bg-white py-14">
+        <section id="how-it-works" className="bg-white py-14 dark:bg-[#101513]">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <h2 className="text-3xl font-semibold tracking-tight">A partnership, not a checkout</h2>
-            <p className="mt-3 max-w-3xl text-neutral-600">Institutional access is shaped around your data, your teams, and your goals — so it starts with a conversation, not a payment form.</p>
+            <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Institutional access is shaped around your data, your teams, and your goals — so it starts with a conversation, not a payment form.</p>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {[
                 ['1', 'Tell us what you need.', "Reach out and tell us about your organisation and how you&apos;d use Ask ADZA."],
                 ['2', 'We design the right access.', 'Seats, integrations, data-use terms, and any contribution arrangements — structured to fit.'],
                 ['3', 'You deploy with support.', 'Onboarding, training, and a partnership team that stays with you.'],
               ].map(([num, title, desc]) => (
-                <article key={num} className="rounded-2xl border border-[#e2ece2] bg-[#f8fbf8] p-6">
+                <article key={num} className="rounded-2xl border border-[#e2ece2] bg-[#f8fbf8] p-6 dark:border-neutral-700 dark:bg-[#1e1f20]">
                   <p className="text-sm font-semibold text-[#166616]">Step {num}</p>
-                  <h3 className="mt-2 text-xl font-semibold">{title}</h3>
-                  <p className="mt-2 text-neutral-600">{desc}</p>
+                  <h3 className="mt-2 text-xl font-semibold dark:text-neutral-100">{title}</h3>
+                  <p className="mt-2 text-neutral-600 dark:text-neutral-300">{desc}</p>
                 </article>
               ))}
             </div>
