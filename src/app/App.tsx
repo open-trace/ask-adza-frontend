@@ -7,6 +7,7 @@ import { ThemeProvider } from './components/theme-provider';
 import { InstallPwaPrompt } from './components/install-pwa-prompt';
 import { EmailVerificationScreen } from './components/email-verification-screen';
 import { SharedChatPage } from './components/shared-chat-page';
+import { EnterprisePage } from './components/enterprise-page';
 import { ResetPasswordScreen } from './components/reset-password-screen';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
 import { isSubscriptionActive } from '../services/subscription';
@@ -90,6 +91,7 @@ export default function App() {
   const isResetPasswordRoute = pathname === '/reset-password';
   const isPricingRoute = pathname === '/pricing';
   const isCheckoutRoute = pathname === '/checkout';
+  const isEnterpriseRoute = pathname === '/enterprise' || pathname === '/ask-adza-enterprise';
   const shareMatch = pathname.match(/^\/share\/([^/]+)$/);
   const shareToken = shareMatch?.[1];
 
@@ -98,6 +100,8 @@ export default function App() {
       <InstallPwaPrompt />
       {shareToken ? (
         <SharedChatPage shareToken={shareToken} />
+      ) : isEnterpriseRoute ? (
+        <EnterprisePage />
       ) : isEmailVerifyRoute ? (
         <EmailVerificationScreen />
       ) : isResetPasswordRoute ? (
