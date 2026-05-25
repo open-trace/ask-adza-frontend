@@ -1,5 +1,7 @@
 import { ArrowRight, Check, Lock, Mail } from 'lucide-react';
 import { Button } from './ui/button';
+import type { User } from '../../services/types';
+import { BottomUserMenu } from './bottom-user-menu';
 
 const plans = [
   {
@@ -66,38 +68,39 @@ const plans = [
   },
 ];
 
-export function PricingPage() {
+export function PricingPage({ user }: { user: User }) {
   const goCheckout = () => (window.location.href = '/checkout?plan=Free');
 
-  return <div className="min-h-screen bg-gradient-to-b from-[#0f1115] via-[#11141a] to-[#0f1218] px-4 py-8 md:px-8">
-    <div className="mx-auto max-w-[1400px]">
-      <div className="mb-8 rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl md:p-8">
-        <h1 className="text-3xl font-semibold text-white md:text-5xl">Choose your Ask ADZA plan</h1>
-        <p className="mt-3 max-w-4xl text-neutral-200">Unlock intelligence based on your role. Paid plans are launching soon. You can start now with Free access.</p>
+  return <div className="min-h-screen bg-gradient-to-b from-neutral-100 via-neutral-50 to-white px-4 py-8 text-neutral-900 dark:from-[#0f1115] dark:via-[#11141a] dark:to-[#0f1218] dark:text-white md:px-6 lg:px-8 xl:px-10">
+    <div className="mx-auto max-w-[1280px]">
+      <div className="mb-8 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/5 dark:shadow-none md:p-8">
+        <h1 className="text-3xl font-semibold md:text-5xl">Choose your Ask ADZA plan</h1>
+        <p className="mt-3 max-w-4xl text-neutral-600 dark:text-neutral-200">Unlock intelligence based on your role. Paid plans are launching soon. You can start now with Free access.</p>
       </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {plans.map((plan) => <article key={plan.name} className={`rounded-3xl border p-6 md:p-7 ${plan.enabled ? 'border-[#72d86f]/40 bg-gradient-to-b from-[#1a2b1f] to-[#12171a]' : 'border-white/15 bg-white/5'} text-white shadow-2xl`}>
+        {plans.map((plan) => <article key={plan.name} className={`rounded-3xl border p-6 md:p-7 ${plan.enabled ? 'border-[#72d86f]/40 bg-gradient-to-b from-[#eef8ee] to-white dark:from-[#1a2b1f] dark:to-[#12171a]' : 'border-neutral-200 bg-white dark:border-white/15 dark:bg-white/5'} shadow-sm dark:shadow-2xl`}>
           <p className="text-2xl font-semibold">{plan.name}</p>
           <p className="mt-1 text-3xl font-bold">{plan.price}</p>
-          <p className="mt-4 text-sm text-neutral-200">{plan.description}</p>
-          <p className="mt-4 text-sm"><span className="font-semibold text-white">Target User: </span><span className="text-neutral-300">{plan.target}</span></p>
+          <p className="mt-4 text-sm text-neutral-700 dark:text-neutral-200">{plan.description}</p>
+          <p className="mt-4 text-sm"><span className="font-semibold">Target User: </span><span className="text-neutral-600 dark:text-neutral-300">{plan.target}</span></p>
           <div className="mt-5">
             <p className="font-semibold">Unlocked</p>
-            <ul className="mt-2 space-y-2 text-sm text-neutral-200">{plan.unlocked.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 text-[#9eff9c]" />{item}</li>)}</ul>
+            <ul className="mt-2 space-y-2 text-sm text-neutral-700 dark:text-neutral-200">{plan.unlocked.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 text-[#166616] dark:text-[#9eff9c]" />{item}</li>)}</ul>
           </div>
           <div className="mt-5">
             <p className="font-semibold">Locked / Upgrade Prompt</p>
-            <ul className="mt-2 space-y-2 text-sm text-neutral-300">{plan.locked.map((item) => <li key={item} className="flex gap-2"><Lock className="mt-0.5 h-4 w-4 text-neutral-400" />{item}</li>)}</ul>
+            <ul className="mt-2 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">{plan.locked.map((item) => <li key={item} className="flex gap-2"><Lock className="mt-0.5 h-4 w-4 text-neutral-400" />{item}</li>)}</ul>
           </div>
           <div className="mt-6 space-y-2">
             {plan.institution ? <>
               <Button asChild className="w-full h-12 rounded-full bg-white text-black hover:bg-white/90"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Contact Sales</a></Button>
-              <Button asChild variant="outline" className="w-full h-12 rounded-full border-white/30 bg-transparent text-white hover:bg-white/10"><a href="mailto:contact@opentrace.africa">Learn More</a></Button>
-              <p className="text-xs text-neutral-400">contact@opentrace.africa</p>
-            </> : <Button disabled={!plan.enabled} onClick={plan.enabled ? goCheckout : undefined} className={`w-full h-12 rounded-full ${plan.enabled ? 'bg-white text-black hover:bg-white/90' : 'bg-white/20 text-white cursor-not-allowed'}`}>{plan.enabled ? plan.cta : 'Coming Soon'} {!plan.enabled && <ArrowRight className="ml-2 h-4 w-4" />}</Button>}
+              <Button asChild variant="outline" className="w-full h-12 rounded-full border-neutral-300 bg-transparent text-neutral-900 hover:bg-neutral-100 dark:border-white/30 dark:text-white dark:hover:bg-white/10"><a href="mailto:contact@opentrace.africa">Learn More</a></Button>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">contact@opentrace.africa</p>
+            </> : <Button disabled={!plan.enabled} onClick={plan.enabled ? goCheckout : undefined} className={`w-full h-12 rounded-full ${plan.enabled ? 'bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-white/90' : 'bg-neutral-200 text-neutral-500 dark:bg-white/20 dark:text-white cursor-not-allowed'}`}>{plan.enabled ? plan.cta : 'Coming Soon'} {!plan.enabled && <ArrowRight className="ml-2 h-4 w-4" />}</Button>}
           </div>
         </article>)}
       </div>
     </div>
+    <BottomUserMenu user={user} />
   </div>;
 }
