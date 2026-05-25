@@ -105,9 +105,9 @@ export default function App() {
       ) : !isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
       ) : !subscriptionActive && !isPricingRoute && !isCheckoutRoute ? (
-        <PricingPage />
+        <PricingPage user={user!} />
       ) : isPricingRoute ? (
-        <PricingPage />
+        <PricingPage user={user!} />
       ) : isCheckoutRoute ? (
         <CheckoutPage user={user!} onActivated={() => { setSubscriptionActive(true); window.location.href = '/'; }} />
       ) : (
