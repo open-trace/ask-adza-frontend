@@ -59,12 +59,23 @@ const plans = [
     locked: ['No API access', 'No multi-seat sharing', 'No commercial redistribution of insights', '“Need this for your team? Talk to our partnerships team.”'], cta: 'Coming Soon', enabled: false,
   },
   {
-    name: 'Integrated Account / Ask ADZA for Institutions',
-    price: '$49.99/month / Custom',
-    description: 'Full cross-sector access for consultants, researchers, and teams working across multiple stakeholder lenses. Agricultural intelligence, deployed across your entire organization.',
-    target: 'Independent consultants, applied researchers, multi-mandate organizations, ministries, banks, foundations, and agribusiness teams.',
+    name: 'Integrated Account',
+    price: '$49.99/month',
+    description: 'Full cross-sector access for consultants, researchers, and teams working across multiple stakeholder lenses.',
+    target: 'Independent consultants, applied researchers, multi-mandate organizations.',
     unlocked: ['All stakeholder lenses combined', 'Unlimited queries under fair use', 'Cross-stakeholder analytical views', 'Priority support', 'Early access to new features and data layers'],
-    locked: ['Still no API access', 'Still no multi-seat access'], cta: 'Contact Sales', enabled: false, institution: true,
+    locked: ['Still no API access', 'Still no multi-seat access'],
+    cta: 'Coming Soon',
+    enabled: false,
+  },
+  {
+    name: 'Ask ADZA for Institutions',
+    subtitle: 'Enterprise Solution',
+    price: 'Custom',
+    description: "Agricultural intelligence, deployed across your entire organization.",
+    target: "When one analyst seat isn't enough; when your ministry, bank, foundation, or agribusiness needs Ask ADZA working across teams, regions, and systems; that's where our institutional partnerships begin.",
+    unlocked: ['Organization-wide deployment', 'Cross-team collaboration support', 'Regional and system-level rollout support', 'Partnership onboarding and support'],
+    locked: ['Secondary CTA is coming soon'], cta: 'Talk to our partnerships team', enabled: false, institution: true,
   },
 ];
 
@@ -78,8 +89,9 @@ export function PricingPage({ user }: { user: User }) {
         <p className="mt-3 max-w-4xl text-neutral-600 dark:text-neutral-200">Unlock intelligence based on your role. Paid plans are launching soon. You can start now with Free access.</p>
       </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {plans.map((plan) => <article key={plan.name} className={`rounded-3xl border p-6 md:p-7 ${plan.enabled ? 'border-[#72d86f]/40 bg-gradient-to-b from-[#eef8ee] to-white dark:from-[#1a2b1f] dark:to-[#12171a]' : 'border-neutral-200 bg-white dark:border-white/15 dark:bg-white/5'} shadow-sm dark:shadow-2xl`}>
+        {plans.map((plan) => <article key={plan.name} className={`rounded-3xl border p-6 md:p-7 ${plan.enabled ? 'border-[#166616]/30 bg-gradient-to-b from-[#eef8ee] to-white dark:from-[#1a2b1f] dark:to-[#12171a]' : 'border-neutral-200 bg-white dark:border-white/15 dark:bg-white/5'} shadow-sm dark:shadow-2xl`}>
           <p className="text-2xl font-semibold">{plan.name}</p>
+          {'subtitle' in plan && plan.subtitle && <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{plan.subtitle}</p>}
           <p className="mt-1 text-3xl font-bold">{plan.price}</p>
           <p className="mt-4 text-sm text-neutral-700 dark:text-neutral-200">{plan.description}</p>
           <p className="mt-4 text-sm"><span className="font-semibold">Target User: </span><span className="text-neutral-600 dark:text-neutral-300">{plan.target}</span></p>
@@ -93,10 +105,10 @@ export function PricingPage({ user }: { user: User }) {
           </div>
           <div className="mt-6 space-y-2">
             {plan.institution ? <>
-              <Button asChild className="w-full h-12 rounded-full bg-white text-black hover:bg-white/90"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Contact Sales</a></Button>
-              <Button asChild variant="outline" className="w-full h-12 rounded-full border-neutral-300 bg-transparent text-neutral-900 hover:bg-neutral-100 dark:border-white/30 dark:text-white dark:hover:bg-white/10"><a href="mailto:contact@opentrace.africa">Learn More</a></Button>
+              <Button asChild className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Talk to our partnerships team</a></Button>
+              <Button disabled variant="outline" className="h-12 w-full rounded-full border-neutral-300 bg-transparent text-neutral-500 hover:bg-transparent dark:border-white/30 dark:text-neutral-400">Learn More (Coming soon)</Button>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">contact@opentrace.africa</p>
-            </> : <Button disabled={!plan.enabled} onClick={plan.enabled ? goCheckout : undefined} className={`w-full h-12 rounded-full ${plan.enabled ? 'bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-white/90' : 'bg-neutral-200 text-neutral-500 dark:bg-white/20 dark:text-white cursor-not-allowed'}`}>{plan.enabled ? plan.cta : 'Coming Soon'} {!plan.enabled && <ArrowRight className="ml-2 h-4 w-4" />}</Button>}
+            </> : <Button disabled={!plan.enabled} onClick={plan.enabled ? goCheckout : undefined} className={`h-12 w-full rounded-full ${plan.enabled ? 'bg-[#166616] text-white hover:bg-[#0f4d0f]' : 'cursor-not-allowed bg-neutral-200 text-neutral-500 dark:bg-white/20 dark:text-white'}`}>{plan.enabled ? plan.cta : 'Coming Soon'} {!plan.enabled && <ArrowRight className="ml-2 h-4 w-4" />}</Button>}
           </div>
         </article>)}
       </div>
