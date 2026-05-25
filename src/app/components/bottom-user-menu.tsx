@@ -1,16 +1,23 @@
-import { useState } from 'react';
-import { ChevronUp, LogOut, Settings, UserCircle2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, LogOut, Settings, UserCircle2 } from 'lucide-react';
 import { clearAuthToken, logout } from '../../services/auth';
 import type { User } from '../../services/types';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from './ui/dropdown-menu';
 
 export function BottomUserMenu({ user }: { user: User }) {
   const [loggingOut, setLoggingOut] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -28,36 +35,26 @@ export function BottomUserMenu({ user }: { user: User }) {
   const userInitial = (user.name || user.email || 'U').slice(0, 1).toUpperCase();
 
   return (
-    <div className="fixed bottom-4 left-4 z-50">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-800 shadow-lg transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-[#232425] dark:text-neutral-100 dark:hover:bg-[#2d2e2f]"
-            aria-label="Open user menu"
-          >
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#166616]/90 text-xs font-semibold text-white">
-              {userInitial}
-            </div>
-            <span className="max-w-[130px] truncate">{user.name || user.email}</span>
-            <ChevronUp className="h-4 w-4" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-56">
-          <DropdownMenuItem onClick={() => { window.location.href = '/'; }}>
-            <UserCircle2 className="mr-2 h-4 w-4" />
-            Profile
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => { window.location.href = '/'; }}>
-            <Settings className="mr-2 h-4 w-4" />
-            Settings
-          </DropdownMenuItem>
-          <DropdownMenuItem className="text-red-600 focus:text-red-600" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            {loggingOut ? 'Logging out...' : 'Logout'}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <div className="fixed bottom-4 left-4 z-50" ref={menuRef}>
+      {menuOpen && (
+        <div className="absolute bottom-full left-0 z-50 mb-2 w-[220px] rounded-xl border border-neutral-200 bg-white p-1 shadow-lg dark:border-neutral-700 dark:bg-[#2d2e2f]">
+          <button type="button" onClick={() => { window.location.href = '/'; }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-[#3a3b3c]"><UserCircle2 className="h-4 w-4" />Profile</button>
+          <button type="button" onClick={() => { window.location.href = '/'; }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-[#3a3b3c]"><Settings className="h-4 w-4" />Settings</button>
+          <button type="button" onClick={handleLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-500 transition-colors hover:bg-red-500/10"><LogOut className="h-4 w-4" />{loggingOut ? 'Logging out...' : 'Logout'}</button>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setMenuOpen((prev) => !prev)}
+        className="flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-neutral-700 transition-colors hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-[#2d2e2f]"
+        aria-label="Open user menu"
+      >
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#166616]/80 text-sm text-white">
+          {userInitial}
+        </div>
+        <span className="max-w-[130px] flex-1 truncate text-sm">{user.name || user.email}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+      </button>
     </div>
   );
 }

@@ -48,7 +48,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         <h2 className="text-2xl font-semibold">Selected plan summary</h2><p className="font-semibold">Free</p><p className="text-4xl font-bold">$0</p>
         <p className="text-sm text-neutral-600 dark:text-neutral-200">Try Ask ADZA; explore Africa's agricultural intelligence with a handful of questions a month, no commitment.</p>
         <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• 5 queries per month</li><li>• One country at a time</li><li>• Top-line insights only</li><li>• Generic (stakeholder-agnostic) experience</li><li>• Email sign-up required</li></ul>
-        <Button disabled={!canActivate || loading} onClick={activate} className="h-12 w-full rounded-full bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-white/90">{loading ? 'Activating...' : 'Activate Free Plan'}</Button>
+        <Button disabled={!canActivate || loading} onClick={activate} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">{loading ? 'Activating...' : 'Activate Free Plan'}</Button>
         {error && <p className="text-sm text-red-600 dark:text-red-300">{error}</p>}
       </div>
     </div>
