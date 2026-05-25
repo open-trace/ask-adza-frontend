@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { LoginScreen } from './components/login-screen';
 import { ChatScreenGemini } from './components/chat-screen-gemini';
+import { PricingPage } from './components/pricing-page';
+import { CheckoutPage } from './components/checkout-page';
 import { ThemeProvider } from './components/theme-provider';
 import { InstallPwaPrompt } from './components/install-pwa-prompt';
 import { EmailVerificationScreen } from './components/email-verification-screen';
@@ -82,9 +84,13 @@ export default function App() {
     );
   }
 
-  const isEmailVerifyRoute = window.location.pathname === '/verify-email';
-  const isResetPasswordRoute = window.location.pathname === '/reset-password';
-  const shareMatch = window.location.pathname.match(/^\/share\/([^/]+)$/);
+  const pathname = window.location.pathname;
+  const searchParams = new URLSearchParams(window.location.search);
+  const isEmailVerifyRoute = pathname === '/verify-email';
+  const isResetPasswordRoute = pathname === '/reset-password';
+  const isPricingRoute = pathname === '/pricing';
+  const isCheckoutRoute = pathname === '/checkout';
+  const shareMatch = pathname.match(/^\/share\/([^/]+)$/);
   const shareToken = shareMatch?.[1];
 
   return (
@@ -98,12 +104,18 @@ export default function App() {
         <ResetPasswordScreen />
       ) : !isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
+      ) : !subscriptionActive && !isPricingRoute && !isCheckoutRoute ? (
+        <PricingPage />
+      ) : isPricingRoute ? (
+        <PricingPage />
+      ) : isCheckoutRoute ? (
+        <CheckoutPage user={user!} onActivated={() => { setSubscriptionActive(true); window.location.href = '/'; }} />
       ) : (
         <ChatScreenGemini
           onLogout={handleLogout}
           onSubscriptionRequired={() => setSubscriptionActive(false)}
           onSubscriptionActivated={() => setSubscriptionActive(true)}
-          onboardingIncomplete={!subscriptionActive}
+          onboardingIncomplete={false}
           user={user!}
         />
       )}
