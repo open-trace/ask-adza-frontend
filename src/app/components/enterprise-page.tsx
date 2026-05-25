@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTheme } from './theme-provider';
 import { Button } from './ui/button';
 import {
   Building2,
@@ -14,6 +15,8 @@ import {
   BarChart3,
   LifeBuoy,
   ArrowRight,
+  Moon,
+  Sun,
 } from 'lucide-react';
 
 const navItems = [
@@ -93,6 +96,7 @@ const includedCards = [
 
 export function EnterprisePage() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -102,9 +106,9 @@ export function EnterprisePage() {
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-screen bg-[#f5f8f5] text-neutral-900" id="overview">
-      <header className="sticky top-0 z-40 border-b border-[#dce9dc] bg-white/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#f5f8f5] text-neutral-900 transition-colors duration-300 dark:bg-[#0f1211] dark:text-neutral-100" id="overview">
+      <header className="sticky top-0 z-40 border-b border-[#dce9dc] bg-white/90 backdrop-blur transition-colors duration-300 dark:border-white/10 dark:bg-[#121614]/90">
+        <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <a href="/" className="flex items-center gap-3">
             <img src="/OpenTrace-Favicon.png" alt="Ask ADZA" className="h-9 w-9" />
             <div>
@@ -122,13 +126,22 @@ export function EnterprisePage() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded-xl border border-[#dce9dc] bg-white p-2.5 text-neutral-700 transition-all duration-300 hover:border-[#b9d5b9] hover:bg-[#eef6ee] hover:text-[#166616] dark:border-white/15 dark:bg-white/5 dark:text-neutral-200 dark:hover:border-[#5dbd5d]/60 dark:hover:bg-[#173119]"
+              aria-label="Toggle theme"
+              title="Toggle theme"
+            >
+              {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
             <a href="mailto:contact@opentrace.africa" className="hidden lg:block">
-              <Button className="rounded-full bg-[#166616] px-5 text-white hover:bg-[#125212]">
+              <Button className="h-12 rounded-[15px] bg-[#166616] px-5 text-white transition-all duration-300 hover:bg-[#125212]">
                 Talk to our partnerships team
               </Button>
             </a>
             <button
-              className="rounded-lg border border-[#dce9dc] p-2 lg:hidden"
+              className="rounded-xl border border-[#dce9dc] p-2 transition-colors dark:border-white/15 dark:bg-white/5 lg:hidden"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label="Toggle navigation"
             >
@@ -138,8 +151,16 @@ export function EnterprisePage() {
         </div>
 
         {mobileOpen && (
-          <div className="border-t border-[#dce9dc] bg-white px-4 py-4 lg:hidden sm:px-6">
+          <div className="border-t border-[#dce9dc] bg-white px-4 py-4 dark:border-white/10 dark:bg-[#121614] lg:hidden sm:px-6">
             <nav className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="flex h-11 items-center justify-between rounded-xl border border-[#dce9dc] px-3 text-sm text-neutral-700 transition-all duration-300 hover:bg-[#eef6ee] hover:text-[#166616] dark:border-white/15 dark:text-neutral-200 dark:hover:bg-white/10"
+              >
+                <span>{theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</span>
+                {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+              </button>
               {navItems.map((item) => (
                 <a
                   key={item.href}
@@ -151,7 +172,7 @@ export function EnterprisePage() {
                 </a>
               ))}
               <a href="mailto:contact@opentrace.africa" className="pt-1">
-                <Button className="w-full rounded-full bg-[#166616] text-white hover:bg-[#125212]">
+                <Button className="w-full h-12 rounded-[15px] bg-[#166616] text-white transition-all duration-300 hover:bg-[#125212]">
                   Talk to our partnerships team
                 </Button>
               </a>
@@ -161,9 +182,9 @@ export function EnterprisePage() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-24">
+        <section className="mx-auto grid max-w-[1280px] gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-24">
           <div className="space-y-6">
-            <p className="inline-flex rounded-full bg-[#e6f3e6] px-4 py-1 text-sm font-medium text-[#166616]">Ask ADZA for Institutions</p>
+            <p className="inline-flex rounded-[15px] bg-[#e6f3e6] px-4 py-1 text-sm font-medium text-[#166616] dark:bg-[#16321c] dark:text-[#9ae59a]">Ask ADZA for Institutions</p>
             <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
               Agricultural intelligence, deployed across your entire organisation.
             </h1>
@@ -171,7 +192,7 @@ export function EnterprisePage() {
               When one analyst seat isn&apos;t enough — when your ministry, bank, foundation, or agribusiness needs Ask ADZA working across teams, regions, and systems — that&apos;s where our institutional partnerships begin.
             </p>
             <a href="mailto:contact@opentrace.africa" className="inline-block">
-              <Button className="rounded-full bg-[#166616] px-6 text-white hover:bg-[#125212]">
+              <Button className="h-12 rounded-[15px] bg-[#166616] px-6 text-white transition-all duration-300 hover:bg-[#125212]">
                 Talk to our partnerships team <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </a>
@@ -203,7 +224,7 @@ export function EnterprisePage() {
           </div>
         </section>
 
-        <section id="who-its-for" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <section id="who-its-for" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 lg:px-8">
           <h2 className="text-3xl font-semibold tracking-tight">Built for organisations that decide at scale</h2>
           <p className="mt-3 max-w-3xl text-neutral-600">Self-serve plans are designed for individuals. Institutional access is designed for the teams, mandates, and systems behind them.</p>
           <div className="mt-8 grid gap-5 md:grid-cols-2">
@@ -218,7 +239,7 @@ export function EnterprisePage() {
         </section>
 
         <section id="whats-included" className="bg-white py-14">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <h2 className="text-3xl font-semibold tracking-tight">What institutional access unlocks</h2>
             <p className="mt-3 max-w-3xl text-neutral-600">Everything in our individual plans, plus the capabilities organisations actually need to operate at scale.</p>
             <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -233,7 +254,7 @@ export function EnterprisePage() {
           </div>
         </section>
 
-        <section id="public-interest" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <section id="public-interest" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 lg:px-8">
           <div className="rounded-3xl bg-gradient-to-r from-[#1b5f1b] to-[#268126] p-8 text-white shadow-lg lg:p-12">
             <h2 className="text-3xl font-semibold tracking-tight">Sponsored & public-interest access</h2>
             <p className="mt-4 max-w-4xl text-white/90">
@@ -243,7 +264,7 @@ export function EnterprisePage() {
         </section>
 
         <section id="how-it-works" className="bg-white py-14">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <h2 className="text-3xl font-semibold tracking-tight">A partnership, not a checkout</h2>
             <p className="mt-3 max-w-3xl text-neutral-600">Institutional access is shaped around your data, your teams, and your goals — so it starts with a conversation, not a payment form.</p>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -260,21 +281,21 @@ export function EnterprisePage() {
               ))}
             </div>
             <a href="mailto:contact@opentrace.africa" className="mt-8 inline-block">
-              <Button className="rounded-full bg-[#166616] px-6 text-white hover:bg-[#125212]">
+              <Button className="h-12 rounded-[15px] bg-[#166616] px-6 text-white transition-all duration-300 hover:bg-[#125212]">
                 Start the conversation <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </a>
           </div>
         </section>
 
-        <section id="contact" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <section id="contact" className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 lg:px-8">
           <div className="rounded-3xl bg-[#0f3f0f] p-8 text-white shadow-lg lg:flex lg:items-center lg:justify-between lg:p-12">
             <div>
               <h2 className="max-w-3xl text-3xl font-semibold tracking-tight">Africa&apos;s agricultural intelligence layer — built for the institutions shaping its future.</h2>
               <p className="mt-4 max-w-2xl text-white/85">OpenTrace turns fragmented data across climate, markets, and production into validated, decision-ready intelligence. Bring it to your organisation.</p>
             </div>
             <a href="mailto:contact@opentrace.africa" className="mt-6 inline-block lg:mt-0">
-              <Button className="rounded-full bg-white px-6 text-[#166616] hover:bg-[#e8f5e8]">
+              <Button className="h-12 rounded-[15px] bg-white px-6 text-[#166616] transition-all duration-300 hover:bg-[#e8f5e8]">
                 Talk to our partnerships team <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </a>
@@ -282,8 +303,8 @@ export function EnterprisePage() {
         </section>
       </main>
 
-      <footer className="border-t border-[#dce9dc] bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-neutral-600 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      <footer className="border-t border-[#dce9dc] bg-white transition-colors duration-300 dark:border-white/10 dark:bg-[#121614]">
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-4 py-8 text-sm text-neutral-600 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="flex items-center gap-2">
             <img src="/OpenTrace-Favicon.png" alt="OpenTrace" className="h-7 w-7" />
             <span>OpenTrace / Ask ADZA</span>
