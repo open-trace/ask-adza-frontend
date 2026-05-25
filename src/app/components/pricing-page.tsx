@@ -1,7 +1,8 @@
-import { ArrowRight, Check, Lock, Mail } from 'lucide-react';
+import { ArrowRight, Check, Mail, Moon, Sun } from 'lucide-react';
 import { Button } from './ui/button';
 import type { User } from '../../services/types';
 import { BottomUserMenu } from './bottom-user-menu';
+import { useTheme } from './theme-provider';
 
 const plans = [
   {
@@ -75,16 +76,22 @@ const plans = [
     description: "Agricultural intelligence, deployed across your entire organization.",
     target: "When one analyst seat isn't enough; when your ministry, bank, foundation, or agribusiness needs Ask ADZA working across teams, regions, and systems; that's where our institutional partnerships begin.",
     unlocked: ['Organization-wide deployment', 'Cross-team collaboration support', 'Regional and system-level rollout support', 'Partnership onboarding and support'],
-    locked: ['Secondary CTA is coming soon'], cta: 'Talk to our partnerships team', enabled: false, institution: true,
+    locked: [], cta: 'Talk to our partnerships team', enabled: false, institution: true,
   },
 ];
 
 export function PricingPage({ user }: { user: User }) {
+  const { theme, toggleTheme } = useTheme();
   const goCheckout = () => (window.location.href = '/checkout?plan=Free');
 
   return <div className="min-h-screen bg-gradient-to-b from-neutral-100 via-neutral-50 to-white px-4 py-8 text-neutral-900 dark:from-[#0f1115] dark:via-[#11141a] dark:to-[#0f1218] dark:text-white md:px-6 lg:px-8 xl:px-10">
     <div className="mx-auto max-w-[1280px]">
       <div className="mb-8 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/5 dark:shadow-none md:p-8">
+        <div className="mb-4 flex justify-end">
+          <button type="button" onClick={toggleTheme} className={`rounded-lg p-2 ${theme === 'dark' ? 'text-white hover:bg-[#2d2e2f]' : 'text-neutral-900 hover:bg-neutral-100'}`} title="Toggle theme">
+            {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+          </button>
+        </div>
         <h1 className="text-3xl font-semibold md:text-5xl">Choose your Ask ADZA plan</h1>
         <p className="mt-3 max-w-4xl text-neutral-600 dark:text-neutral-200">Unlock intelligence based on your role. Paid plans are launching soon. You can start now with Free access.</p>
       </div>
@@ -99,10 +106,10 @@ export function PricingPage({ user }: { user: User }) {
             <p className="font-semibold">Unlocked</p>
             <ul className="mt-2 space-y-2 text-sm text-neutral-700 dark:text-neutral-200">{plan.unlocked.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 text-[#166616] dark:text-[#9eff9c]" />{item}</li>)}</ul>
           </div>
-          <div className="mt-5">
+          {!plan.institution && <div className="mt-5">
             <p className="font-semibold">Locked / Upgrade Prompt</p>
-            <ul className="mt-2 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">{plan.locked.map((item) => <li key={item} className="flex gap-2"><Lock className="mt-0.5 h-4 w-4 text-neutral-400" />{item}</li>)}</ul>
-          </div>
+            <ul className="mt-2 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">{plan.locked.map((item) => <li key={item} className="flex gap-2">{item}</li>)}</ul>
+          </div>}
           <div className="mt-6 space-y-2">
             {plan.institution ? <>
               <Button asChild className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Talk to our partnerships team</a></Button>

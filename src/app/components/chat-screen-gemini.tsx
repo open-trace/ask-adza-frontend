@@ -254,6 +254,13 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     if (storedPreference === 'light' || storedPreference === 'dark' || storedPreference === 'system') {
       setThemePreference(storedPreference);
     }
+
+    const requestedTab = sessionStorage.getItem('ask-adza-settings-tab');
+    if (requestedTab === 'profile' || requestedTab === 'general') {
+      setSettingsTab(requestedTab);
+      setSettingsOpen(true);
+      sessionStorage.removeItem('ask-adza-settings-tab');
+    }
   }, []);
 
   useEffect(() => {
