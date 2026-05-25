@@ -112,10 +112,10 @@ export function PricingPage({ user }: { user: User }) {
           </div>}
           <div className="mt-6 space-y-2">
             {plan.institution ? <>
-              <Button asChild className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Talk to our partnerships team</a></Button>
-              <Button disabled variant="outline" className="h-12 w-full rounded-full border-neutral-300 bg-transparent text-neutral-500 hover:bg-transparent dark:border-white/30 dark:text-neutral-400">Learn More (Coming soon)</Button>
+              <Button asChild className="h-12 w-full rounded-[15px] bg-[#166616] text-white hover:bg-[#0f4d0f]"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Talk to our partnerships team</a></Button>
+              <Button asChild variant="outline" className="h-12 w-full rounded-[15px] border-neutral-300 bg-transparent text-neutral-700 transition-all duration-300 hover:bg-neutral-100 dark:border-white/30 dark:text-neutral-200 dark:hover:bg-white/10"><a href="https://www.askadza.com/enterprise">Learn More</a></Button>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">contact@opentrace.africa</p>
-            </> : <Button disabled={!plan.enabled} onClick={plan.enabled ? goCheckout : undefined} className={`h-12 w-full rounded-full ${plan.enabled ? 'bg-[#166616] text-white hover:bg-[#0f4d0f]' : 'cursor-not-allowed bg-neutral-200 text-neutral-500 dark:bg-white/20 dark:text-white'}`}>{plan.enabled ? plan.cta : 'Coming Soon'} {!plan.enabled && <ArrowRight className="ml-2 h-4 w-4" />}</Button>}
+            </> : <Button disabled={!plan.enabled} onClick={plan.enabled ? goCheckout : undefined} className={`h-12 w-full rounded-[15px] ${plan.enabled ? 'bg-[#166616] text-white hover:bg-[#0f4d0f]' : 'cursor-not-allowed bg-neutral-200 text-neutral-500 dark:bg-white/20 dark:text-white'}`}>{plan.enabled ? plan.cta : 'Coming Soon'} {!plan.enabled && <ArrowRight className="ml-2 h-4 w-4" />}</Button>}
           </div>
         </article>)}
       </div>
