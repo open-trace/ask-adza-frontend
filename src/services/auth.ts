@@ -1,5 +1,6 @@
 import apiClient from './api';
 import { STORAGE_KEYS } from './constants';
+import { MAINTENANCE_MESSAGE, MAINTENANCE_MODE } from '../config/maintenance';
 import { 
   AuthResponse, 
   SignUpResponse,
@@ -37,12 +38,16 @@ export const isAuthenticated = (): boolean => {
 // Sign Up API
 // Backend verification email should link to: https://askadza.com/verify-email?token=<token>
 export const signUp = async (data: SignUpRequest): Promise<SignUpResponse> => {
+  if (MAINTENANCE_MODE) throw new Error(MAINTENANCE_MESSAGE);
+
   const response = await apiClient.post<SignUpResponse>('/auth/signup', data);
   return response.data;
 };
 
 // Login API
 export const login = async (data: LoginRequest): Promise<AuthResponse> => {
+  if (MAINTENANCE_MODE) throw new Error(MAINTENANCE_MESSAGE);
+
   const response = await apiClient.post<AuthResponse>('/auth/login', data);
 
   if (response.data.token) setAuthToken(response.data.token);
