@@ -193,7 +193,7 @@ export function EnterprisePage() {
               Agricultural intelligence, deployed across your entire organisation.
             </h1>
             <p className="max-w-2xl text-lg text-neutral-650 dark:text-neutral-300">
-              When one analyst seat isn&apos;t enough — when your ministry, bank, foundation, or agribusiness needs Ask ADZA working across teams, regions, and systems — that&apos;s where our institutional partnerships begin.
+              When one analyst seat isn't enough, when your ministry, bank, foundation, or agribusiness needs Ask ADZA working across teams, regions, and systems; that's where our institutional partnerships begin.
             </p>
             <a href="mailto:contact@opentrace.africa" className="inline-block">
               <Button className="h-12 rounded-[15px] bg-[#166616] px-6 text-white transition-all duration-300 hover:bg-[#125212]">
