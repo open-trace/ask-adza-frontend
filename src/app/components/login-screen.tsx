@@ -7,6 +7,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogClose,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -14,7 +15,13 @@ import {
 import loginImage from '../../assets/ML-Ask-ADZA-updated2.webp';
 import { forgotPassword, login, resendVerification, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
+import { MAINTENANCE_MODE } from '../../services/constants';
 import type { User as UserType } from '../../services/types';
+
+const MAINTENANCE_MESSAGE =
+  'Our system intelligence is currently being updated.\n\nPlease check back later as we continue improving Ask ADZA to provide a better experience.';
+const MAINTENANCE_NOTICE =
+  'Login and registration are temporarily unavailable while system updates are being completed.';
 
 interface LoginScreenProps {
   onLogin: (user: UserType) => void | Promise<void>;
@@ -38,11 +45,17 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
+  const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(MAINTENANCE_MODE);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
+
+    if (MAINTENANCE_MODE) {
+      showMaintenanceMessage();
+      return;
+    }
 
     setIsLoading(true);
 
@@ -83,6 +96,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const showMaintenanceMessage = () => {
+    setError(MAINTENANCE_NOTICE);
+    setSuccessMessage('');
+    setMaintenanceModalOpen(true);
   };
 
 
@@ -300,6 +319,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               </div>
             )}
 
+            {MAINTENANCE_MODE && (
+              <div className="text-sm text-[#166616] bg-[#166616]/10 border border-[#166616]/20 rounded-lg px-4 py-3">
+                {MAINTENANCE_NOTICE}
+              </div>
+            )}
+
             {/* Remember Me and Forgot Password */}
             {isLogin && (
               <div className="flex items-center justify-between">
@@ -328,13 +353,15 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             )}
 
             {/* Submit Button */}
-            <Button
-              type="submit"
-              className="w-full h-12 bg-[#166616] hover:bg-[#0f4d0f] text-white rounded-xl transition-colors shadow-sm"
-              disabled={isLoading}
-            >
-              {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
-            </Button>
+            <div onClick={MAINTENANCE_MODE ? showMaintenanceMessage : undefined}>
+              <Button
+                type="submit"
+                className="w-full h-12 bg-[#166616] hover:bg-[#0f4d0f] text-white rounded-xl transition-colors shadow-sm disabled:bg-neutral-300 disabled:text-neutral-500"
+                disabled={isLoading || MAINTENANCE_MODE}
+              >
+                {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
+              </Button>
+            </div>
           </form>
 
           {/* Footer */}
@@ -372,6 +399,35 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           style={{ filter: 'sepia(0.3) hue-rotate(-20deg)' }}
         />
       </div>
+
+
+      {/* Maintenance Modal */}
+      {MAINTENANCE_MODE && (
+        <Dialog open={maintenanceModalOpen} onOpenChange={setMaintenanceModalOpen}>
+          <DialogContent className="sm:max-w-md border-[#166616]/20">
+            <DialogHeader className="items-center text-center">
+              <div className="mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-[#166616]/10">
+                <img
+                  src="/OpenTrace-Favicon.png"
+                  alt="Ask ADZA"
+                  className="h-10 w-10"
+                />
+              </div>
+              <DialogTitle className="text-2xl text-neutral-900">System Maintenance</DialogTitle>
+              <DialogDescription className="whitespace-pre-line text-center text-neutral-600 leading-relaxed">
+                {MAINTENANCE_MESSAGE}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="sm:justify-center">
+              <DialogClose asChild>
+                <Button type="button" className="w-full bg-[#166616] hover:bg-[#0f4d0f] text-white sm:w-auto">
+                  Close
+                </Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* Forgot Password Modal */}
       <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
