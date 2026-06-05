@@ -262,7 +262,7 @@ export function EnterprisePage() {
           <div className="rounded-3xl bg-gradient-to-r from-[#1b5f1b] to-[#268126] p-8 text-white shadow-lg lg:p-12">
             <h2 className="text-3xl font-semibold tracking-tight uppercase">Sponsored & public-interest access</h2>
             <p className="mt-4 max-w-4xl text-white/90">
-              Not every institution that needs agricultural intelligence can pay commercial rates for it. Through our development and public-interest programs, qualifying ministries, cooperatives, and community organisations can access Ask ADZA under sponsored or underwritten arrangements — so the people closest to the ground are never priced out of the intelligence that affects them.
+              Not every institution that needs agricultural intelligence can pay commercial rates for it. Through our development and public-interest programs, qualifying ministries, cooperatives, and community organisations can access Ask ADZA under sponsored or underwritten arrangements; so the people closest to the ground are never priced out of the intelligence that affects them.
             </p>
           </div>
         </section>
@@ -270,7 +270,7 @@ export function EnterprisePage() {
         <section id="how-it-works" className="bg-white py-14 dark:bg-[#101513]">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
             <h2 className="text-3xl font-semibold tracking-tight uppercase">A partnership, not a checkout</h2>
-            <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Institutional access is shaped around your data, your teams, and your goals — so it starts with a conversation, not a payment form.</p>
+            <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Institutional access is shaped around your data, your teams, and your goals; so it starts with a conversation, not a payment form.</p>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {[
                 ['1', 'Tell us what you need.', "Reach out and tell us about your organisation and how you'd use Ask ADZA."],
@@ -295,7 +295,7 @@ export function EnterprisePage() {
         <section id="contact" className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 lg:px-8">
           <div className="rounded-3xl bg-[#0f3f0f] p-8 text-white shadow-lg lg:flex lg:items-center lg:justify-between lg:p-12">
             <div>
-              <h2 className="max-w-3xl text-3xl font-semibold tracking-tight">Africa&apos;s agricultural intelligence layer — built for the institutions shaping its future.</h2>
+              <h2 className="max-w-3xl text-3xl font-semibold tracking-tight">Africa&apos;s agricultural intelligence layer; built for the institutions shaping its future.</h2>
               <p className="mt-4 max-w-2xl text-white/85">OpenTrace turns fragmented data across climate, markets, and production into validated, decision-ready intelligence. Bring it to your organisation.</p>
             </div>
             <a href="mailto:contact@opentrace.africa" className="mt-6 inline-block lg:mt-0">
