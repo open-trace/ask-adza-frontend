@@ -30,25 +30,25 @@ const navItems = [
 
 const whoItsForCards = [
   {
-    title: 'Governments & public institutions',
+    title: 'Governments & Public Institutions',
     description:
       'Standardising agricultural intelligence across departments, agencies, and planning cycles.',
     icon: Landmark,
   },
   {
-    title: 'Banks, insurers & agribusinesses',
+    title: 'Banks, Insurers & Agribusinesses',
     description:
       'Embedding production, climate, and market risk into lending, underwriting, and sourcing decisions.',
     icon: Building2,
   },
   {
-    title: 'Foundations & development partners',
+    title: 'Foundations & Development Partners',
     description:
       'Equipping country teams and program units with a shared evidence base across portfolios.',
     icon: Handshake,
   },
   {
-    title: 'Research & data organisations',
+    title: 'Research & Data Organisations',
     description:
       'Integrating OpenTrace intelligence directly into their own platforms and workflows.',
     icon: Network,
@@ -57,37 +57,37 @@ const whoItsForCards = [
 
 const includedCards = [
   {
-    title: 'Multi-seat access',
+    title: 'Multi-seat Access',
     description:
       'Provision and manage accounts for your whole team under one agreement.',
     icon: Users,
   },
   {
-    title: 'Cross-country & cross-sector intelligence',
+    title: 'Cross-country & Cross-sector Intelligence',
     description:
       'Compare regions, markets, and indicators across the continent, not one country at a time.',
     icon: Globe2,
   },
   {
-    title: 'API & data integration',
+    title: 'API & Data Integration',
     description:
       'Pull Ask ADZA intelligence directly into your dashboards, models, and internal systems.',
     icon: Database,
   },
   {
-    title: 'Higher-volume querying',
+    title: 'Higher-volume Querying',
     description:
       'Usage tiers built for institutional workloads, not individual limits.',
     icon: BarChart3,
   },
   {
-    title: 'ADZA Confidence Framework at depth',
+    title: 'ADZA Confidence Framework at Depth',
     description:
       'Full transparency on the reliability behind every insight, for evidence you can stand behind.',
     icon: ShieldCheck,
   },
   {
-    title: 'Dedicated partnership support',
+    title: 'Dedicated Partnership Support',
     description:
       'A direct line to our team for onboarding, data-use agreements, and ongoing collaboration.',
     icon: LifeBuoy,
