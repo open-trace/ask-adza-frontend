@@ -273,7 +273,7 @@ export function EnterprisePage() {
             <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Institutional access is shaped around your data, your teams, and your goals — so it starts with a conversation, not a payment form.</p>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {[
-                ['1', 'Tell us what you need.', "Reach out and tell us about your organisation and how you&apos;d use Ask ADZA."],
+                ['1', 'Tell us what you need.', "Reach out and tell us about your organisation and how you'd use Ask ADZA."],
                 ['2', 'We design the right access.', 'Seats, integrations, data-use terms, and any contribution arrangements — structured to fit.'],
                 ['3', 'You deploy with support.', 'Onboarding, training, and a partnership team that stays with you.'],
               ].map(([num, title, desc]) => (
