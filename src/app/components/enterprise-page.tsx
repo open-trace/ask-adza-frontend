@@ -273,9 +273,9 @@ export function EnterprisePage() {
             <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Institutional access is shaped around your data, your teams, and your goals; so it starts with a conversation, not a payment form.</p>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {[
-                ['1', 'Tell us what you need.', "Reach out and tell us about your organisation and how you'd use Ask ADZA."],
-                ['2', 'We design the right access.', 'Seats, integrations, data-use terms, and any contribution arrangements; structured to fit.'],
-                ['3', 'You deploy with support.', 'Onboarding, training, and a partnership team that stays with you.'],
+                ['1', 'Tell Us What You Need.', "Reach out and tell us about your organisation and how you'd use Ask ADZA."],
+                ['2', 'We Design the Right Access.', 'Seats, integrations, data-use terms, and any contribution arrangements; structured to fit.'],
+                ['3', 'You Deploy With Support.', 'Onboarding, training, and a partnership team that stays with you.'],
               ].map(([num, title, desc]) => (
                 <article key={num} className="rounded-2xl border border-[#e2ece2] bg-[#f8fbf8] p-6 dark:border-neutral-700 dark:bg-[#1e1f20]">
                   <p className="text-sm font-semibold text-[#166616]">Step {num}</p>
@@ -295,7 +295,7 @@ export function EnterprisePage() {
         <section id="contact" className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 lg:px-8">
           <div className="rounded-3xl bg-[#0f3f0f] p-8 text-white shadow-lg lg:flex lg:items-center lg:justify-between lg:p-12">
             <div>
-              <h2 className="max-w-3xl text-3xl font-semibold tracking-tight">Africa&apos;s agricultural intelligence layer; built for the institutions shaping its future.</h2>
+              <h2 className="max-w-3xl text-3xl font-semibold tracking-tight capitalize">Africa's agricultural intelligence layer; built for the institutions shaping its future.</h2>
               <p className="mt-4 max-w-2xl text-white/85">OpenTrace turns fragmented data across climate, markets, and production into validated, decision-ready intelligence. Bring it to your organisation.</p>
             </div>
             <a href="mailto:contact@opentrace.africa" className="mt-6 inline-block lg:mt-0">
