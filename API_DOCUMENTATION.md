@@ -1,45 +1,43 @@
-# OpenTrace Backend API Documentation
+# OpenTrace / Ask ADZA API Documentation
 
 ## Overview
 
 | Property | Value |
-|---|---|
+|-----------|---------|
 | Base URL | https://api.askadza.com |
 | API Prefix | /api |
 | Content Type | application/json |
-| Auth Scheme | Authorization: Bearer <token> |
-
-### Stripe Webhook
-`POST /api/payments/webhooks/stripe`
-
-> Webhook uses raw JSON body and is called only by Stripe.
+| Authentication | Authorization: Bearer <token> |
+| Stripe Webhook | POST /api/payments/webhooks/stripe |
 
 ---
 
-# Common Response Notes
+# Common Response Codes
 
-| Status | Meaning |
-|---|---|
+| Status Code | Description |
+|------------|-------------|
 | 400 | Validation failure |
-| 401 | Missing or invalid auth token |
+| 401 | Missing or invalid authentication token |
 | 402 | Subscription inactive or payment required |
 | 403 | Forbidden feature usage |
 | 404 | Resource not found |
-| 429 | Monthly query limit reached |
-| 500 | Unexpected server error |
+| 429 | Query limit exceeded |
+| 500 | Internal server error |
 
 ---
 
-# Health & Root APIs
+# Health & Root Endpoints
 
----
+## Health Check
 
-## GET /health
+### GET /health
 
-### Access
-Public
+**Access:** Public
+
+Checks whether the API server is running.
 
 ### Response
+
 ```json
 {
   "status": "OK",
@@ -49,12 +47,14 @@ Public
 
 ---
 
-## GET /api
+## API Root
 
-### Access
-Public
+### GET /api
+
+**Access:** Public
 
 ### Response
+
 ```json
 {
   "message": "Welcome to OpenTrace API"
@@ -65,17 +65,16 @@ Public
 
 # Authentication APIs
 
----
+## Register User
 
-## POST /api/auth/signup
+### POST /api/auth/signup
 
-### Access
-Public
+**Access:** Public
 
-### Description
-Registers a new user and sends email verification link.
+Registers a new user and sends an email verification link.
 
 ### Request
+
 ```json
 {
   "email": "user@example.com",
@@ -84,7 +83,8 @@ Registers a new user and sends email verification link.
 }
 ```
 
-### Response
+### Response (201)
+
 ```json
 {
   "success": true,
@@ -101,15 +101,16 @@ Registers a new user and sends email verification link.
 
 ---
 
-## POST /api/auth/login
+## Login
 
-### Access
-Public
+### POST /api/auth/login
 
-### Description
-Logs in verified users only.
+**Access:** Public
+
+Logs in a verified user and returns a JWT token.
 
 ### Request
+
 ```json
 {
   "email": "user@example.com",
@@ -117,59 +118,56 @@ Logs in verified users only.
 }
 ```
 
-### Response
+### Response (200)
+
 ```json
 {
   "success": true,
   "token": "jwt-token",
+  "message": "Login successful",
   "user": {
     "id": "clx...",
     "email": "user@example.com",
-    "name": "Jane Doe",
-    "createdAt": "2026-04-10T08:00:00.000Z"
-  },
-  "message": "Login successful"
-}
-```
-
----
-
-## GET /api/auth/verify-email?token=<token>
-
-### Access
-Public
-
-### Frontend Route
-```txt
-https://www.askadza.com/verify-email?token=<token>
-```
-
-### Description
-Frontend should read token from URL and call backend verification endpoint.
-
-### Response
-```json
-{
-  "success": true,
-  "message": "Email verified successfully! You can now log in.",
-  "user": {
-    "id": "clx...",
-    "email": "user@example.com",
-    "name": "Jane Doe",
-    "emailVerified": true,
-    "createdAt": "2026-04-10T08:00:00.000Z"
+    "name": "Jane Doe"
   }
 }
 ```
 
 ---
 
-## POST /api/auth/resend-verification
+## Verify Email
 
-### Access
-Public
+### GET /api/auth/verify-email?token=<token>
+
+**Access:** Public
+
+Frontend verification page:
+
+```text
+https://www.askadza.com/verify-email?token=<token>
+```
+
+The frontend should read the token and call the API endpoint.
+
+### Response
+
+```json
+{
+  "success": true,
+  "message": "Email verified successfully! You can now log in."
+}
+```
+
+---
+
+## Resend Verification Email
+
+### POST /api/auth/resend-verification
+
+**Access:** Public
 
 ### Request
+
 ```json
 {
   "email": "user@example.com"
@@ -177,6 +175,7 @@ Public
 ```
 
 ### Response
+
 ```json
 {
   "success": true,
@@ -186,17 +185,22 @@ Public
 
 ---
 
-## POST /api/auth/logout
+## Logout
 
-### Access
-Protected
+### POST /api/auth/logout
+
+**Access:** Protected
+
+Invalidates the current JWT token.
 
 ### Headers
-```txt
+
+```http
 Authorization: Bearer <token>
 ```
 
 ### Response
+
 ```json
 {
   "success": true,
@@ -206,12 +210,16 @@ Authorization: Bearer <token>
 
 ---
 
-## POST /api/auth/forgot-password
+# Password Reset
 
-### Access
-Public
+## Request Password Reset
+
+### POST /api/auth/forgot-password
+
+**Access:** Public
 
 ### Request
+
 ```json
 {
   "email": "user@example.com"
@@ -219,6 +227,7 @@ Public
 ```
 
 ### Response
+
 ```json
 {
   "success": true,
@@ -228,35 +237,40 @@ Public
 
 ---
 
-## POST /api/auth/reset-password
+## Reset Password
 
-### Access
-Public
+### POST /api/auth/reset-password
 
-### Frontend Route
-```txt
+**Access:** Public
+
+Frontend reset page:
+
+```text
 https://www.askadza.com/reset-password?token=<token>
 ```
 
 ### Request
+
 ```json
 {
-  "token": "reset-token",
+  "token": "reset-token-from-email",
   "newPassword": "NewStrongPassword123"
 }
 ```
 
-### Password Rules
+### Password Requirements
+
 - Minimum 8 characters
-- One uppercase letter
-- One lowercase letter
-- One number
+- At least one uppercase letter
+- At least one lowercase letter
+- At least one number
 
 ### Response
+
 ```json
 {
   "success": true,
-  "message": "Password has been reset successfully. You can now log in with your new password."
+  "message": "Password has been reset successfully."
 }
 ```
 
@@ -264,14 +278,14 @@ https://www.askadza.com/reset-password?token=<token>
 
 # User APIs
 
----
+## Get Current User
 
-## GET /api/users/me
+### GET /api/users/me
 
-### Access
-Protected
+**Access:** Protected
 
 ### Response
+
 ```json
 {
   "id": "clx...",
@@ -282,12 +296,14 @@ Protected
 
 ---
 
-## PUT /api/users/me
+## Update Current User
 
-### Access
-Protected
+### PUT /api/users/me
+
+**Access:** Protected
 
 ### Request
+
 ```json
 {
   "name": "Jane Updated",
@@ -296,24 +312,16 @@ Protected
 }
 ```
 
-### Response
-```json
-{
-  "id": "clx...",
-  "email": "updated@example.com",
-  "name": "Jane Updated",
-  "createdAt": "2026-04-10T08:00:00.000Z"
-}
-```
-
 ---
 
-## DELETE /api/users/me
+## Delete Current User
 
-### Access
-Protected
+### DELETE /api/users/me
+
+**Access:** Protected
 
 ### Request
+
 ```json
 {
   "password": "CurrentPassword123"
@@ -321,6 +329,7 @@ Protected
 ```
 
 ### Response
+
 ```json
 {
   "message": "Account deleted successfully"
@@ -329,13 +338,14 @@ Protected
 
 ---
 
-# User Settings APIs
+# User Settings
 
----
+## Get User Settings
 
-## GET /api/users/settings
+### GET /api/users/settings
 
-### Default Settings
+### Default Response
+
 ```json
 {
   "theme": "light",
@@ -349,9 +359,12 @@ Protected
 
 ---
 
-## PUT /api/users/settings
+## Update User Settings
 
-### Request
+### PUT /api/users/settings
+
+### Example
+
 ```json
 {
   "theme": "dark",
@@ -361,86 +374,57 @@ Protected
 }
 ```
 
-### Validation Rules
+### Valid Values
 
-| Field | Allowed Values |
-|---|---|
+| Setting | Values |
+|----------|---------|
 | theme | light, dark |
 | notifications | boolean |
 | chatHistoryEnabled | boolean |
 | language | en, es, fr, de, pt, zh |
-| modelTemperature | 0 - 1 |
+| modelTemperature | 0 – 1 |
 | exportFormat | json, pdf, csv |
 
 ---
 
 # Prompt APIs
 
----
+## Get Prompt History
 
-## GET /api/prompts
+### GET /api/prompts
 
-### Access
-Protected
-
-### Response
-```json
-[
-  {
-    "id": "msg_1",
-    "question": "How is food security changing?",
-    "answer": "Food security trends show...",
-    "chatId": "chat_1",
-    "createdAt": "2026-04-10T08:00:00.000Z"
-  }
-]
-```
+Returns extracted Q&A pairs from chats.
 
 ---
 
 # Chat APIs
 
----
+## Get Chats
 
-## GET /api/chats?includeArchived=false
+### GET /api/chats
 
-### Access
-Protected
+Query Parameter:
 
-### Response
-```json
-[
-  {
-    "id": "chat_1",
-    "title": "How is maize production changing?",
-    "category": "Government",
-    "archived": false,
-    "createdAt": "2026-04-10T08:00:00.000Z"
-  }
-]
+```text
+includeArchived=false
 ```
 
 ---
 
-## GET /api/chats/:id
+## Get Single Chat
 
-Returns chat with messages.
+### GET /api/chats/:id
+
+Returns a chat and all messages.
 
 ---
 
-## POST /api/chats
+## Create Chat
 
-### Requirements
-- Active or past_due subscription
-- Remaining monthly queries
-
-### Valid Perspectives
-- Government
-- NGOs
-- Agribusinesses
-- Farmers
+### POST /api/chats
 
 ### Request
+
 ```json
 {
   "message": "How is maize production changing?",
@@ -450,9 +434,51 @@ Returns chat with messages.
 
 ---
 
-## POST /api/chats/:id/messages
+## Valid Perspectives
+
+- Government
+- NGOs
+- Agribusinesses
+- Farmers
+
+---
+
+## Perspective Rules
+
+### Free & Integrated Plans
+
+Can choose:
+
+- Government
+- NGOs
+- Agribusinesses
+- Farmers
+
+### Single Perspective Plans
+
+Can only query their assigned perspective.
+
+---
+
+## Query Limits
+
+| Plan | Queries / Month |
+|--------|--------|
+| Free | 5 |
+| Farmers | 50 |
+| Government | 200 |
+| NGOs | 400 |
+| Agribusinesses | 800 |
+| Integrated | Unlimited (Fair Use) |
+
+---
+
+## Add Message To Existing Chat
+
+### POST /api/chats/:id/messages
 
 ### Request
+
 ```json
 {
   "message": "Can you summarize this by region?",
@@ -461,14 +487,18 @@ Returns chat with messages.
 ```
 
 ### Errors
-- 429 → Query limit reached
-- 403 → Invalid perspective access
+
+| Status | Description |
+|----------|----------|
+| 429 | Monthly query limit reached |
+| 403 | Invalid perspective |
 
 ---
 
-## PATCH /api/chats/:id
+## Rename Chat
 
-### Request
+### PATCH /api/chats/:id
+
 ```json
 {
   "title": "Regional maize production summary"
@@ -477,134 +507,169 @@ Returns chat with messages.
 
 ---
 
-## POST /api/chats/:id/archive
+## Archive Chat
 
-Archives a chat.
-
----
-
-## POST /api/chats/:id/unarchive
-
-Restores archived chat.
+### POST /api/chats/:id/archive
 
 ---
 
-## POST /api/chats/:id/share
+## Unarchive Chat
+
+### POST /api/chats/:id/unarchive
+
+---
+
+## Share Chat
+
+### POST /api/chats/:id/share
 
 ### Response
+
 ```json
 {
   "message": "Chat shared successfully",
-  "shareToken": "chat1234-abcd1234abcd1234",
+  "shareToken": "chat1234",
   "shareLink": "https://api.askadza.com/api/chats/share/..."
 }
 ```
 
 ---
 
-## POST /api/chats/:id/unshare
+## Unshare Chat
 
-Revokes public share link.
-
----
-
-## GET /api/chats/share/:shareToken
-
-Returns public shared chat.
+### POST /api/chats/:id/unshare
 
 ---
 
-## DELETE /api/chats/:id
+## Public Shared Chat
 
-Deletes chat and messages.
+### GET /api/chats/share/:shareToken
+
+Public endpoint.
+
+---
+
+## Delete Chat
+
+### DELETE /api/chats/:id
 
 ---
 
 # Subscription APIs
 
----
+## Get Plans
 
-## GET /api/subscriptions/plans
+### GET /api/subscriptions/plans
 
-Returns all available plans.
+Returns:
 
-### Example Response
-```json
-[
-  {
-    "id": "Free",
-    "name": "Free",
-    "price": 0,
-    "queriesPerMonth": 5
-  },
-  {
-    "id": "Integrated",
-    "name": "Integrated Account",
-    "price": 49.99,
-    "queriesPerMonth": null
-  }
-]
-```
+- Plans
+- Features
+- Monthly pricing
+- Quarterly pricing
+- Yearly pricing
+- Query limits
+- Billing options
 
 ---
 
-## POST /api/subscriptions/select
+## Billing Frequencies
+
+| Frequency | Description |
+|------------|------------|
+| Monthly | Standard monthly billing |
+| Quarterly | 10% discount |
+| Yearly | Pay 10 months, get 12 months |
+
+---
+
+## Pricing Matrix (USD)
+
+| Plan | Monthly | Quarterly | Yearly |
+|--------|--------|--------|--------|
+| Farmers | $2.99 | $8.07 | $29.90 |
+| Government | $9.99 | $26.97 | $99.90 |
+| NGOs | $14.99 | $40.47 | $149.90 |
+| Agribusinesses | $24.99 | $67.47 | $249.90 |
+| Integrated | $39.99 | $107.97 | $399.90 |
+
+---
+
+## Select Plan
+
+### POST /api/subscriptions/select
 
 ### Request
+
 ```json
 {
-  "planType": "Integrated"
+  "planType": "Farmers",
+  "billingFrequency": "quarterly"
 }
 ```
 
-### Notes
-- Free activates instantly
-- Paid plans require payment flow
+### Valid Billing Frequencies
+
+- monthly
+- quarterly
+- yearly
+
+Free plans activate immediately.
 
 ---
 
-## GET /api/subscriptions/current
+## Current Subscription
+
+### GET /api/subscriptions/current
 
 Returns:
-- plan details
-- usage
-- status
+
+- plan
+- price
+- billingFrequency
+- queriesUsedThisMonth
+- queriesPerMonth
+- renewalDate
+- monthResetDate
 - isActive
 
 ---
 
-## GET /api/subscriptions/is-active
+## Subscription Status
 
-Returns chat-access boolean.
+### GET /api/subscriptions/is-active
+
+Returns whether the user currently has chat access.
 
 ---
 
 # Payment APIs
 
----
+## Create Payment Intent
 
-## POST /api/payments/create-intent
+### POST /api/payments/create-intent
 
-### Requirements
-- Paid plan already selected
+Creates Stripe payment details.
 
 ### Response
+
 ```json
 {
   "message": "Payment intent created",
   "stripeCustomerId": "cus_123",
   "stripeSubscriptionId": "sub_123",
-  "clientSecret": "pi_123_secret_abc",
+  "clientSecret": "pi_secret",
   "paymentIntentId": "pi_123",
-  "publishableKey": "pk_test_123"
+  "publishableKey": "pk_test"
 }
 ```
 
 ---
 
-## POST /api/payments/confirm
+## Confirm Payment
 
-### Request
+### POST /api/payments/confirm
+
 ```json
 {
   "paymentIntentId": "pi_123"
@@ -613,41 +678,54 @@ Returns chat-access boolean.
 
 ---
 
-## POST /api/payments/cancel
+## Cancel Subscription
 
-### Response
-```json
-{
-  "message": "Subscription scheduled to cancel...",
-  "cancellation": {
-    "cancelAtPeriodEnd": true,
-    "expiresAt": "2026-05-10T08:00:00.000Z"
-  }
-}
-```
+### POST /api/payments/cancel
+
+Returns cancellation information.
 
 ---
 
-## POST /api/payments/upgrade
+## Upgrade Subscription
 
-### Request
+### POST /api/payments/upgrade
+
 ```json
 {
-  "planType": "Integrated"
+  "planType": "Farmers",
+  "billingFrequency": "yearly"
 }
 ```
 
-### Possible Responses
+Possible responses:
+
 - updated
 - pending_payment
 
 ---
 
-# Protected Routes
+# Stripe Webhook
+
+### POST /api/payments/webhooks/stripe
+
+Handled by Stripe.
+
+Events:
+
+- payment_intent.succeeded
+- invoice.payment_succeeded
+- invoice.paid
+- invoice.payment_failed
+- customer.subscription.updated
+- customer.subscription.deleted
+
+---
+
+# Authentication Header
 
 All protected routes require:
 
-```txt
+```http
 Authorization: Bearer <jwt-token>
 ```
 
@@ -655,17 +733,132 @@ Authorization: Bearer <jwt-token>
 
 # Frontend Integration Notes
 
-- Verify email before login-based flows
-- Call `/subscriptions/select` before payment intent
-- Chat requires active/past_due subscription
-- Integrated + Free can override perspectives
-- Single-perspective plans are restricted
-- Upgrades may return:
-  - immediate success
-  - pending payment
-- Use Stripe.js with:
-  - clientSecret
-  - paymentIntentId
-- Do NOT call webhook endpoint from frontend
+## Email Verification
+
+- Verify email before allowing login-based workflows.
 
 ---
+
+## Pricing Page
+
+Use:
+
+```http
+GET /api/subscriptions/plans
+```
+
+Render:
+
+- Monthly pricing
+- Quarterly pricing
+- Yearly pricing
+- Query limits
+- Features
+
+---
+
+## Subscription Flow
+
+1. User selects plan
+2. Call:
+
+```http
+POST /api/subscriptions/select
+```
+
+3. If Free:
+
+Activate immediately.
+
+4. If Paid:
+
+Call:
+
+```http
+POST /api/payments/create-intent
+```
+
+5. Confirm payment via Stripe.
+
+---
+
+## Chat Access Rules
+
+User must have:
+
+- Active subscription OR
+- Past_due subscription
+
+AND
+
+- Available monthly queries.
+
+---
+
+## Upgrade Flow
+
+Frontend must handle:
+
+### Immediate Upgrade
+
+```json
+{
+  "status": "updated"
+}
+```
+
+### Payment Required
+
+```json
+{
+  "status": "pending_payment",
+  "clientSecret": "...",
+  "paymentIntentId": "..."
+}
+```
+
+---
+
+## Cancellation
+
+Active subscriptions remain usable until the current billing period ends.
+
+Past-due subscriptions terminate immediately.
+
+---
+
+## Password Reset Flow
+
+1. Call:
+
+```http
+POST /api/auth/forgot-password
+```
+
+2. User receives email link.
+
+3. Submit token and new password:
+
+```http
+POST /api/auth/reset-password
+```
+
+---
+
+# Enterprise Solution
+
+Enterprise onboarding is handled outside the standard subscription checkout flow.
+
+Enterprise users should be directed to:
+
+```text
+contact@opentrace.africa
+```
+
+or
+
+```text
+https://www.askadza.com/enterprise
+```
+
+for institutional partnerships and custom deployments.
