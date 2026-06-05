@@ -229,7 +229,7 @@ export function EnterprisePage() {
         </section>
 
         <section id="who-its-for" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-semibold tracking-tight">Built for organisations that decide at scale</h2>
+          <h2 className="text-3xl font-semibold tracking-tight uppercase">Built for organisations that decide at scale</h2>
           <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Self-serve plans are designed for individuals. Institutional access is designed for the teams, mandates, and systems behind them.</p>
           <div className="mt-8 grid gap-5 md:grid-cols-2">
             {whoItsForCards.map((card) => (
@@ -244,7 +244,7 @@ export function EnterprisePage() {
 
         <section id="whats-included" className="bg-white py-14 dark:bg-[#141816]">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-            <h2 className="text-3xl font-semibold tracking-tight">What institutional access unlocks</h2>
+            <h2 className="text-3xl font-semibold tracking-tight uppercase">What institutional access unlocks</h2>
             <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Everything in our individual plans, plus the capabilities organisations actually need to operate at scale.</p>
             <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {includedCards.map((card) => (
@@ -260,7 +260,7 @@ export function EnterprisePage() {
 
         <section id="public-interest" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 lg:px-8">
           <div className="rounded-3xl bg-gradient-to-r from-[#1b5f1b] to-[#268126] p-8 text-white shadow-lg lg:p-12">
-            <h2 className="text-3xl font-semibold tracking-tight">Sponsored & public-interest access</h2>
+            <h2 className="text-3xl font-semibold tracking-tight uppercase">Sponsored & public-interest access</h2>
             <p className="mt-4 max-w-4xl text-white/90">
               Not every institution that needs agricultural intelligence can pay commercial rates for it. Through our development and public-interest programs, qualifying ministries, cooperatives, and community organisations can access Ask ADZA under sponsored or underwritten arrangements — so the people closest to the ground are never priced out of the intelligence that affects them.
             </p>
@@ -269,7 +269,7 @@ export function EnterprisePage() {
 
         <section id="how-it-works" className="bg-white py-14 dark:bg-[#101513]">
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-            <h2 className="text-3xl font-semibold tracking-tight">A partnership, not a checkout</h2>
+            <h2 className="text-3xl font-semibold tracking-tight uppercase">A partnership, not a checkout</h2>
             <p className="mt-3 max-w-3xl text-neutral-600 dark:text-neutral-300">Institutional access is shaped around your data, your teams, and your goals — so it starts with a conversation, not a payment form.</p>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {[
