@@ -189,7 +189,7 @@ export function EnterprisePage() {
         <section className="mx-auto grid max-w-[1280px] gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-24">
           <div className="space-y-6">
             <p className="inline-flex rounded-[15px] bg-[#e6f3e6] px-4 py-1 text-sm font-medium text-[#166616] dark:bg-[#16321c] dark:text-[#9ae59a]">Ask ADZA for Institutions</p>
-            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl capitalize">
               Agricultural intelligence, deployed across your entire organisation.
             </h1>
             <p className="max-w-2xl text-lg text-neutral-650 dark:text-neutral-300">
