@@ -1,31 +1,101 @@
 import { useMemo, useState } from 'react';
+import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
+import { loadStripe, type Stripe } from '@stripe/stripe-js';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { handleApiError } from '../../services/api';
-import { isSubscriptionActive, selectSubscription } from '../../services/subscription';
-import type { User } from '../../services/types';
-import { COUNTRIES, ROLE_OPTIONS } from './pricing-data';
+import { getCurrentSubscription, isSubscriptionActive, selectSubscription } from '../../services/subscription';
+import { confirmPayment, createPaymentIntent } from '../../services/payment';
+import type { BillingFrequency, PaymentIntentResponse, PlanType, User } from '../../services/types';
+import { COUNTRIES, PLAN_CONTENT, ROLE_OPTIONS, formatCurrency, formatQueryLimit, getMonthlyEquivalent, isPlanType } from './pricing-data';
 import { BottomUserMenu } from './bottom-user-menu';
 import { useTheme } from './theme-provider';
 import { Moon, Sun } from 'lucide-react';
 
+const getSelectedPlan = (): { planType: PlanType; billingFrequency: BillingFrequency } => {
+  const params = new URLSearchParams(window.location.search);
+  const planParam = params.get('planType') || params.get('plan');
+  const frequencyParam = params.get('billingFrequency') as BillingFrequency | null;
+  return {
+    planType: isPlanType(planParam) ? planParam : 'Free',
+    billingFrequency: frequencyParam === 'quarterly' || frequencyParam === 'yearly' ? frequencyParam : 'monthly',
+  };
+};
+
+function StripePaymentForm({ intent, onActivated, setError }: { intent: PaymentIntentResponse; onActivated: () => void; setError: (message: string) => void }) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [confirming, setConfirming] = useState(false);
+
+  const confirm = async () => {
+    if (!stripe || !elements) return;
+    setConfirming(true);
+    setError('');
+    try {
+      const result = await stripe.confirmPayment({ elements, redirect: 'if_required' });
+      if (result.error) throw new Error(result.error.message || 'Payment confirmation failed');
+      await confirmPayment(intent.paymentIntentId);
+      await getCurrentSubscription();
+      onActivated();
+    } catch (err) {
+      setError(handleApiError(err));
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  return <div className="space-y-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-white/15 dark:bg-white/10">
+    <PaymentElement />
+    <Button type="button" disabled={!stripe || !elements || confirming} onClick={confirm} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">
+      {confirming ? 'Confirming payment...' : 'Confirm payment'}
+    </Button>
+  </div>;
+}
+
 export function CheckoutPage({ user, onActivated }: { user: User; onActivated: () => void }) {
   const { theme, toggleTheme } = useTheme();
+  const [{ planType, billingFrequency }] = useState(getSelectedPlan);
   const [country, setCountry] = useState('');
-  const [org, setOrg] = useState(''); const [role, setRole] = useState('');
-  const [usage, setUsage] = useState(''); const [loading, setLoading] = useState(false); const [error, setError] = useState('');
-  const [agreeP, setAgreeP] = useState(false); const [agreeT, setAgreeT] = useState(false); const [agreeK, setAgreeK] = useState(false);
-  const canActivate = useMemo(() => country && role && usage && agreeP && agreeT && agreeK, [country, role, usage, agreeP, agreeT, agreeK]);
+  const [org, setOrg] = useState('');
+  const [role, setRole] = useState('');
+  const [usage, setUsage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [agreeP, setAgreeP] = useState(false);
+  const [agreeT, setAgreeT] = useState(false);
+  const [agreeK, setAgreeK] = useState(false);
+  const [paymentIntent, setPaymentIntent] = useState<PaymentIntentResponse | null>(null);
+  const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null);
 
-  const activate = async () => {
-    if (!canActivate) return;
-    setLoading(true); setError('');
-    try { await selectSubscription('Free'); const check = await isSubscriptionActive(); if (!check.isActive) throw new Error('Activation pending'); onActivated(); }
-    catch (e) { setError(handleApiError(e)); }
-    finally { setLoading(false); }
+  const content = PLAN_CONTENT[planType];
+  const isFree = planType === 'Free';
+  const effectiveFrequency = isFree ? 'monthly' : billingFrequency;
+  const price = content.pricing[effectiveFrequency];
+  const canContinue = useMemo(() => Boolean(country && role && usage && agreeP && agreeT && agreeK), [country, role, usage, agreeP, agreeT, agreeK]);
+
+  const startCheckout = async () => {
+    if (!canContinue) return;
+    setLoading(true);
+    setError('');
+    try {
+      await selectSubscription(planType, effectiveFrequency);
+      if (isFree) {
+        const check = await isSubscriptionActive();
+        if (!check.isActive) throw new Error('Free plan activation is pending. Please try again.');
+        onActivated();
+        return;
+      }
+      const intent = await createPaymentIntent();
+      setPaymentIntent(intent);
+      setStripePromise(loadStripe(intent.publishableKey));
+    } catch (err) {
+      setError(handleApiError(err));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return <div className="min-h-screen bg-gradient-to-b from-neutral-100 via-neutral-50 to-white px-4 py-8 text-neutral-900 dark:from-[#0f1115] dark:via-[#11141a] dark:to-[#0f1218] dark:text-white md:px-6 lg:px-8 xl:px-10">
@@ -37,28 +107,33 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
             {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
           </button>
         </div>
-        <h1 className="text-3xl font-semibold">Complete your onboarding</h1>
-        <div className="space-y-5"><h2 className="text-xl font-semibold">Profile Details</h2>
+        <h1 className="text-3xl font-semibold">Complete your {isFree ? 'onboarding' : 'checkout'}</h1>
+        <div className="space-y-5"><h2 className="text-xl font-semibold">Profile & billing details</h2>
           <div className="space-y-2"><Label>Full Name</Label><Input value={user.name || ''} readOnly className="h-12 rounded-xl border-neutral-300 bg-neutral-50 text-neutral-700 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
           <div className="space-y-2"><Label>Email</Label><Input value={user.email || ''} readOnly className="h-12 rounded-xl border-neutral-300 bg-neutral-50 text-neutral-700 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
-          <div className="space-y-2"><Label>Country</Label><select required value={country} onChange={(e) => setCountry(e.target.value)} className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 text-neutral-900 focus:border-[#166616] focus:outline-none dark:border-white/20 dark:bg-white/10 dark:text-white"><option value="" disabled>Select country</option>{COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+          <div className="space-y-2"><Label>Country</Label><select required value={country} onChange={(e) => setCountry(e.target.value)} className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 text-neutral-900 focus:border-[#166616] focus:outline-none dark:border-white/20 dark:bg-[#1f2024] dark:text-white"><option value="" disabled>Select country</option>{COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div className="space-y-2"><Label>Organization / Company Name</Label><Input value={org} onChange={(e) => setOrg(e.target.value)} className="h-12 rounded-xl border-neutral-300 bg-white text-neutral-900 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
-          <div className="space-y-2"><Label>Role / Profession</Label><select required value={role} onChange={(e) => setRole(e.target.value)} className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 text-neutral-900 focus:border-[#166616] focus:outline-none dark:border-white/20 dark:bg-white/10 dark:text-white"><option value="" disabled>Select role / profession</option>{ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}</select></div>
+          <div className="space-y-2"><Label>Role / Profession</Label><select required value={role} onChange={(e) => setRole(e.target.value)} className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 text-neutral-900 focus:border-[#166616] focus:outline-none dark:border-white/20 dark:bg-[#1f2024] dark:text-white"><option value="" disabled>Select role / profession</option>{ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}</select></div>
           <div className="space-y-2"><Label>Intended Usage</Label><Textarea value={usage} onChange={(e) => setUsage(e.target.value)} className="min-h-28 rounded-xl border-neutral-300 bg-white text-neutral-900 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
         </div>
         <div className="space-y-3"><h3 className="font-semibold">Terms acceptance (required)</h3>
-          <div className="space-y-2.5 text-[11px] font-normal leading-[1.5] text-neutral-700 dark:text-neutral-200 sm:text-[12px] lg:text-[12px]">
-            <label className="flex items-start gap-2.5"><Checkbox checked={agreeP} onCheckedChange={(v) => setAgreeP(Boolean(v))} /><span>I've read and agree to the <a className="font-medium text-[#166616] underline decoration-[#166616] underline-offset-2" href="https://opentrace.africa/policies/ask-adza-privacy-policy/" target="_blank" rel="noreferrer">Privacy Policy</a> — How OpenTrace collects, uses, and protects your information.</span></label>
-            <label className="flex items-start gap-2.5"><Checkbox checked={agreeT} onCheckedChange={(v) => setAgreeT(Boolean(v))} /><span>I've read and agree to the <a className="font-medium text-[#166616] underline decoration-[#166616] underline-offset-2" href="https://opentrace.africa/policies/ask-adza-terms-of-use/" target="_blank" rel="noreferrer">Terms of Use</a> — The rules of using Ask ADZA, including how access works and where our responsibility begins and ends.</span></label>
-            <label className="flex items-start gap-2.5"><Checkbox checked={agreeK} onCheckedChange={(v) => setAgreeK(Boolean(v))} /><span>I've reviewed the <a className="font-medium text-[#166616] underline decoration-[#166616] underline-offset-2" href="https://opentrace.africa/knowledge-center/" target="_blank" rel="noreferrer">Knowledge Centre</a> and understand how Ask ADZA works — Ask ADZA generates intelligence from validated but imperfect data. Every output carries a confidence indicator from our ADZA Confidence Framework (ACF). Insights are not professional, financial, agronomic, or policy advice — users remain responsible for how they interpret and act on them.</span></label>
+          <div className="space-y-2.5 text-[11px] leading-[1.5] text-neutral-700 dark:text-neutral-200 sm:text-[12px]">
+            <label className="flex items-start gap-2.5"><Checkbox checked={agreeP} onCheckedChange={(v) => setAgreeP(Boolean(v))} /><span>I've read and agree to the <a className="font-medium text-[#166616] underline" href="https://opentrace.africa/policies/ask-adza-privacy-policy/" target="_blank" rel="noreferrer">Privacy Policy</a>.</span></label>
+            <label className="flex items-start gap-2.5"><Checkbox checked={agreeT} onCheckedChange={(v) => setAgreeT(Boolean(v))} /><span>I've read and agree to the <a className="font-medium text-[#166616] underline" href="https://opentrace.africa/policies/ask-adza-terms-of-use/" target="_blank" rel="noreferrer">Terms of Use</a>.</span></label>
+            <label className="flex items-start gap-2.5"><Checkbox checked={agreeK} onCheckedChange={(v) => setAgreeK(Boolean(v))} /><span>I've reviewed the <a className="font-medium text-[#166616] underline" href="https://opentrace.africa/knowledge-center/" target="_blank" rel="noreferrer">Knowledge Centre</a> and understand Ask ADZA outputs include confidence indicators and are not professional advice.</span></label>
           </div>
         </div>
       </div>
       <div className="h-fit space-y-5 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-white/20 dark:bg-white/10 dark:shadow-none md:sticky md:top-6 md:p-8">
-        <h2 className="text-2xl font-semibold">Selected plan summary</h2><p className="font-semibold">Free</p><p className="text-4xl font-bold">$0</p>
-        <p className="text-sm text-neutral-600 dark:text-neutral-200">Try Ask ADZA; explore Africa's agricultural intelligence with a handful of questions a month, no commitment.</p>
-        <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• 5 queries per month</li><li>• One country at a time</li><li>• Top-line insights only</li><li>• Generic (stakeholder-agnostic) experience</li><li>• Email sign-up required</li></ul>
-        <Button disabled={!canActivate || loading} onClick={activate} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">{loading ? 'Activating...' : 'Activate Free Plan'}</Button>
+        <h2 className="text-2xl font-semibold">Selected plan summary</h2>
+        <p className="font-semibold">{content.displayName}</p>
+        <p className="text-4xl font-bold">{formatCurrency(price)}</p>
+        <p className="text-sm capitalize text-neutral-600 dark:text-neutral-200">{effectiveFrequency} billing{isFree ? ' · activates immediately' : ''}</p>
+        {!isFree && effectiveFrequency !== 'monthly' && <p className="text-sm text-neutral-600 dark:text-neutral-200">≈ {formatCurrency(getMonthlyEquivalent(price, effectiveFrequency))}/month.</p>}
+        <p className="text-sm text-neutral-600 dark:text-neutral-200">{content.description}</p>
+        <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• Total due today: {formatCurrency(price)}</li><li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Query limits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
+        {!paymentIntent && <Button disabled={!canContinue || loading} onClick={startCheckout} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">{loading ? 'Processing...' : isFree ? 'Activate Free Plan' : 'Continue to card payment'}</Button>}
+        {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} setError={setError} /></Elements>}
         {error && <p className="text-sm text-red-600 dark:text-red-300">{error}</p>}
       </div>
     </div>

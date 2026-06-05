@@ -1,5 +1,6 @@
 import apiClient from './api';
 import type {
+  BillingFrequency,
   PaymentConfirmResponse,
   PaymentIntentResponse,
   PaymentUpgradeResponse,
@@ -21,7 +22,7 @@ export const cancelSubscription = async (): Promise<SuccessResponse> => {
   return response.data;
 };
 
-export const upgradeSubscription = async (planType: string): Promise<PaymentUpgradeResponse> => {
-  const response = await apiClient.post<PaymentUpgradeResponse>('/payments/upgrade', { planType });
+export const upgradeSubscription = async (planType: string, billingFrequency: BillingFrequency = 'monthly'): Promise<PaymentUpgradeResponse> => {
+  const response = await apiClient.post<PaymentUpgradeResponse>('/payments/upgrade', { planType, billingFrequency });
   return response.data;
 };

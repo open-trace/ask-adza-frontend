@@ -132,21 +132,39 @@ export interface ShareChatResponse {
 }
 
 
+export type BillingFrequency = 'monthly' | 'quarterly' | 'yearly';
+export type PlanType = 'Free' | 'Farmers' | 'Government' | 'NGOs' | 'Agribusinesses' | 'Integrated';
+
 export interface SubscriptionPlan {
   id: string;
-  planType: string;
+  planType: PlanType | string;
   name: string;
   description: string;
   price: number | null;
   currency: string;
   interval?: 'month' | 'year' | string;
   features?: string[];
+  prices?: Partial<Record<BillingFrequency, number>>;
+  pricing?: Partial<Record<BillingFrequency, number>>;
+  queryLimit?: number | null;
+  queriesPerMonth?: number | null;
 }
 
 export interface CurrentSubscription {
-  id: string;
-  planType: string;
-  status: string;
+  id?: string;
+  planType?: PlanType | string;
+  plan?: PlanType | string;
+  status?: string;
+  billingFrequency?: BillingFrequency | string;
+  price?: number | string | null;
+  currentPrice?: number | string | null;
+  queriesUsedThisMonth?: number;
+  queriesPerMonth?: number | null;
+  monthlyQueryLimit?: number | null;
+  queryLimit?: number | null;
+  renewalDate?: string;
+  monthResetDate?: string;
+  isActive?: boolean;
   currentPeriodStart?: string;
   currentPeriodEnd?: string;
   cancelAtPeriodEnd?: boolean;
@@ -162,6 +180,7 @@ export interface SubscriptionActiveResponse {
 export interface SubscriptionSelectResponse {
   success?: boolean;
   message: string;
+  status?: 'active' | 'pending_payment' | string;
   subscription?: CurrentSubscription;
 }
 
@@ -170,6 +189,8 @@ export interface PaymentIntentResponse {
   clientSecret: string;
   paymentIntentId: string;
   publishableKey: string;
+  stripeCustomerId?: string;
+  stripeSubscriptionId?: string;
   message?: string;
 }
 
@@ -181,6 +202,10 @@ export interface PaymentConfirmResponse {
 
 export interface PaymentUpgradeResponse {
   success?: boolean;
+  status?: 'updated' | 'pending_payment' | string;
   message: string;
   subscription?: CurrentSubscription;
+  clientSecret?: string;
+  paymentIntentId?: string;
+  publishableKey?: string;
 }

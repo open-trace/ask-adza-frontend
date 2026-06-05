@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { loadStripe } from '@stripe/stripe-js';
 import {
   Send,
   Menu,
@@ -61,8 +62,9 @@ import {
 import { handleApiError } from '../../services/api';
 import { CHAT_CATEGORIES } from '../../services/constants';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } from '../../services/subscription';
-import { cancelSubscription, upgradeSubscription } from '../../services/payment';
-import type { User, Chat as ChatType, ChatListItem } from '../../services/types';
+import { cancelSubscription, confirmPayment, upgradeSubscription } from '../../services/payment';
+import type { BillingFrequency, User, Chat as ChatType, ChatListItem, CurrentSubscription, PaymentUpgradeResponse } from '../../services/types';
+import { BILLING_FREQUENCIES, PLAN_CONTENT, PLAN_ORDER, formatCurrency, formatQueryLimit } from './pricing-data';
 
 interface ChatScreenProps {
   onLogout: () => void;
@@ -74,9 +76,12 @@ interface ChatScreenProps {
 
 
 const INTEGRATED_PLAN_TYPE = 'integrated';
+const FREE_PLAN_TYPE = 'free';
 
-const isIntegratedPlan = (planType?: string | null): boolean =>
-  typeof planType === 'string' && planType.trim().toLowerCase() === INTEGRATED_PLAN_TYPE;
+const isFreeOrIntegratedPlan = (planType?: string | null): boolean => {
+  const normalized = typeof planType === 'string' ? planType.trim().toLowerCase() : '';
+  return normalized === FREE_PLAN_TYPE || normalized === INTEGRATED_PLAN_TYPE;
+};
 
 const suggestionPrompts = [
   {
@@ -191,10 +196,12 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const [isSettingsSubmitting, setIsSettingsSubmitting] = useState(false);
-  const [subscriptionStatus, setSubscriptionStatus] = useState<any>(null);
+  const [subscriptionStatus, setSubscriptionStatus] = useState<CurrentSubscription | null>(null);
   const [subscriptionActiveStatus, setSubscriptionActiveStatus] = useState<boolean | null>(null);
   const [availablePlans, setAvailablePlans] = useState<any[]>([]);
   const [selectedUpgradePlan, setSelectedUpgradePlan] = useState('');
+  const [selectedUpgradeBilling, setSelectedUpgradeBilling] = useState<BillingFrequency>('monthly');
+  const [pendingUpgradePayment, setPendingUpgradePayment] = useState<PaymentUpgradeResponse | null>(null);
 
   const [updateName, setUpdateName] = useState('');
   const [updateEmail, setUpdateEmail] = useState('');
@@ -209,6 +216,15 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
   const isDesktop = !isMobileView;
   const desktopSidebarWidthClass = desktopSidebarExpanded ? 'w-64' : 'w-[72px]';
+
+  const subscriptionPlanType = String(subscriptionStatus?.planType || subscriptionStatus?.plan || '');
+  const subscriptionBillingFrequency = String(subscriptionStatus?.billingFrequency || 'monthly');
+  const subscriptionPriceValue = subscriptionStatus?.price ?? subscriptionStatus?.currentPrice;
+  const subscriptionPrice = typeof subscriptionPriceValue === 'number' ? subscriptionPriceValue : Number(subscriptionPriceValue);
+  const subscriptionQueryLimit = subscriptionStatus?.queriesPerMonth ?? subscriptionStatus?.monthlyQueryLimit ?? subscriptionStatus?.queryLimit;
+  const subscriptionRenewalDate = subscriptionStatus?.renewalDate || subscriptionStatus?.currentPeriodEnd;
+  const subscriptionQueriesUsed = subscriptionStatus?.queriesUsedThisMonth ?? 0;
+  const upgradePlanContent = PLAN_ORDER.includes(selectedUpgradePlan as any) ? PLAN_CONTENT[selectedUpgradePlan as keyof typeof PLAN_CONTENT] : null;
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = () => {
@@ -256,9 +272,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     }
 
     const requestedTab = sessionStorage.getItem('ask-adza-settings-tab');
-    if (requestedTab === 'profile' || requestedTab === 'general') {
+    if (requestedTab === 'profile' || requestedTab === 'general' || requestedTab === 'subscription' || requestedTab === 'billing') {
       setSettingsTab(requestedTab);
       setSettingsOpen(true);
+      void loadProfileForSettings();
+      void loadSubscriptionDetails().catch((err) => setSettingsError(handleApiError(err)));
       sessionStorage.removeItem('ask-adza-settings-tab');
     }
   }, []);
@@ -375,7 +393,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     setError(null);
 
     try {
-      const allowIntegratedOverrides = isIntegratedPlan(currentPlanType);
+      const allowPerspectiveOverrides = isFreeOrIntegratedPlan(currentPlanType);
 
       if (!currentChat) {
         // Create new chat with optional category
@@ -385,7 +403,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
         const newChat = await createChat({
           message: userMessage,
-          ...(allowIntegratedOverrides && category ? { perspective: category } : {})
+          ...(allowPerspectiveOverrides && category ? { perspective: category } : {})
         });
 
         setCurrentChat(newChat);
@@ -443,49 +461,85 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     }
   };
 
+  const loadSubscriptionDetails = async () => {
+    const [current, active, plans] = await Promise.all([getCurrentSubscription(), isSubscriptionActive(), getSubscriptionPlans()]);
+    setSubscriptionStatus(current);
+    setCurrentPlanType(String(current.planType || current.plan || ''));
+    setSubscriptionActiveStatus(active.isActive);
+    setAvailablePlans(plans);
+  };
+
   const openSettings = () => {
     setSettingsOpen(true);
     setSettingsTab('general');
     setSettingsStatus(null);
     setSettingsError(null);
+    setPendingUpgradePayment(null);
     setFooterMenuOpen(false);
     void loadProfileForSettings();
-    void (async () => {
-      try {
-        const [current, active, plans] = await Promise.all([getCurrentSubscription(), isSubscriptionActive(), getSubscriptionPlans()]);
-        setSubscriptionStatus(current);
-        setSubscriptionActiveStatus(active.isActive);
-        setAvailablePlans(plans);
-      } catch (err) {
-        setSettingsError(handleApiError(err));
-      }
-    })();
+    void loadSubscriptionDetails().catch((err) => setSettingsError(handleApiError(err)));
   };
 
   const handleUpgrade = async () => {
     if (!selectedUpgradePlan) return;
     try {
-      const response: any = await upgradeSubscription(selectedUpgradePlan);
-      if (response?.clientSecret || response?.paymentIntentId || response?.message?.includes('pending_payment')) {
-        setSettingsStatus('Upgrade initiated. Payment is pending; please complete the payment flow.');
-      } else {
-        setSettingsStatus(response?.message || 'Plan upgraded successfully.');
+      setIsSettingsSubmitting(true);
+      setSettingsError(null);
+      setPendingUpgradePayment(null);
+      const response = await upgradeSubscription(selectedUpgradePlan, selectedUpgradeBilling);
+      if (response.status === 'pending_payment' && response.clientSecret && response.paymentIntentId) {
+        setPendingUpgradePayment(response);
+        setSettingsStatus(response.message || 'Confirm payment to complete this subscription change.');
+        return;
       }
-      const current = await getCurrentSubscription();
-      setSubscriptionStatus(current);
+      setSettingsStatus(response.message || 'Plan updated successfully.');
+      await loadSubscriptionDetails();
+      setSelectedUpgradePlan('');
     } catch (err) {
       setSettingsError(handleApiError(err));
+    } finally {
+      setIsSettingsSubmitting(false);
+    }
+  };
+
+  const handleConfirmUpgradePayment = async () => {
+    if (!pendingUpgradePayment?.clientSecret || !pendingUpgradePayment.paymentIntentId) return;
+    try {
+      setIsSettingsSubmitting(true);
+      setSettingsError(null);
+      if (!pendingUpgradePayment.publishableKey) throw new Error('Stripe publishable key is missing.');
+      const stripe = await loadStripe(pendingUpgradePayment.publishableKey);
+      if (!stripe) throw new Error('Unable to load Stripe.');
+      const result = await stripe.confirmCardPayment(pendingUpgradePayment.clientSecret);
+      if (result.error) throw new Error(result.error.message || 'Payment confirmation failed.');
+      await confirmPayment(pendingUpgradePayment.paymentIntentId);
+      setSettingsStatus('Payment confirmed and subscription updated.');
+      setPendingUpgradePayment(null);
+      setSelectedUpgradePlan('');
+      await loadSubscriptionDetails();
+    } catch (err) {
+      setSettingsError(handleApiError(err));
+    } finally {
+      setIsSettingsSubmitting(false);
     }
   };
 
   const handleCancelPlan = async () => {
+    if (!confirm('Cancel your Ask ADZA subscription?')) return;
     try {
+      setIsSettingsSubmitting(true);
+      setSettingsError(null);
+      const previousStatus = subscriptionStatus?.status;
       const response = await cancelSubscription();
-      setSettingsStatus(response.message || 'Subscription cancellation requested.');
-      const current = await getCurrentSubscription();
-      setSubscriptionStatus(current);
+      const accessNote = previousStatus === 'past_due'
+        ? ' Because the subscription was past due, access ends immediately.'
+        : ' Access continues until the current expiry date.';
+      setSettingsStatus(`${response.message || 'Subscription cancellation requested.'}${accessNote}`);
+      await loadSubscriptionDetails();
     } catch (err) {
       setSettingsError(handleApiError(err));
+    } finally {
+      setIsSettingsSubmitting(false);
     }
   };
 
@@ -1536,24 +1590,40 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
           {settingsTab === 'subscription' && (
             <section className="space-y-4">
               <h3 className="text-lg font-medium">Subscription / Plan</h3>
-              <div className={`rounded-2xl border p-4 space-y-2 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
+              <div className={`rounded-2xl border p-4 space-y-3 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
                 <p className="text-xs uppercase tracking-wide text-neutral-500">Current Plan</p>
-                <p className="text-base font-semibold">{subscriptionStatus?.planType || 'Not available'}</p>
-                <p className={theme === 'dark' ? 'text-neutral-300 text-sm' : 'text-neutral-700 text-sm'}>Status: {subscriptionStatus?.status || 'Unknown'} {subscriptionActiveStatus === true ? '(Active)' : '(Inactive)'}</p>
-                {subscriptionStatus?.currentPeriodEnd && <p className="text-sm text-neutral-500 dark:text-neutral-400">Renews on {new Date(subscriptionStatus.currentPeriodEnd).toLocaleDateString()}.</p>}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <p className="text-sm">Plan: <span className="font-semibold">{subscriptionPlanType || 'Not available'}</span></p>
+                  <p className="text-sm">Billing: <span className="font-semibold capitalize">{subscriptionBillingFrequency}</span></p>
+                  <p className="text-sm">Price: <span className="font-semibold">{Number.isFinite(subscriptionPrice) ? formatCurrency(subscriptionPrice) : 'Not available'}</span></p>
+                  <p className="text-sm">Status: <span className="font-semibold">{subscriptionStatus?.status || 'Unknown'}</span> {subscriptionActiveStatus === true ? '(Active)' : '(Inactive)'}</p>
+                  <p className="text-sm">Queries: <span className="font-semibold">{subscriptionQueriesUsed.toLocaleString()} used</span> / {formatQueryLimit(subscriptionQueryLimit)}</p>
+                  {subscriptionRenewalDate && <p className="text-sm">Renewal / expiry: <span className="font-semibold">{new Date(subscriptionRenewalDate).toLocaleDateString()}</span></p>}
+                  {subscriptionStatus?.monthResetDate && <p className="text-sm">Month reset: <span className="font-semibold">{new Date(subscriptionStatus.monthResetDate).toLocaleDateString()}</span></p>}
+                </div>
                 {subscriptionStatus?.cancelAtPeriodEnd && <p className="text-amber-600 text-sm">Cancellation scheduled at period end.</p>}
               </div>
               <div className={`space-y-3 rounded-2xl border p-4 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-white'}`}>
-                <p className="text-sm text-neutral-500 dark:text-neutral-400">Upgrade your plan to unlock more Ask ADZA capabilities. Changes apply immediately.</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">Upgrade or change billing frequency. Free changes update immediately; some paid changes may require Stripe confirmation.</p>
                 <select value={selectedUpgradePlan} onChange={(e) => setSelectedUpgradePlan(e.target.value)} className={`w-full rounded-xl border px-3 py-2.5 ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-900'}`}>
-                  <option value="">Select plan to upgrade</option>
-                  {availablePlans.map((plan) => <option key={plan.id} value={plan.planType}>{plan.name}</option>)}
+                  <option value="">Select plan to change to</option>
+                  {PLAN_ORDER.map((plan) => <option key={plan} value={plan}>{PLAN_CONTENT[plan].displayName}</option>)}
+                  {availablePlans.filter((plan) => !PLAN_ORDER.includes(plan.planType)).map((plan) => <option key={plan.id} value={plan.planType}>{plan.name}</option>)}
                 </select>
-                <div className="flex gap-2">
-                  <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan} className="bg-[#166616] text-white hover:bg-[#115411]">Upgrade plan</Button>
-                  <Button type="button" variant="outline" onClick={handleCancelPlan} className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30">Cancel subscription</Button>
+                <select value={selectedUpgradeBilling} onChange={(e) => setSelectedUpgradeBilling(e.target.value as BillingFrequency)} className={`w-full rounded-xl border px-3 py-2.5 ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-900'}`}>
+                  {BILLING_FREQUENCIES.map((option) => <option key={option.value} value={option.value}>{option.label} — {option.note}</option>)}
+                </select>
+                {upgradePlanContent && <p className="text-xs text-neutral-500 dark:text-neutral-400">New total: {formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling])}; query limit: {formatQueryLimit(upgradePlanContent.queriesPerMonth)}.</p>}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan || isSettingsSubmitting} className="bg-[#166616] text-white hover:bg-[#115411]">{isSettingsSubmitting ? 'Processing...' : 'Upgrade / change plan'}</Button>
+                  <Button type="button" variant="outline" onClick={handleCancelPlan} disabled={isSettingsSubmitting} className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30">Cancel subscription</Button>
                 </div>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">Canceling keeps access until the current billing period ends.</p>
+                {pendingUpgradePayment && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200">
+                  <p className="font-semibold">Payment confirmation required</p>
+                  <p>Stripe requires confirmation before this plan or billing-frequency change is active.</p>
+                  <Button type="button" onClick={handleConfirmUpgradePayment} disabled={isSettingsSubmitting} className="mt-3 bg-[#166616] text-white hover:bg-[#115411]">Confirm upgrade payment</Button>
+                </div>}
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">Active subscriptions keep access until expiry when cancelled. Past-due subscriptions end immediately if cancelled.</p>
               </div>
             </section>
           )}
@@ -1562,9 +1632,15 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               <h3 className="text-lg font-medium">Billing / Payment status</h3>
               <div className={`rounded-2xl border p-5 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
                 {subscriptionStatus?.status ? (
-                  <div className="space-y-2">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <p className="text-sm">Current billing status: <span className="font-medium">{subscriptionStatus.status}</span></p>
-                    <p className="text-sm text-neutral-500 dark:text-neutral-400">Plan: {subscriptionStatus?.planType || 'Unknown'}.</p>
+                    <p className="text-sm">Plan: <span className="font-medium">{subscriptionPlanType || 'Unknown'}</span></p>
+                    <p className="text-sm">Billing frequency: <span className="font-medium capitalize">{subscriptionBillingFrequency}</span></p>
+                    <p className="text-sm">Current price: <span className="font-medium">{Number.isFinite(subscriptionPrice) ? formatCurrency(subscriptionPrice) : 'Not available'}</span></p>
+                    <p className="text-sm">Queries this month: <span className="font-medium">{subscriptionQueriesUsed.toLocaleString()}</span> / {formatQueryLimit(subscriptionQueryLimit)}</p>
+                    {subscriptionStatus.monthResetDate && <p className="text-sm">Month reset date: <span className="font-medium">{new Date(subscriptionStatus.monthResetDate).toLocaleDateString()}</span></p>}
+                    {subscriptionRenewalDate && <p className="text-sm">Renewal date: <span className="font-medium">{new Date(subscriptionRenewalDate).toLocaleDateString()}</span></p>}
+                    <p className="text-sm">Active status: <span className="font-medium">{subscriptionStatus.isActive ?? subscriptionActiveStatus ? 'Active' : 'Inactive'}</span></p>
                   </div>
                 ) : (
                   <div className="text-center py-4 space-y-2">
