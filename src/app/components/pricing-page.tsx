@@ -109,7 +109,7 @@ export function PricingPage({ user }: { user: User }) {
               <p className="font-semibold">Locked / Upgrade Prompt</p>
               <ul className="mt-2 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">{content.locked.map((item) => <li key={item}>• {item}</li>)}</ul>
             </div>
-            <Button onClick={() => goCheckout(validPlanType)} className="mt-6 h-12 w-full rounded-[15px] bg-[#166616] text-white hover:bg-[#0f4d0f]">{isFree ? 'Continue with Free' : `Choose ${content.displayName.split(' ')[0]}`}</Button>
+            <Button onClick={() => goCheckout(validPlanType)} className="mt-6 h-12 w-full rounded-[15px] bg-[#166616] text-white hover:bg-[#0f4d0f]">Select Plan</Button>
           </article>;
         })}
 
@@ -121,8 +121,8 @@ export function PricingPage({ user }: { user: User }) {
           <p className="mt-4 text-sm"><span className="font-semibold">Best for: </span><span className="text-neutral-600 dark:text-neutral-300">{ENTERPRISE_CONTENT.target}</span></p>
           <ul className="mt-5 space-y-2 text-sm text-neutral-700 dark:text-neutral-200">{ENTERPRISE_CONTENT.unlocked.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#166616] dark:text-[#9eff9c]" />{item}</li>)}</ul>
           <div className="mt-6 space-y-2">
-            <Button asChild className="h-12 w-full rounded-[15px] bg-[#166616] text-white hover:bg-[#0f4d0f]"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Talk to our partnerships team</a></Button>
-            <Button asChild variant="outline" className="h-12 w-full rounded-[15px] border-neutral-300 bg-transparent text-neutral-700 transition-all duration-300 hover:bg-neutral-100 dark:border-white/30 dark:text-neutral-200 dark:hover:bg-white/10"><a href="/enterprise">Learn More</a></Button>
+            <Button asChild className="h-12 w-full rounded-[15px] bg-[#166616] text-white hover:bg-[#0f4d0f]"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Talk to Our Partnerships Team</a></Button>
+            <Button asChild variant="outline" className="h-12 w-full rounded-[15px] border-neutral-300 bg-transparent text-neutral-700 transition-all duration-300 hover:bg-neutral-100 dark:border-white/30 dark:text-neutral-200 dark:hover:bg-white/10"><a href="https://www.askadza.com/enterprise">Learn More</a></Button>
           </div>
         </article>
       </div>
