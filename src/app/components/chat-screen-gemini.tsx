@@ -63,8 +63,8 @@ import { handleApiError } from '../../services/api';
 import { CHAT_CATEGORIES } from '../../services/constants';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } from '../../services/subscription';
 import { cancelSubscription, confirmPayment, upgradeSubscription } from '../../services/payment';
-import type { BillingFrequency, User, Chat as ChatType, ChatListItem, CurrentSubscription, PaymentUpgradeResponse } from '../../services/types';
-import { BILLING_FREQUENCIES, PLAN_CONTENT, PLAN_ORDER, formatCurrency, formatQueryLimit } from './pricing-data';
+import type { BillingFrequency, User, Chat as ChatType, ChatListItem, CurrentSubscription, PaymentUpgradeResponse, SubscriptionPlan } from '../../services/types';
+import { BILLING_FREQUENCIES, PLAN_CONTENT, PLAN_ORDER, formatCurrency, formatQueryLimit, isPlanType, type PlanType } from './pricing-data';
 
 interface ChatScreenProps {
   onLogout: () => void;
@@ -81,6 +81,51 @@ const FREE_PLAN_TYPE = 'free';
 const isFreeOrIntegratedPlan = (planType?: string | null): boolean => {
   const normalized = typeof planType === 'string' ? planType.trim().toLowerCase() : '';
   return normalized === FREE_PLAN_TYPE || normalized === INTEGRATED_PLAN_TYPE;
+};
+
+
+type UpgradePlanOption = {
+  label: string;
+  value: PlanType;
+};
+
+const PLAN_DISPLAY_LABEL_TO_TYPE: Record<string, PlanType> = {
+  free: 'Free',
+  'farmers, cooperatives & communities': 'Farmers',
+  'government & public institutions': 'Government',
+  'foundations, ngos & development partners': 'NGOs',
+  'agribusinesses & financial institutions': 'Agribusinesses',
+  'integrated account': 'Integrated',
+};
+
+const normalizeUpgradePlanType = (value?: string | null): PlanType | null => {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (isPlanType(trimmed)) return trimmed;
+  return PLAN_DISPLAY_LABEL_TO_TYPE[trimmed.toLowerCase()] ?? null;
+};
+
+const buildUpgradePlanOptions = (apiPlans: SubscriptionPlan[]): UpgradePlanOption[] => {
+  const options: UpgradePlanOption[] = [];
+  const seenPlanTypes = new Set<PlanType>();
+  const sourcePlans = apiPlans.length > 0 ? apiPlans : PLAN_ORDER.map((planType) => ({
+    id: planType,
+    planType,
+    name: PLAN_CONTENT[planType].displayName,
+  }));
+
+  sourcePlans.forEach((plan) => {
+    const value = normalizeUpgradePlanType(plan.planType) ?? normalizeUpgradePlanType(plan.name);
+    if (!value || seenPlanTypes.has(value)) return;
+
+    seenPlanTypes.add(value);
+    options.push({
+      value,
+      label: PLAN_CONTENT[value]?.displayName ?? plan.name ?? value,
+    });
+  });
+
+  return options;
 };
 
 const suggestionPrompts = [
@@ -198,7 +243,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [isSettingsSubmitting, setIsSettingsSubmitting] = useState(false);
   const [subscriptionStatus, setSubscriptionStatus] = useState<CurrentSubscription | null>(null);
   const [subscriptionActiveStatus, setSubscriptionActiveStatus] = useState<boolean | null>(null);
-  const [availablePlans, setAvailablePlans] = useState<any[]>([]);
+  const [availablePlans, setAvailablePlans] = useState<SubscriptionPlan[]>([]);
   const [selectedUpgradePlan, setSelectedUpgradePlan] = useState('');
   const [selectedUpgradeBilling, setSelectedUpgradeBilling] = useState<BillingFrequency>('monthly');
   const [pendingUpgradePayment, setPendingUpgradePayment] = useState<PaymentUpgradeResponse | null>(null);
@@ -224,7 +269,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const subscriptionQueryLimit = subscriptionStatus?.queriesPerMonth ?? subscriptionStatus?.monthlyQueryLimit ?? subscriptionStatus?.queryLimit;
   const subscriptionRenewalDate = subscriptionStatus?.renewalDate || subscriptionStatus?.currentPeriodEnd;
   const subscriptionQueriesUsed = subscriptionStatus?.queriesUsedThisMonth ?? 0;
-  const upgradePlanContent = PLAN_ORDER.includes(selectedUpgradePlan as any) ? PLAN_CONTENT[selectedUpgradePlan as keyof typeof PLAN_CONTENT] : null;
+  const upgradePlanContent = isPlanType(selectedUpgradePlan) ? PLAN_CONTENT[selectedUpgradePlan] : null;
+  const upgradePlanOptions = useMemo(() => buildUpgradePlanOptions(availablePlans), [availablePlans]);
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = () => {
@@ -486,7 +532,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setIsSettingsSubmitting(true);
       setSettingsError(null);
       setPendingUpgradePayment(null);
-      const response = await upgradeSubscription(selectedUpgradePlan, selectedUpgradeBilling);
+      const planType = normalizeUpgradePlanType(selectedUpgradePlan);
+      if (!planType) throw new Error('Please select a valid subscription plan.');
+      const response = await upgradeSubscription(planType, selectedUpgradeBilling);
       if (response.status === 'pending_payment' && response.clientSecret && response.paymentIntentId) {
         setPendingUpgradePayment(response);
         setSettingsStatus(response.message || 'Confirm payment to complete this subscription change.');
@@ -1607,8 +1655,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 <p className="text-sm text-neutral-500 dark:text-neutral-400">Upgrade or change billing frequency. Free changes update immediately; some paid changes may require Stripe confirmation.</p>
                 <select value={selectedUpgradePlan} onChange={(e) => setSelectedUpgradePlan(e.target.value)} className={`w-full rounded-xl border px-3 py-2.5 ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-900'}`}>
                   <option value="">Select plan to change to</option>
-                  {PLAN_ORDER.map((plan) => <option key={plan} value={plan}>{PLAN_CONTENT[plan].displayName}</option>)}
-                  {availablePlans.filter((plan) => !PLAN_ORDER.includes(plan.planType)).map((plan) => <option key={plan.id} value={plan.planType}>{plan.name}</option>)}
+                  {upgradePlanOptions.map((plan) => <option key={plan.value} value={plan.value}>{plan.label}</option>)}
                 </select>
                 <select value={selectedUpgradeBilling} onChange={(e) => setSelectedUpgradeBilling(e.target.value as BillingFrequency)} className={`w-full rounded-xl border px-3 py-2.5 ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-900'}`}>
                   {BILLING_FREQUENCIES.map((option) => <option key={option.value} value={option.value}>{option.label} — {option.note}</option>)}
