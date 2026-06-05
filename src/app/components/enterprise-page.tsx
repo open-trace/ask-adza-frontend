@@ -274,7 +274,7 @@ export function EnterprisePage() {
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {[
                 ['1', 'Tell us what you need.', "Reach out and tell us about your organisation and how you'd use Ask ADZA."],
-                ['2', 'We design the right access.', 'Seats, integrations, data-use terms, and any contribution arrangements — structured to fit.'],
+                ['2', 'We design the right access.', 'Seats, integrations, data-use terms, and any contribution arrangements; structured to fit.'],
                 ['3', 'You deploy with support.', 'Onboarding, training, and a partnership team that stays with you.'],
               ].map(([num, title, desc]) => (
                 <article key={num} className="rounded-2xl border border-[#e2ece2] bg-[#f8fbf8] p-6 dark:border-neutral-700 dark:bg-[#1e1f20]">
