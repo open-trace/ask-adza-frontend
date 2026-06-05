@@ -9,11 +9,14 @@ import { Textarea } from './ui/textarea';
 import { handleApiError } from '../../services/api';
 import { getCurrentSubscription, isSubscriptionActive, selectSubscription } from '../../services/subscription';
 import { confirmPayment, createPaymentIntent } from '../../services/payment';
-import type { BillingFrequency, PaymentIntentResponse, PlanType, User } from '../../services/types';
+import type { BillingFrequency, CurrentSubscription, PaymentIntentResponse, PlanType, User } from '../../services/types';
 import { COUNTRIES, PLAN_CONTENT, ROLE_OPTIONS, formatCurrency, formatQueryLimit, getMonthlyEquivalent, isPlanType } from './pricing-data';
 import { BottomUserMenu } from './bottom-user-menu';
 import { useTheme } from './theme-provider';
 import { Moon, Sun } from 'lucide-react';
+
+const WEBHOOK_ACTIVATED_MESSAGE = 'Subscription already activated by webhook';
+const PAYMENT_SUCCESS_MESSAGE = 'Payment successful. Your subscription is now active.';
 
 const getSelectedPlan = (): { planType: PlanType; billingFrequency: BillingFrequency } => {
   const params = new URLSearchParams(window.location.search);
@@ -25,7 +28,22 @@ const getSelectedPlan = (): { planType: PlanType; billingFrequency: BillingFrequ
   };
 };
 
-function StripePaymentForm({ intent, onActivated, setError }: { intent: PaymentIntentResponse; onActivated: () => void; setError: (message: string) => void }) {
+const isWebhookActivatedMessage = (message: string): boolean => message.toLowerCase().includes(WEBHOOK_ACTIVATED_MESSAGE.toLowerCase());
+
+const isSubscriptionCurrentActive = (subscription: CurrentSubscription): boolean => {
+  const status = typeof subscription.status === 'string' ? subscription.status.toLowerCase() : '';
+  return subscription.isActive === true || status === 'active';
+};
+
+const refreshAndVerifyActiveSubscription = async (): Promise<CurrentSubscription> => {
+  const subscription = await getCurrentSubscription();
+  if (!isSubscriptionCurrentActive(subscription)) {
+    throw new Error('Payment was confirmed, but subscription activation is still pending. Please refresh or contact support if this continues.');
+  }
+  return subscription;
+};
+
+function StripePaymentForm({ intent, onActivated, setError, setSuccess }: { intent: PaymentIntentResponse; onActivated: () => void; setError: (message: string) => void; setSuccess: (message: string) => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const [confirming, setConfirming] = useState(false);
@@ -34,12 +52,26 @@ function StripePaymentForm({ intent, onActivated, setError }: { intent: PaymentI
     if (!stripe || !elements) return;
     setConfirming(true);
     setError('');
+    setSuccess('');
     try {
       const result = await stripe.confirmPayment({ elements, redirect: 'if_required' });
       if (result.error) throw new Error(result.error.message || 'Payment confirmation failed');
-      await confirmPayment(intent.paymentIntentId);
-      await getCurrentSubscription();
-      onActivated();
+
+      try {
+        const confirmation = await confirmPayment(intent.paymentIntentId);
+        if (confirmation.success === false && !isWebhookActivatedMessage(confirmation.message || '')) {
+          throw new Error(confirmation.message || 'Payment confirmation failed');
+        }
+      } catch (confirmError) {
+        const confirmMessage = handleApiError(confirmError);
+        if (!isWebhookActivatedMessage(confirmMessage)) {
+          throw confirmError;
+        }
+      }
+
+      await refreshAndVerifyActiveSubscription();
+      setSuccess(PAYMENT_SUCCESS_MESSAGE);
+      window.setTimeout(onActivated, 1000);
     } catch (err) {
       setError(handleApiError(err));
     } finally {
@@ -64,6 +96,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
   const [usage, setUsage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [agreeP, setAgreeP] = useState(false);
   const [agreeT, setAgreeT] = useState(false);
   const [agreeK, setAgreeK] = useState(false);
@@ -80,6 +113,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
     if (!canContinue) return;
     setLoading(true);
     setError('');
+    setSuccess('');
     try {
       await selectSubscription(planType, effectiveFrequency);
       if (isFree) {
@@ -133,7 +167,8 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         <p className="text-sm text-neutral-600 dark:text-neutral-200">{content.description}</p>
         <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• Total due today: {formatCurrency(price)}</li><li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Query limits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
         {!paymentIntent && <Button disabled={!canContinue || loading} onClick={startCheckout} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">{loading ? 'Processing...' : isFree ? 'Activate Free Plan' : 'Continue to card payment'}</Button>}
-        {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} setError={setError} /></Elements>}
+        {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} setError={setError} setSuccess={setSuccess} /></Elements>}
+        {success && <p className="text-sm text-[#166616] dark:text-[#9eff9c]">{success}</p>}
         {error && <p className="text-sm text-red-600 dark:text-red-300">{error}</p>}
       </div>
     </div>
