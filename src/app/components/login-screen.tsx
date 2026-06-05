@@ -5,7 +5,6 @@ import { Label } from './ui/label';
 import { Mail, Lock, Eye, EyeOff, User } from 'lucide-react';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -15,7 +14,6 @@ import {
 import loginImage from '../../assets/ML-Ask-ADZA-updated2.webp';
 import { forgotPassword, login, resendVerification, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
-import { MAINTENANCE_MESSAGE, MAINTENANCE_MODE } from '../../config/maintenance';
 import type { User as UserType } from '../../services/types';
 
 interface LoginScreenProps {
@@ -37,8 +35,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(MAINTENANCE_MODE);
-
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
@@ -47,12 +43,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
-
-    if (MAINTENANCE_MODE) {
-      setError(MAINTENANCE_MESSAGE);
-      setMaintenanceModalOpen(true);
-      return;
-    }
 
     setIsLoading(true);
 
@@ -341,17 +331,11 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             <Button
               type="submit"
               className="w-full h-12 bg-[#166616] hover:bg-[#0f4d0f] text-white rounded-xl transition-colors shadow-sm"
-              disabled={isLoading || MAINTENANCE_MODE}
+              disabled={isLoading}
             >
               {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
             </Button>
           </form>
-
-          {MAINTENANCE_MODE && (
-            <p className="text-center text-sm leading-relaxed text-amber-700">
-              {MAINTENANCE_MESSAGE}
-            </p>
-          )}
 
           {/* Footer */}
           <p className="text-xs text-center text-neutral-500 leading-relaxed pt-4">
@@ -388,42 +372,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           style={{ filter: 'sepia(0.3) hue-rotate(-20deg)' }}
         />
       </div>
-
-
-      {/* Maintenance Modal */}
-      <Dialog open={maintenanceModalOpen} onOpenChange={setMaintenanceModalOpen}>
-        <DialogContent className="sm:max-w-md border-[#166616]/20 p-0 overflow-hidden [&>button]:text-white [&>button]:hover:bg-white/15">
-          <div className="bg-[#166616] px-6 py-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
-                <img src="/OpenTrace-Favicon.png" alt="Ask ADZA" className="h-9 w-9" />
-              </div>
-              <div className="leading-tight text-white">
-                <div className="text-lg">Ask ADZA</div>
-                <div className="text-[10px] text-white/70">By OpenTrace Africa</div>
-              </div>
-            </div>
-          </div>
-          <div className="space-y-5 px-6 pb-6">
-            <DialogHeader className="text-left">
-              <DialogTitle className="text-2xl text-neutral-900">System Maintenance</DialogTitle>
-              <DialogDescription className="space-y-3 text-sm leading-relaxed text-neutral-600">
-                <span className="block">Our system intelligence is currently being updated.</span>
-                <span className="block">
-                  Please check back later as we continue improving Ask ADZA to provide a better experience.
-                </span>
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" className="w-full bg-[#166616] text-white hover:bg-[#0f4d0f] sm:w-auto">
-                  Close
-                </Button>
-              </DialogClose>
-            </DialogFooter>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Forgot Password Modal */}
       <Dialog open={forgotPasswordOpen} onOpenChange={setForgotPasswordOpen}>
