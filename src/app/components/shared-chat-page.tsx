@@ -2,12 +2,24 @@ import { useEffect, useState } from 'react';
 import { getSharedChat } from '../../services/chat';
 import { handleApiError } from '../../services/api';
 
-const formatBold = (text: string) => {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+const formatInlineContent = (text: string, citations: any[]) => {
+  const citationById = new Map(citations.map((citation) => [citation.id, citation]));
+  const parts = text.split(/(\*\*[^*]+\*\*|\[\d+\])/g);
+
   return parts.map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={`${part}-${index}`}>{part.slice(2, -2)}</strong>;
     }
+
+    const markerMatch = part.match(/^\[(\d+)\]$/);
+    if (markerMatch) {
+      const citation = citationById.get(Number(markerMatch[1]));
+      if (citation?.url) {
+        return <a key={`${part}-${index}`} href={citation.url} target="_blank" rel="noopener noreferrer" className="font-medium text-[#166616] underline decoration-dotted underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">{part}</a>;
+      }
+      return <span key={`${part}-${index}`} className="font-medium text-[#166616] dark:text-[#9eff9c]">{part}</span>;
+    }
+
     return <span key={`${part}-${index}`}>{part}</span>;
   });
 };
@@ -30,7 +42,7 @@ function Sources({ citations }: { citations: any[] }) {
           <li key={`${citation.id}-${citation.text}`} className="flex gap-2">
             <span className="shrink-0 font-semibold">[{citation.id}]</span>
             {citation.url ? (
-              <a href={citation.url} target="_blank" rel="noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">
+              <a href={citation.url} target="_blank" rel="noopener noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">
                 {citation.text}
               </a>
             ) : (
@@ -43,10 +55,10 @@ function Sources({ citations }: { citations: any[] }) {
   );
 }
 
-const formatContent = (text: string) => {
+const formatContent = (text: string, citations: any[]) => {
   return text.split(/\n{2,}/).map((paragraph, pIndex) => (
     <p key={`p-${pIndex}`} className="leading-7 text-sm sm:text-[15px] whitespace-pre-line">
-      {formatBold(paragraph)}
+      {formatInlineContent(paragraph, citations)}
     </p>
   ));
 };
@@ -86,7 +98,7 @@ export function SharedChatPage({ shareToken }: { shareToken: string }) {
                       ? 'bg-[#166616] text-white border-[#166616]'
                       : 'bg-neutral-50 dark:bg-[#26272b] border-neutral-200 dark:border-neutral-700'
                   }`}>
-                    {formatContent(m.content || '')}
+                    {formatContent(m.content || '', getCitations(m))}
                     <Sources citations={getCitations(m)} />
                   </div>
                 </div>

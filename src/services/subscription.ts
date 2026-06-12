@@ -150,7 +150,7 @@ const unwrapPlans = (data: unknown): RawSubscriptionPlan[] => {
   return [];
 };
 
-export const getSubscriptionPlans = async (currency = 'NGN'): Promise<SubscriptionPlan[]> => {
+export const getSubscriptionPlans = async (currency = 'USD'): Promise<SubscriptionPlan[]> => {
   const response = await apiClient.get<unknown>('/subscriptions/plans', { params: { currency } });
   return unwrapPlans(response.data).map(normalizePlan);
 };

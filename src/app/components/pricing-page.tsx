@@ -17,8 +17,18 @@ import {
   formatLocalCurrency,
   formatQueryLimit,
   getMonthlyEquivalent,
+  getCurrencyForCountry,
   isPlanType,
 } from './pricing-data';
+
+
+const getPlanLookupKey = (plan: SubscriptionPlan): PlanType | string => {
+  const rawPlanType = String(plan.planType || '');
+  if (isPlanType(rawPlanType)) return rawPlanType;
+  const rawName = String(plan.name || '').toLowerCase();
+  const matchedPlanType = PLAN_ORDER.find((planType) => PLAN_CONTENT[planType].displayName.toLowerCase() === rawName);
+  return matchedPlanType ?? rawPlanType;
+};
 
 const getApiPrice = (apiPlan: SubscriptionPlan | undefined, frequency: BillingFrequency) => {
   const apiPrice = apiPlan?.pricing?.[frequency] ?? apiPlan?.prices?.[frequency];
@@ -47,17 +57,17 @@ export function PricingPage({ user }: { user: User }) {
     const loadPlans = async () => {
       try {
         setPlansError('');
-        setApiPlans(await getSubscriptionPlans('NGN'));
+        setApiPlans(await getSubscriptionPlans(getCurrencyForCountry(user.country)));
       } catch (err) {
         setPlansError(handleApiError(err));
       }
     };
     void loadPlans();
-  }, []);
+  }, [user.country]);
 
   const planLookup = useMemo(() => {
     const map = new Map<string, SubscriptionPlan>();
-    apiPlans.forEach((plan) => map.set(String(plan.planType), plan));
+    apiPlans.forEach((plan) => map.set(getPlanLookupKey(plan), plan));
     return map;
   }, [apiPlans]);
 
@@ -75,7 +85,7 @@ export function PricingPage({ user }: { user: User }) {
           </button>
         </div>
         <h1 className="text-3xl font-semibold md:text-5xl">Choose your Ask ADZA plan</h1>
-        <p className="mt-3 max-w-4xl text-neutral-600 dark:text-neutral-200">Pick the stakeholder lens and billing rhythm that fits your work. Prices are charged in USD; NGN equivalents are approximate display estimates when available. Usage credits reset every month, even when you choose quarterly or yearly billing.</p>
+        <p className="mt-3 max-w-4xl text-neutral-600 dark:text-neutral-200">Pick the stakeholder lens and billing rhythm that fits your work. Prices are charged in USD; local currency equivalents are approximate display estimates when available. Usage credits reset every month, even when you choose quarterly or yearly billing.</p>
         <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#166616]/20 bg-[#f4fbf4] p-3 dark:border-[#9eff9c]/20 dark:bg-[#123018]/50 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-[#166616] dark:text-[#9eff9c]">Billing frequency</p>
