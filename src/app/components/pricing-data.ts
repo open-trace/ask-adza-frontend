@@ -83,6 +83,21 @@ export const ENTERPRISE_CONTENT = {
   unlocked: ['Organization-wide deployment', 'Cross-team collaboration support', 'Regional and system-level rollout support', 'Partnership onboarding and support'],
 };
 
+
+export const COUNTRY_CURRENCY_MAP: Record<string, string> = {
+  'ghana': 'GHS',
+  'kenya': 'KES',
+  'nigeria': 'NGN',
+  'south africa': 'ZAR',
+  'uganda': 'UGX',
+  'tanzania': 'TZS',
+};
+
+export const getCurrencyForCountry = (country?: string | null): string => {
+  if (!country) return 'USD';
+  return COUNTRY_CURRENCY_MAP[country.trim().toLowerCase()] ?? 'USD';
+};
+
 export const isPlanType = (value: string | null | undefined): value is PlanType =>
   Boolean(value && PLAN_ORDER.includes(value as PlanType));
 

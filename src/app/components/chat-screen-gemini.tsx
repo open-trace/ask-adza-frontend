@@ -64,7 +64,7 @@ import { CHAT_CATEGORIES } from '../../services/constants';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } from '../../services/subscription';
 import { cancelSubscription, confirmPayment, upgradeSubscription } from '../../services/payment';
 import type { BillingFrequency, User, Chat as ChatType, ChatListItem, Citation, CurrentSubscription, Message, PaymentUpgradeResponse, SubscriptionPlan, UsageSummary } from '../../services/types';
-import { BILLING_FREQUENCIES, PLAN_CONTENT, PLAN_ORDER, formatCurrency, formatQueryLimit, formatUsageSummary, isPlanType, type PlanType } from './pricing-data';
+import { BILLING_FREQUENCIES, PLAN_CONTENT, PLAN_ORDER, formatCurrency, formatQueryLimit, formatUsageSummary, getCurrencyForCountry, isPlanType, type PlanType } from './pricing-data';
 
 interface ChatScreenProps {
   onLogout: () => void;
@@ -135,6 +135,32 @@ const getMessageCitations = (message: Message): Citation[] => {
   return Array.isArray(citations) ? citations.filter((citation) => citation?.text) : [];
 };
 
+
+const renderMessageContent = (content: string, citations: Citation[]) => {
+  if (citations.length === 0) return content;
+  const citationById = new Map(citations.map((citation) => [citation.id, citation]));
+
+  return content.split(/(\[\d+\])/g).map((part, index) => {
+    const markerMatch = part.match(/^\[(\d+)\]$/);
+    if (!markerMatch) return <span key={`${part}-${index}`}>{part}</span>;
+
+    const citation = citationById.get(Number(markerMatch[1]));
+    if (!citation?.url) return <span key={`${part}-${index}`} className="font-medium text-[#166616] dark:text-[#9eff9c]">{part}</span>;
+
+    return (
+      <a
+        key={`${part}-${index}`}
+        href={citation.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-medium text-[#166616] underline decoration-dotted underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c] dark:hover:text-[#c8ffc7]"
+      >
+        {part}
+      </a>
+    );
+  });
+};
+
 const isAllowedActiveStatus = (subscription?: CurrentSubscription | null): boolean => {
   const status = typeof subscription?.status === 'string' ? subscription.status.toLowerCase() : '';
   return subscription?.isActive === true || status === 'active' || status === 'past_due';
@@ -153,7 +179,7 @@ function MessageCitations({ citations, theme }: { citations: Citation[]; theme: 
         <li key={`${citation.id}-${citation.text}`} className="flex gap-2">
           <span className="shrink-0 font-semibold">[{citation.id}]</span>
           {citation.url ? (
-            <a href={citation.url} target="_blank" rel="noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c] dark:hover:text-[#c8ffc7]">
+            <a href={citation.url} target="_blank" rel="noopener noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c] dark:hover:text-[#c8ffc7]">
               {citation.text}
             </a>
           ) : (
@@ -547,7 +573,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   };
 
   const loadSubscriptionDetails = async () => {
-    const [current, active, plans] = await Promise.all([getCurrentSubscription(), isSubscriptionActive(), getSubscriptionPlans()]);
+    const [current, active, plans] = await Promise.all([getCurrentSubscription(), isSubscriptionActive(), getSubscriptionPlans(getCurrencyForCountry(user.country))]);
     setSubscriptionStatus(current);
     setCurrentPlanType(String(current.planType || current.plan || ''));
     setSubscriptionActiveStatus(active.isActive);
@@ -1314,7 +1340,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                               : 'bg-[#FBFFFB] text-neutral-900 border border-neutral-200'
                         }`}
                       >
-                        {msg.content}
+                        {renderMessageContent(msg.content, getMessageCitations(msg))}
                       </div>
                       <MessageCitations citations={getMessageCitations(msg)} theme={theme} />
                     </div>

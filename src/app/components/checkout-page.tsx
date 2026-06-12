@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe, type Stripe } from '@stripe/stripe-js';
 import { Button } from './ui/button';
@@ -7,10 +7,10 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { handleApiError } from '../../services/api';
-import { getCurrentSubscription, isSubscriptionActive, selectSubscription } from '../../services/subscription';
+import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive, selectSubscription } from '../../services/subscription';
 import { confirmPayment, createPaymentIntent } from '../../services/payment';
-import type { BillingFrequency, CurrentSubscription, PaymentIntentResponse, PlanType, User } from '../../services/types';
-import { COUNTRIES, PLAN_CONTENT, ROLE_OPTIONS, formatCurrency, formatQueryLimit, getMonthlyEquivalent, isPlanType } from './pricing-data';
+import type { BillingFrequency, CurrentSubscription, LocalPrice, PaymentIntentResponse, PlanType, SubscriptionPlan, User } from '../../services/types';
+import { COUNTRIES, PLAN_CONTENT, ROLE_OPTIONS, formatCurrency, formatLocalCurrency, formatQueryLimit, getCurrencyForCountry, getMonthlyEquivalent, isPlanType } from './pricing-data';
 import { BottomUserMenu } from './bottom-user-menu';
 import { useTheme } from './theme-provider';
 import { Moon, Sun } from 'lucide-react';
@@ -26,6 +26,28 @@ const getSelectedPlan = (): { planType: PlanType; billingFrequency: BillingFrequ
     planType: isPlanType(planParam) ? planParam : 'Free',
     billingFrequency: frequencyParam === 'quarterly' || frequencyParam === 'yearly' ? frequencyParam : 'monthly',
   };
+};
+
+
+
+const getPlanLookupKey = (plan: SubscriptionPlan): PlanType | string => {
+  const rawPlanType = String(plan.planType || '');
+  if (isPlanType(rawPlanType)) return rawPlanType;
+  const rawName = String(plan.name || '').toLowerCase();
+  const matchedPlanType = (Object.keys(PLAN_CONTENT) as PlanType[]).find((candidate) => PLAN_CONTENT[candidate].displayName.toLowerCase() === rawName);
+  return matchedPlanType ?? rawPlanType;
+};
+
+const getInitialCountry = (user: User): string => user.country?.trim() || '';
+
+const getLocalPriceForFrequency = (plan: SubscriptionPlan | undefined, frequency: BillingFrequency): LocalPrice | null => {
+  if (plan?.localPricing?.available === false) return null;
+  return plan?.localPrices?.[frequency] ?? (frequency === 'monthly' ? plan?.localPrice ?? null : null) ?? null;
+};
+
+const getLocalPriceLabel = (plan: SubscriptionPlan | undefined, frequency: BillingFrequency): string | null => {
+  const localPrice = getLocalPriceForFrequency(plan, frequency);
+  return localPrice ? formatLocalCurrency(localPrice.amount, localPrice.currency) : null;
 };
 
 const isWebhookActivatedMessage = (message: string): boolean => message.toLowerCase().includes(WEBHOOK_ACTIVATED_MESSAGE.toLowerCase());
@@ -96,7 +118,7 @@ function StripePaymentForm({ intent, onActivated, setError, setSuccess }: { inte
 export function CheckoutPage({ user, onActivated }: { user: User; onActivated: () => void }) {
   const { theme, toggleTheme } = useTheme();
   const [{ planType, billingFrequency }] = useState(getSelectedPlan);
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState(() => getInitialCountry(user));
   const [org, setOrg] = useState('');
   const [role, setRole] = useState('');
   const [usage, setUsage] = useState('');
@@ -108,12 +130,34 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
   const [agreeK, setAgreeK] = useState(false);
   const [paymentIntent, setPaymentIntent] = useState<PaymentIntentResponse | null>(null);
   const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null);
+  const [apiPlans, setApiPlans] = useState<SubscriptionPlan[]>([]);
 
   const content = PLAN_CONTENT[planType];
   const isFree = planType === 'Free';
   const effectiveFrequency = isFree ? 'monthly' : billingFrequency;
   const price = content.pricing[effectiveFrequency];
+  const selectedApiPlan = useMemo(() => apiPlans.find((plan) => getPlanLookupKey(plan) === planType), [apiPlans, planType]);
+  const localPrice = getLocalPriceForFrequency(selectedApiPlan, effectiveFrequency);
+  const localPriceLabel = getLocalPriceLabel(selectedApiPlan, effectiveFrequency);
+  const localEquivalentLabel = localPriceLabel && localPrice?.currency ? `${localPriceLabel} ${localPrice.currency}` : localPriceLabel;
   const canContinue = useMemo(() => Boolean(country && role && usage && agreeP && agreeT && agreeK), [country, role, usage, agreeP, agreeT, agreeK]);
+
+  useEffect(() => {
+    const currency = getCurrencyForCountry(country || user.country);
+    const loadPlans = async () => {
+      try {
+        setApiPlans(await getSubscriptionPlans(currency));
+      } catch {
+        setApiPlans([]);
+      }
+    };
+    void loadPlans();
+  }, [country, user.country]);
+
+  const countryOptions = useMemo(() => {
+    if (!country || COUNTRIES.includes(country)) return COUNTRIES;
+    return [country, ...COUNTRIES];
+  }, [country]);
 
   const startCheckout = async () => {
     if (!canContinue) return;
@@ -151,7 +195,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         <div className="space-y-5"><h2 className="text-xl font-semibold">Profile & billing details</h2>
           <div className="space-y-2"><Label>Full Name</Label><Input value={user.name || ''} readOnly className="h-12 rounded-xl border-neutral-300 bg-neutral-50 text-neutral-700 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
           <div className="space-y-2"><Label>Email</Label><Input value={user.email || ''} readOnly className="h-12 rounded-xl border-neutral-300 bg-neutral-50 text-neutral-700 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
-          <div className="space-y-2"><Label>Country</Label><select required value={country} onChange={(e) => setCountry(e.target.value)} className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 text-neutral-900 focus:border-[#166616] focus:outline-none dark:border-white/20 dark:bg-[#1f2024] dark:text-white"><option value="" disabled>Select country</option>{COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+          <div className="space-y-2"><Label>Country</Label><select required value={country} onChange={(e) => setCountry(e.target.value)} className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 text-neutral-900 focus:border-[#166616] focus:outline-none dark:border-white/20 dark:bg-[#1f2024] dark:text-white"><option value="" disabled>Select country</option>{countryOptions.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
           <div className="space-y-2"><Label>Organization / Company Name</Label><Input value={org} onChange={(e) => setOrg(e.target.value)} className="h-12 rounded-xl border-neutral-300 bg-white text-neutral-900 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
           <div className="space-y-2"><Label>Role / Profession</Label><select required value={role} onChange={(e) => setRole(e.target.value)} className="h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 text-neutral-900 focus:border-[#166616] focus:outline-none dark:border-white/20 dark:bg-[#1f2024] dark:text-white"><option value="" disabled>Select role / profession</option>{ROLE_OPTIONS.map((r) => <option key={r} value={r}>{r}</option>)}</select></div>
           <div className="space-y-2"><Label>Intended Usage</Label><Textarea value={usage} onChange={(e) => setUsage(e.target.value)} className="min-h-28 rounded-xl border-neutral-300 bg-white text-neutral-900 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
@@ -168,10 +212,11 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         <h2 className="text-2xl font-semibold">Selected plan summary</h2>
         <p className="font-semibold">{content.displayName}</p>
         <p className="text-4xl font-bold">{formatCurrency(price)}</p>
-        <p className="text-sm capitalize text-neutral-600 dark:text-neutral-200">USD charge · {effectiveFrequency} billing{isFree ? ' · activates immediately' : ''}</p>
-        {!isFree && effectiveFrequency !== 'monthly' && <p className="text-sm text-neutral-600 dark:text-neutral-200">≈ {formatCurrency(getMonthlyEquivalent(price, effectiveFrequency))}/month.</p>}
+        <p className="text-sm capitalize text-neutral-600 dark:text-neutral-200">Amount charged: {formatCurrency(price)} USD · {effectiveFrequency} billing{isFree ? ' · activates immediately' : ''}</p>
+        {!isFree && localPriceLabel && <p className="text-sm font-medium text-[#166616] dark:text-[#9eff9c]">Estimated local equivalent: {localEquivalentLabel}</p>}
+        {!isFree && effectiveFrequency !== 'monthly' && <p className="text-sm text-neutral-600 dark:text-neutral-200">≈ {formatCurrency(getMonthlyEquivalent(price, effectiveFrequency))}/month charged in USD.</p>}
         <p className="text-sm text-neutral-600 dark:text-neutral-200">{content.description}</p>
-        <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• Total due today: {formatCurrency(price)} USD</li><li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Usage credits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
+        <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• Total due today: {formatCurrency(price)} USD</li>{!isFree && localPriceLabel && <li>• Approx. local display price: {localEquivalentLabel}</li>}<li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Usage credits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
         {!paymentIntent && <Button disabled={!canContinue || loading} onClick={startCheckout} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">{loading ? 'Processing...' : isFree ? 'Activate Free Plan' : 'Continue to card payment'}</Button>}
         {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} setError={setError} setSuccess={setSuccess} /></Elements>}
         {success && <p className="text-sm text-[#166616] dark:text-[#9eff9c]">{success}</p>}
