@@ -12,6 +12,37 @@ const formatBold = (text: string) => {
   });
 };
 
+
+const getCitations = (message: any) => {
+  if (message?.role !== 'assistant') return [];
+  const citations = message?.metadata?.citations;
+  return Array.isArray(citations) ? citations.filter((citation) => citation?.text) : [];
+};
+
+function Sources({ citations }: { citations: any[] }) {
+  if (citations.length === 0) return null;
+
+  return (
+    <div className="mt-3 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-700 dark:border-neutral-700 dark:bg-[#1e1f20] dark:text-neutral-300">
+      <p className="mb-2 font-semibold text-[#166616] dark:text-[#9eff9c]">Sources</p>
+      <ol className="space-y-1.5">
+        {citations.map((citation) => (
+          <li key={`${citation.id}-${citation.text}`} className="flex gap-2">
+            <span className="shrink-0 font-semibold">[{citation.id}]</span>
+            {citation.url ? (
+              <a href={citation.url} target="_blank" rel="noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">
+                {citation.text}
+              </a>
+            ) : (
+              <span className="break-words">{citation.text}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 const formatContent = (text: string) => {
   return text.split(/\n{2,}/).map((paragraph, pIndex) => (
     <p key={`p-${pIndex}`} className="leading-7 text-sm sm:text-[15px] whitespace-pre-line">
@@ -56,6 +87,7 @@ export function SharedChatPage({ shareToken }: { shareToken: string }) {
                       : 'bg-neutral-50 dark:bg-[#26272b] border-neutral-200 dark:border-neutral-700'
                   }`}>
                     {formatContent(m.content || '')}
+                    <Sources citations={getCitations(m)} />
                   </div>
                 </div>
               ))}

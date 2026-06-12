@@ -63,8 +63,8 @@ import { handleApiError } from '../../services/api';
 import { CHAT_CATEGORIES } from '../../services/constants';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } from '../../services/subscription';
 import { cancelSubscription, confirmPayment, upgradeSubscription } from '../../services/payment';
-import type { BillingFrequency, User, Chat as ChatType, ChatListItem, CurrentSubscription, PaymentUpgradeResponse, SubscriptionPlan } from '../../services/types';
-import { BILLING_FREQUENCIES, PLAN_CONTENT, PLAN_ORDER, formatCurrency, formatQueryLimit, isPlanType, type PlanType } from './pricing-data';
+import type { BillingFrequency, User, Chat as ChatType, ChatListItem, Citation, CurrentSubscription, Message, PaymentUpgradeResponse, SubscriptionPlan, UsageSummary } from '../../services/types';
+import { BILLING_FREQUENCIES, PLAN_CONTENT, PLAN_ORDER, formatCurrency, formatQueryLimit, formatUsageSummary, isPlanType, type PlanType } from './pricing-data';
 
 interface ChatScreenProps {
   onLogout: () => void;
@@ -127,6 +127,43 @@ const buildUpgradePlanOptions = (apiPlans: SubscriptionPlan[]): UpgradePlanOptio
 
   return options;
 };
+
+
+const getMessageCitations = (message: Message): Citation[] => {
+  if (message.role !== 'assistant') return [];
+  const citations = message.metadata?.citations;
+  return Array.isArray(citations) ? citations.filter((citation) => citation?.text) : [];
+};
+
+const isAllowedActiveStatus = (subscription?: CurrentSubscription | null): boolean => {
+  const status = typeof subscription?.status === 'string' ? subscription.status.toLowerCase() : '';
+  return subscription?.isActive === true || status === 'active' || status === 'past_due';
+};
+
+const getLatestUsage = (chat?: ChatType | null, subscription?: CurrentSubscription | null): UsageSummary | null =>
+  chat?.usage ?? subscription?.usage ?? null;
+
+function MessageCitations({ citations, theme }: { citations: Citation[]; theme: string }) {
+  if (citations.length === 0) return null;
+
+  return <div className={`rounded-2xl border px-4 py-3 text-xs ${theme === 'dark' ? 'border-neutral-800 bg-[#1a1b1d] text-neutral-300' : 'border-neutral-200 bg-white text-neutral-700'}`}>
+    <p className="mb-2 font-semibold text-[#166616] dark:text-[#9eff9c]">Sources</p>
+    <ol className="space-y-2">
+      {citations.map((citation) => (
+        <li key={`${citation.id}-${citation.text}`} className="flex gap-2">
+          <span className="shrink-0 font-semibold">[{citation.id}]</span>
+          {citation.url ? (
+            <a href={citation.url} target="_blank" rel="noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c] dark:hover:text-[#c8ffc7]">
+              {citation.text}
+            </a>
+          ) : (
+            <span className="break-words">{citation.text}</span>
+          )}
+        </li>
+      ))}
+    </ol>
+  </div>;
+}
 
 const suggestionPrompts = [
   {
@@ -266,9 +303,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const subscriptionBillingFrequency = String(subscriptionStatus?.billingFrequency || 'monthly');
   const subscriptionPriceValue = subscriptionStatus?.price ?? subscriptionStatus?.currentPrice;
   const subscriptionPrice = typeof subscriptionPriceValue === 'number' ? subscriptionPriceValue : Number(subscriptionPriceValue);
-  const subscriptionQueryLimit = subscriptionStatus?.queriesPerMonth ?? subscriptionStatus?.monthlyQueryLimit ?? subscriptionStatus?.queryLimit;
   const subscriptionRenewalDate = subscriptionStatus?.renewalDate || subscriptionStatus?.currentPeriodEnd;
-  const subscriptionQueriesUsed = subscriptionStatus?.queriesUsedThisMonth ?? 0;
+  const usageSummary = getLatestUsage(currentChat, subscriptionStatus);
+  const usageSummaryText = formatUsageSummary(usageSummary);
   const upgradePlanContent = isPlanType(selectedUpgradePlan) ? PLAN_CONTENT[selectedUpgradePlan] : null;
   const upgradePlanOptions = useMemo(() => buildUpgradePlanOptions(availablePlans), [availablePlans]);
 
@@ -453,6 +490,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         });
 
         setCurrentChat(newChat);
+        if (newChat.usage) setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: newChat.usage }));
         setChatList(prev => [
           {
             id: newChat.id,
@@ -466,6 +504,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         // Send message to existing chat
         const updatedChat = await sendMessage(currentChat.id, { message: userMessage });
         setCurrentChat(updatedChat);
+        if (updatedChat.usage) setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: updatedChat.usage }));
 
         // Update chat list title if it changed
         setChatList(prev => prev.map(chat =>
@@ -560,7 +599,12 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       if (!stripe) throw new Error('Unable to load Stripe.');
       const result = await stripe.confirmCardPayment(pendingUpgradePayment.clientSecret);
       if (result.error) throw new Error(result.error.message || 'Payment confirmation failed.');
-      await confirmPayment(pendingUpgradePayment.paymentIntentId);
+      try {
+        await confirmPayment(pendingUpgradePayment.paymentIntentId);
+      } catch (confirmError) {
+        const subscription = await getCurrentSubscription().catch(() => null);
+        if (!isAllowedActiveStatus(subscription)) throw confirmError;
+      }
       setSettingsStatus('Payment confirmed and subscription updated.');
       setPendingUpgradePayment(null);
       setSelectedUpgradePlan('');
@@ -1272,6 +1316,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                       >
                         {msg.content}
                       </div>
+                      <MessageCitations citations={getMessageCitations(msg)} theme={theme} />
                     </div>
                   </div>
                 ))}
@@ -1645,7 +1690,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                   <p className="text-sm">Billing: <span className="font-semibold capitalize">{subscriptionBillingFrequency}</span></p>
                   <p className="text-sm">Price: <span className="font-semibold">{Number.isFinite(subscriptionPrice) ? formatCurrency(subscriptionPrice) : 'Not available'}</span></p>
                   <p className="text-sm">Status: <span className="font-semibold">{subscriptionStatus?.status || 'Unknown'}</span> {subscriptionActiveStatus === true ? '(Active)' : '(Inactive)'}</p>
-                  <p className="text-sm">Queries: <span className="font-semibold">{subscriptionQueriesUsed.toLocaleString()} used</span> / {formatQueryLimit(subscriptionQueryLimit)}</p>
+                  <p className="text-sm">Usage: <span className="font-semibold">{usageSummaryText}</span></p>
                   {subscriptionRenewalDate && <p className="text-sm">Renewal / expiry: <span className="font-semibold">{new Date(subscriptionRenewalDate).toLocaleDateString()}</span></p>}
                   {subscriptionStatus?.monthResetDate && <p className="text-sm">Month reset: <span className="font-semibold">{new Date(subscriptionStatus.monthResetDate).toLocaleDateString()}</span></p>}
                 </div>
@@ -1660,7 +1705,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 <select value={selectedUpgradeBilling} onChange={(e) => setSelectedUpgradeBilling(e.target.value as BillingFrequency)} className={`w-full rounded-xl border px-3 py-2.5 ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-900'}`}>
                   {BILLING_FREQUENCIES.map((option) => <option key={option.value} value={option.value}>{option.label} — {option.note}</option>)}
                 </select>
-                {upgradePlanContent && <p className="text-xs text-neutral-500 dark:text-neutral-400">New total: {formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling])}; query limit: {formatQueryLimit(upgradePlanContent.queriesPerMonth)}.</p>}
+                {upgradePlanContent && <p className="text-xs text-neutral-500 dark:text-neutral-400">New total: {formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling])}; usage credits: {formatQueryLimit(upgradePlanContent.queriesPerMonth)}.</p>}
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan || isSettingsSubmitting} className="bg-[#166616] text-white hover:bg-[#115411]">{isSettingsSubmitting ? 'Processing...' : 'Upgrade / change plan'}</Button>
                   <Button type="button" variant="outline" onClick={handleCancelPlan} disabled={isSettingsSubmitting} className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30">Cancel subscription</Button>
@@ -1684,7 +1729,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     <p className="text-sm">Plan: <span className="font-medium">{subscriptionPlanType || 'Unknown'}</span></p>
                     <p className="text-sm">Billing frequency: <span className="font-medium capitalize">{subscriptionBillingFrequency}</span></p>
                     <p className="text-sm">Current price: <span className="font-medium">{Number.isFinite(subscriptionPrice) ? formatCurrency(subscriptionPrice) : 'Not available'}</span></p>
-                    <p className="text-sm">Queries this month: <span className="font-medium">{subscriptionQueriesUsed.toLocaleString()}</span> / {formatQueryLimit(subscriptionQueryLimit)}</p>
+                    <p className="text-sm">Usage this month: <span className="font-medium">{usageSummaryText}</span></p>
                     {subscriptionStatus.monthResetDate && <p className="text-sm">Month reset date: <span className="font-medium">{new Date(subscriptionStatus.monthResetDate).toLocaleDateString()}</span></p>}
                     {subscriptionRenewalDate && <p className="text-sm">Renewal date: <span className="font-medium">{new Date(subscriptionRenewalDate).toLocaleDateString()}</span></p>}
                     <p className="text-sm">Active status: <span className="font-medium">{subscriptionStatus.isActive ?? subscriptionActiveStatus ? 'Active' : 'Inactive'}</span></p>

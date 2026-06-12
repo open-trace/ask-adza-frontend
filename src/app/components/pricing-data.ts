@@ -22,7 +22,7 @@ export const PLAN_CONTENT: Record<PlanType, {
     displayName: 'Free',
     description: "Try Ask ADZA; explore Africa's agricultural intelligence with a handful of questions a month, no commitment.",
     target: 'Curious users, casual explorers, prospective subscribers, journalists, students.',
-    unlocked: ['5 queries per month', 'One country at a time', 'Top-line insights only', 'Generic stakeholder-agnostic experience', 'Email sign-up required'],
+    unlocked: ['5 usage credits per month', 'One country at a time', 'Top-line insights only', 'Generic stakeholder-agnostic experience', 'Email sign-up required'],
     locked: ['No cross-country comparison', 'No historical trend analysis', 'No exports or downloads', 'No stakeholder-specific lens', '“See how this question plays out across regions — upgrade to compare.”'],
     queriesPerMonth: 5,
     pricing: { monthly: 0, quarterly: 0, yearly: 0 },
@@ -31,7 +31,7 @@ export const PLAN_CONTENT: Record<PlanType, {
     displayName: 'Farmers, Cooperatives & Communities',
     description: 'Track rainfall, local yields, and market prices for your crops in plain language.',
     target: 'Smallholder farmers, cooperative members, lead farmers, community organizers, extension agents working at the grassroots level.',
-    unlocked: ['50 queries per month', 'Localized regional and district-level insights', 'Crop-specific queries: yield, rainfall, price', 'Mobile-friendly simplified outputs', 'Plain-language responses'],
+    unlocked: ['50 usage credits per month', 'Localized regional and district-level insights', 'Crop-specific queries: yield, rainfall, price', 'Mobile-friendly simplified outputs', 'Plain-language responses'],
     locked: ['No multi-country comparison', 'No institutional-grade analysis', 'No data exports beyond personal use'],
     queriesPerMonth: 50,
     pricing: { monthly: 2.99, quarterly: 8.07, yearly: 29.90 },
@@ -40,7 +40,7 @@ export const PLAN_CONTENT: Record<PlanType, {
     displayName: 'Government & Public Institutions',
     description: 'Explore production, climate, and food security patterns across regions without waiting months for fragmented reports.',
     target: 'Individual policy analysts, planning officers, M&E staff, ministry researchers.',
-    unlocked: ['200 queries per month', 'National and sub-national queries', 'Historical trend comparisons', 'Climate, production, food security indicators', 'ACF Confidence Framework source attribution'],
+    unlocked: ['200 usage credits per month', 'National and sub-national queries', 'Historical trend comparisons', 'Climate, production, food security indicators', 'ACF Confidence Framework source attribution'],
     locked: ['No cross-country comparison', 'No multi-region overlapping risk analysis', 'No API access', '“Need to compare across countries? Foundations & NGOs tier unlocks that.”'],
     queriesPerMonth: 200,
     pricing: { monthly: 9.99, quarterly: 26.97, yearly: 99.90 },
@@ -49,7 +49,7 @@ export const PLAN_CONTENT: Record<PlanType, {
     displayName: 'Foundations, NGOs & Development Partners',
     description: 'Target programs, monitor field conditions, and back funding decisions with continuous, evidence-based intelligence.',
     target: 'Program officers, M&E leads, grant managers, country directors at foundations, NGOs, and bilateral & multilateral development organizations.',
-    unlocked: ['Everything in Government tier', '400 queries per month', 'Multi-region overlap analysis: climate × nutrition × market risk', 'Program-area monitoring', 'Exportable insights for reports and proposals'],
+    unlocked: ['Everything in Government tier', '400 usage credits per month', 'Multi-region overlap analysis: climate × nutrition × market risk', 'Program-area monitoring', 'Exportable insights for reports and proposals'],
     locked: ['No commercial market volatility or sourcing risk profiles', 'No cross-country private-sector comparisons', 'No API access'],
     queriesPerMonth: 400,
     pricing: { monthly: 14.99, quarterly: 40.47, yearly: 149.90 },
@@ -58,7 +58,7 @@ export const PLAN_CONTENT: Record<PlanType, {
     displayName: 'Agribusinesses & Financial Institutions',
     description: 'Assess production stability, market volatility, and regional risk to sharpen sourcing, lending, and investment decisions.',
     target: 'Individual risk analysts, sourcing managers, agri-finance officers, insurance underwriters, investment analysts.',
-    unlocked: ['Everything in NGO tier', '800 queries per month', 'Market dynamics and price volatility queries', 'Sourcing region risk profiles', 'Cross-country comparison', 'Confidence framework metadata for due diligence'],
+    unlocked: ['Everything in NGO tier', '800 usage credits per month', 'Market dynamics and price volatility queries', 'Sourcing region risk profiles', 'Cross-country comparison', 'Confidence framework metadata for due diligence'],
     locked: ['No API access', 'No multi-seat sharing', 'No commercial redistribution of insights', '“Need this for your team? Talk to our partnerships team.”'],
     queriesPerMonth: 800,
     pricing: { monthly: 24.99, quarterly: 67.47, yearly: 249.90 },
@@ -67,7 +67,7 @@ export const PLAN_CONTENT: Record<PlanType, {
     displayName: 'Integrated Account',
     description: 'Full cross-sector access for consultants, researchers, and teams working across multiple stakeholder lenses.',
     target: 'Independent consultants, applied researchers, multi-mandate organizations.',
-    unlocked: ['All stakeholder lenses combined', 'Unlimited queries under fair use', 'Cross-stakeholder analytical views', 'Priority support', 'Early access to new features and data layers'],
+    unlocked: ['All stakeholder lenses combined', 'Unlimited usage under fair use', 'Cross-stakeholder analytical views', 'Priority support', 'Early access to new features and data layers'],
     locked: ['Still no API access', 'Still no multi-seat access'],
     queriesPerMonth: null,
     pricing: { monthly: 39.99, quarterly: 107.97, yearly: 399.90 },
@@ -89,6 +89,30 @@ export const isPlanType = (value: string | null | undefined): value is PlanType 
 export const formatCurrency = (value?: number | null) =>
   typeof value === 'number' && Number.isFinite(value) ? `$${value.toFixed(2)}` : 'Custom';
 
+export const formatLocalCurrency = (amount?: number | null, currency?: string) => {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || !currency) return null;
+
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: amount >= 100 ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return `${currency.toUpperCase()} ${amount.toLocaleString(undefined, { maximumFractionDigits: amount >= 100 ? 0 : 2 })}`;
+  }
+};
+
+export const formatUsageSummary = (usage?: { usagePercent?: number; remainingPercent?: number; isUnlimited?: boolean } | null) => {
+  if (usage?.isUnlimited) return 'Unlimited usage · Fair use applies';
+  const used = typeof usage?.usagePercent === 'number' && Number.isFinite(usage.usagePercent) ? usage.usagePercent : null;
+  const remaining = typeof usage?.remainingPercent === 'number' && Number.isFinite(usage.remainingPercent) ? usage.remainingPercent : null;
+  if (used !== null && remaining !== null) return `${Math.round(used)}% used · ${Math.round(remaining)}% remaining`;
+  if (used !== null) return `${Math.round(used)}% used`;
+  if (remaining !== null) return `${Math.round(remaining)}% remaining`;
+  return 'Usage details unavailable';
+};
+
 export const getMonthlyEquivalent = (price: number, frequency: BillingFrequency) => {
   if (frequency === 'quarterly') return price / 3;
   if (frequency === 'yearly') return price / 12;
@@ -96,7 +120,7 @@ export const getMonthlyEquivalent = (price: number, frequency: BillingFrequency)
 };
 
 export const formatQueryLimit = (limit?: number | null) =>
-  limit == null ? 'Unlimited / Fair Use' : `${limit.toLocaleString()} queries/month`;
+  limit == null ? 'Unlimited usage · Fair use applies' : `${limit.toLocaleString()} usage credits/month`;
 
 export const COUNTRIES = [
   'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Antigua and Barbuda', 'Argentina', 'Armenia', 'Australia', 'Austria',
