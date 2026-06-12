@@ -32,7 +32,7 @@ const isWebhookActivatedMessage = (message: string): boolean => message.toLowerC
 
 const isSubscriptionCurrentActive = (subscription: CurrentSubscription): boolean => {
   const status = typeof subscription.status === 'string' ? subscription.status.toLowerCase() : '';
-  return subscription.isActive === true || status === 'active';
+  return subscription.isActive === true || status === 'active' || status === 'past_due';
 };
 
 const refreshAndVerifyActiveSubscription = async (): Promise<CurrentSubscription> => {
@@ -60,12 +60,18 @@ function StripePaymentForm({ intent, onActivated, setError, setSuccess }: { inte
       try {
         const confirmation = await confirmPayment(intent.paymentIntentId);
         if (confirmation.success === false && !isWebhookActivatedMessage(confirmation.message || '')) {
-          throw new Error(confirmation.message || 'Payment confirmation failed');
+          const subscription = confirmation.subscription ?? await getCurrentSubscription().catch(() => null);
+          if (!subscription || !isSubscriptionCurrentActive(subscription)) {
+            throw new Error(confirmation.message || 'Payment confirmation failed');
+          }
         }
       } catch (confirmError) {
         const confirmMessage = handleApiError(confirmError);
         if (!isWebhookActivatedMessage(confirmMessage)) {
-          throw confirmError;
+          const subscription = await getCurrentSubscription().catch(() => null);
+          if (!subscription || !isSubscriptionCurrentActive(subscription)) {
+            throw confirmError;
+          }
         }
       }
 
@@ -162,10 +168,10 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         <h2 className="text-2xl font-semibold">Selected plan summary</h2>
         <p className="font-semibold">{content.displayName}</p>
         <p className="text-4xl font-bold">{formatCurrency(price)}</p>
-        <p className="text-sm capitalize text-neutral-600 dark:text-neutral-200">{effectiveFrequency} billing{isFree ? ' · activates immediately' : ''}</p>
+        <p className="text-sm capitalize text-neutral-600 dark:text-neutral-200">USD charge · {effectiveFrequency} billing{isFree ? ' · activates immediately' : ''}</p>
         {!isFree && effectiveFrequency !== 'monthly' && <p className="text-sm text-neutral-600 dark:text-neutral-200">≈ {formatCurrency(getMonthlyEquivalent(price, effectiveFrequency))}/month.</p>}
         <p className="text-sm text-neutral-600 dark:text-neutral-200">{content.description}</p>
-        <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• Total due today: {formatCurrency(price)}</li><li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Query limits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
+        <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• Total due today: {formatCurrency(price)} USD</li><li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Usage credits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
         {!paymentIntent && <Button disabled={!canContinue || loading} onClick={startCheckout} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">{loading ? 'Processing...' : isFree ? 'Activate Free Plan' : 'Continue to card payment'}</Button>}
         {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} setError={setError} setSuccess={setSuccess} /></Elements>}
         {success && <p className="text-sm text-[#166616] dark:text-[#9eff9c]">{success}</p>}

@@ -14,6 +14,7 @@ import {
   PLAN_ORDER,
   PlanType,
   formatCurrency,
+  formatLocalCurrency,
   formatQueryLimit,
   getMonthlyEquivalent,
   isPlanType,
@@ -22,6 +23,18 @@ import {
 const getApiPrice = (apiPlan: SubscriptionPlan | undefined, frequency: BillingFrequency) => {
   const apiPrice = apiPlan?.pricing?.[frequency] ?? apiPlan?.prices?.[frequency];
   return typeof apiPrice === 'number' && Number.isFinite(apiPrice) ? apiPrice : undefined;
+};
+
+const getLocalPriceLabel = (apiPlan: SubscriptionPlan | undefined, frequency: BillingFrequency) => {
+  if (apiPlan?.localPricing?.available === false) return null;
+  const localPrice = apiPlan?.localPrices?.[frequency] ?? (frequency === 'monthly' ? apiPlan?.localPrice : null);
+  return localPrice ? formatLocalCurrency(localPrice.amount, localPrice.currency) : null;
+};
+
+const getLocalMonthlyEquivalentLabel = (apiPlan: SubscriptionPlan | undefined, frequency: BillingFrequency) => {
+  if (apiPlan?.localPricing?.available === false) return null;
+  const localPrice = apiPlan?.localEquivalentMonthlyPrices?.[frequency];
+  return localPrice ? formatLocalCurrency(localPrice.amount, localPrice.currency) : null;
 };
 
 export function PricingPage({ user }: { user: User }) {
@@ -34,7 +47,7 @@ export function PricingPage({ user }: { user: User }) {
     const loadPlans = async () => {
       try {
         setPlansError('');
-        setApiPlans(await getSubscriptionPlans());
+        setApiPlans(await getSubscriptionPlans('NGN'));
       } catch (err) {
         setPlansError(handleApiError(err));
       }
@@ -62,7 +75,7 @@ export function PricingPage({ user }: { user: User }) {
           </button>
         </div>
         <h1 className="text-3xl font-semibold md:text-5xl">Choose your Ask ADZA plan</h1>
-        <p className="mt-3 max-w-4xl text-neutral-600 dark:text-neutral-200">Pick the stakeholder lens and billing rhythm that fits your work. Query limits reset every month, even when you choose quarterly or yearly billing.</p>
+        <p className="mt-3 max-w-4xl text-neutral-600 dark:text-neutral-200">Pick the stakeholder lens and billing rhythm that fits your work. Prices are charged in USD; NGN equivalents are approximate display estimates when available. Usage credits reset every month, even when you choose quarterly or yearly billing.</p>
         <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#166616]/20 bg-[#f4fbf4] p-3 dark:border-[#9eff9c]/20 dark:bg-[#123018]/50 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-[#166616] dark:text-[#9eff9c]">Billing frequency</p>
@@ -84,6 +97,8 @@ export function PricingPage({ user }: { user: User }) {
           const apiPlan = planLookup.get(planType);
           const price = planType === 'Free' ? 0 : getApiPrice(apiPlan, billingFrequency) ?? content.pricing[billingFrequency];
           const monthlyEquivalent = getMonthlyEquivalent(price, billingFrequency);
+          const localPriceLabel = getLocalPriceLabel(apiPlan, billingFrequency);
+          const localMonthlyEquivalentLabel = getLocalMonthlyEquivalentLabel(apiPlan, billingFrequency);
           const queryLimit = apiPlan?.queriesPerMonth ?? apiPlan?.queryLimit ?? content.queriesPerMonth;
           const isFree = planType === 'Free';
           const validPlanType = isPlanType(planType) ? planType : 'Free';
@@ -93,12 +108,13 @@ export function PricingPage({ user }: { user: User }) {
               {billingFrequency !== 'monthly' && !isFree && <span className="rounded-full bg-[#166616]/10 px-3 py-1 text-xs font-semibold text-[#166616] dark:bg-[#9eff9c]/10 dark:text-[#9eff9c]">{billingFrequency === 'quarterly' ? '10% off' : '10 for 12'}</span>}
             </div>
             <p className="mt-2 text-4xl font-bold">{formatCurrency(price)}</p>
-            <p className="text-sm text-neutral-500 dark:text-neutral-300">{isFree ? 'Activates immediately' : `per ${billingFrequency.replace('ly', '')} billing period`}</p>
-            {!isFree && billingFrequency !== 'monthly' && <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">≈ {formatCurrency(monthlyEquivalent)}/month. Query limit still resets monthly.</p>}
+            <p className="text-sm text-neutral-500 dark:text-neutral-300">{isFree ? 'Activates immediately' : `USD charge · per ${billingFrequency.replace('ly', '')} billing period`}</p>
+            {!isFree && localPriceLabel && <p className="mt-1 text-sm font-medium text-[#166616] dark:text-[#9eff9c]">Approx. {localPriceLabel} / {billingFrequency === 'monthly' ? 'month' : `${billingFrequency.replace('ly', '')} billing period`}</p>}
+            {!isFree && billingFrequency !== 'monthly' && <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">≈ {formatCurrency(monthlyEquivalent)}/month{localMonthlyEquivalentLabel ? ` · approx. ${localMonthlyEquivalentLabel}/month` : ''}. Usage credits still reset monthly.</p>}
             <p className="mt-4 text-sm text-neutral-700 dark:text-neutral-200">{content.description}</p>
             <p className="mt-4 text-sm"><span className="font-semibold">Target User: </span><span className="text-neutral-600 dark:text-neutral-300">{content.target}</span></p>
             <div className="mt-5 rounded-2xl bg-neutral-50 p-3 text-sm dark:bg-white/10">
-              <p className="font-semibold">Monthly query limit</p>
+              <p className="font-semibold">Monthly usage credits</p>
               <p className="text-neutral-600 dark:text-neutral-300">{formatQueryLimit(queryLimit)}</p>
             </div>
             <div className="mt-5">
