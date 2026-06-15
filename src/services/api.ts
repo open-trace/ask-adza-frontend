@@ -1,6 +1,16 @@
-import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig, Method } from 'axios';
 import { API_BASE_URL, STORAGE_KEYS } from './constants';
 import { ApiError } from './types';
+
+export const CHAT_REQUEST_TIMEOUT_MS = 120000;
+export const CHAT_TIMEOUT_ERROR_MESSAGE = 'The response is taking longer than expected. Please try again.';
+
+const isChatMessageRequest = (method?: Method | string, url?: string): boolean => {
+  if (method?.toLowerCase() !== 'post' || !url) return false;
+
+  const pathname = url.split('?')[0].replace(/^\/api/, '');
+  return pathname === '/chats' || /^\/chats\/[^/]+\/messages$/.test(pathname);
+};
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
@@ -44,12 +54,15 @@ apiClient.interceptors.response.use(
       }
     }
 
-    // Format error message
-    const errorMessage = 
-      error.response?.data?.error || 
-      error.response?.data?.message || 
-      error.message || 
-      'An unexpected error occurred';
+    const isTimeout = error.code === 'ECONNABORTED' || error.message.toLowerCase().includes('timeout');
+    const errorMessage = isTimeout && isChatMessageRequest(error.config?.method, error.config?.url)
+      ? CHAT_TIMEOUT_ERROR_MESSAGE
+      : (
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        error.message ||
+        'An unexpected error occurred'
+      );
 
     return Promise.reject(new Error(errorMessage));
   }
