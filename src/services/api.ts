@@ -1,9 +1,21 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig, Method } from 'axios';
 import { API_BASE_URL, STORAGE_KEYS } from './constants';
-import { ApiError } from './types';
+import { ApiError, UsageSummary } from './types';
 
 export const CHAT_REQUEST_TIMEOUT_MS = 120000;
 export const CHAT_TIMEOUT_ERROR_MESSAGE = 'The response is taking longer than expected. Please try again.';
+
+export class ApiRequestError extends Error {
+  status?: number;
+  usage?: UsageSummary;
+
+  constructor(message: string, status?: number, usage?: UsageSummary) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = status;
+    this.usage = usage;
+  }
+}
 
 const isChatMessageRequest = (method?: Method | string, url?: string): boolean => {
   if (method?.toLowerCase() !== 'post' || !url) return false;
@@ -64,7 +76,7 @@ apiClient.interceptors.response.use(
         'An unexpected error occurred'
       );
 
-    return Promise.reject(new Error(errorMessage));
+    return Promise.reject(new ApiRequestError(errorMessage, error.response?.status, error.response?.data?.usage));
   }
 );
 

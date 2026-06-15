@@ -24,6 +24,7 @@ import {
   PanelLeftOpen,
   LogOut,
   X,
+  ArrowUpRight,
   Monitor,
   User as UserIcon,
   BadgeCheck,
@@ -59,7 +60,7 @@ import {
   shareChat,
   unarchiveChat
 } from '../../services/chat';
-import { handleApiError } from '../../services/api';
+import { ApiRequestError, handleApiError } from '../../services/api';
 import { CHAT_CATEGORIES } from '../../services/constants';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } from '../../services/subscription';
 import { cancelSubscription, confirmPayment, upgradeSubscription } from '../../services/payment';
@@ -167,6 +168,23 @@ const isAllowedActiveStatus = (subscription?: CurrentSubscription | null): boole
 
 const getLatestUsage = (chat?: ChatType | null, subscription?: CurrentSubscription | null): UsageSummary | null =>
   chat?.usage ?? subscription?.usage ?? null;
+
+const MONTHLY_USAGE_LIMIT_TITLE = 'You’ve reached your monthly Free plan limit';
+const MONTHLY_USAGE_LIMIT_DESCRIPTION = 'Your free monthly usage has been used up. Upgrade your plan to continue asking Ask ADZA questions this month.';
+
+const isUsageAtLimit = (usage?: UsageSummary | null): boolean => {
+  if (!usage || usage.isUnlimited) return false;
+  return (typeof usage.usageCreditsRemaining === 'number' && usage.usageCreditsRemaining <= 0)
+    || (typeof usage.usagePercent === 'number' && usage.usagePercent >= 100);
+};
+
+const isMonthlyUsageLimitError = (error: unknown): error is ApiRequestError => {
+  if (!(error instanceof ApiRequestError)) return false;
+  const message = error.message.toLowerCase();
+  const mentionsUsageLimit = message.includes('usage') && message.includes('limit');
+  return (error.status === 429 && (mentionsUsageLimit || isUsageAtLimit(error.usage)))
+    || (message.includes('monthly') && mentionsUsageLimit);
+};
 
 function MessageCitations({ citations, theme }: { citations: Citation[]; theme: string }) {
   if (citations.length === 0) return null;
@@ -284,6 +302,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [isLoadingChats, setIsLoadingChats] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [usageLimitReached, setUsageLimitReached] = useState(false);
+  const [showUsageLimitNotice, setShowUsageLimitNotice] = useState(false);
   const [currentPlanType, setCurrentPlanType] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -331,6 +351,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const subscriptionRenewalDate = subscriptionStatus?.renewalDate || subscriptionStatus?.currentPeriodEnd;
   const usageSummary = getLatestUsage(currentChat, subscriptionStatus);
   const usageSummaryText = formatUsageSummary(usageSummary);
+  const sendingDisabled = isLoading || onboardingIncomplete || usageLimitReached;
   const upgradePlanContent = isPlanType(selectedUpgradePlan) ? PLAN_CONTENT[selectedUpgradePlan] : null;
   const upgradePlanOptions = useMemo(() => buildUpgradePlanOptions(availablePlans), [availablePlans]);
 
@@ -342,6 +363,14 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   useEffect(() => {
     scrollToBottom();
   }, [currentChat?.messages]);
+
+  useEffect(() => {
+    if (isUsageAtLimit(usageSummary)) {
+      setUsageLimitReached(true);
+    } else if (usageSummary?.isUnlimited || (typeof usageSummary?.usageCreditsRemaining === 'number' && usageSummary.usageCreditsRemaining > 0)) {
+      setUsageLimitReached(false);
+    }
+  }, [usageSummary]);
 
   useEffect(() => {
     const onResize = () => {
@@ -493,7 +522,10 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
   const handleSendMessage = async (e: React.FormEvent, categoryIndex?: number) => {
     e.preventDefault();
-    if (onboardingIncomplete || !message.trim() || isLoading) return;
+    if (onboardingIncomplete || !message.trim() || isLoading || usageLimitReached) {
+      if (usageLimitReached) setShowUsageLimitNotice(true);
+      return;
+    }
 
     const userMessage = message.trim();
     setMessage('');
@@ -515,7 +547,15 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         });
 
         setCurrentChat(newChat);
-        if (newChat.usage) setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: newChat.usage }));
+        if (newChat.usage) {
+          setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: newChat.usage }));
+          if (isUsageAtLimit(newChat.usage)) {
+            setUsageLimitReached(true);
+            setShowUsageLimitNotice(true);
+          } else if (newChat.usage.isUnlimited || (newChat.usage.usageCreditsRemaining ?? 1) > 0) {
+            setUsageLimitReached(false);
+          }
+        }
         setChatList(prev => [
           {
             id: newChat.id,
@@ -529,7 +569,15 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         // Send message to existing chat
         const updatedChat = await sendMessage(currentChat.id, { message: userMessage });
         setCurrentChat(updatedChat);
-        if (updatedChat.usage) setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: updatedChat.usage }));
+        if (updatedChat.usage) {
+          setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: updatedChat.usage }));
+          if (isUsageAtLimit(updatedChat.usage)) {
+            setUsageLimitReached(true);
+            setShowUsageLimitNotice(true);
+          } else if (updatedChat.usage.isUnlimited || (updatedChat.usage.usageCreditsRemaining ?? 1) > 0) {
+            setUsageLimitReached(false);
+          }
+        }
 
         // Update chat list title if it changed
         setChatList(prev => prev.map(chat =>
@@ -540,6 +588,13 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       }
     } catch (err) {
       console.error('Failed to send message:', err);
+      if (isMonthlyUsageLimitError(err)) {
+        if (err.usage) setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: err.usage }));
+        setUsageLimitReached(true);
+        setShowUsageLimitNotice(true);
+        setError(null);
+        return;
+      }
       const message = handleApiError(err);
       if (message.toLowerCase().includes('subscription') || message.includes('402')) {
         onSubscriptionRequired();
@@ -553,7 +608,15 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   };
 
   const handleSuggestionClick = (prompt: string) => {
+    if (usageLimitReached) {
+      setShowUsageLimitNotice(true);
+      return;
+    }
     setMessage(prompt);
+  };
+
+  const handleViewPlans = () => {
+    window.location.href = '/pricing';
   };
 
   const loadProfileForSettings = async () => {
@@ -1235,6 +1298,38 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
           </div>
         )}
 
+        {usageLimitReached && showUsageLimitNotice && (
+          <div className="px-4 py-4">
+            <div className={`mx-auto max-w-3xl rounded-3xl border p-5 shadow-sm ${theme === 'dark' ? 'border-neutral-800 bg-[#1e1f20] text-white' : 'border-neutral-200 bg-[#FBFFFB] text-neutral-900'}`}>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#166616]/10 text-[#166616] dark:bg-[#9eff9c]/10 dark:text-[#9eff9c]">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#166616] dark:text-[#9eff9c]">Ask ADZA Free plan</p>
+                    <h2 className="text-lg font-semibold">{MONTHLY_USAGE_LIMIT_TITLE}</h2>
+                    <p className={`text-sm leading-6 ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}`}>{MONTHLY_USAGE_LIMIT_DESCRIPTION}</p>
+                    <p className={`text-xs ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>Usage resets monthly based on your billing cycle.</p>
+                    {usageSummary && <p className={`text-xs ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>Current usage: <span className="font-medium">{usageSummaryText}</span></p>}
+                  </div>
+                </div>
+                <button type="button" onClick={() => setShowUsageLimitNotice(false)} className={`self-start rounded-full p-1.5 transition-colors ${theme === 'dark' ? 'text-neutral-400 hover:bg-white/10 hover:text-white' : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900'}`} aria-label="Dismiss usage limit message">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <Button type="button" onClick={handleViewPlans} className="bg-[#166616] text-white hover:bg-[#115411]">
+                  View Plans <ArrowUpRight className="ml-2 h-4 w-4" />
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setShowUsageLimitNotice(false)} className={theme === 'dark' ? 'border-neutral-700 text-neutral-100 hover:bg-white/10' : 'border-neutral-200 text-neutral-700 hover:bg-neutral-50'}>
+                  Maybe later
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Chat Area */}
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto px-4 py-8">
@@ -1385,11 +1480,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Ask anything about African agriculture..."
                   className={`flex-1 bg-transparent border-none outline-none ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'}`}
-                  disabled={isLoading || onboardingIncomplete}
+                  disabled={sendingDisabled}
                 />
                 <button
                   type="submit"
-                  disabled={!message.trim() || isLoading || onboardingIncomplete}
+                  disabled={!message.trim() || sendingDisabled}
                   className="p-2 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
                 >
                   {isLoading ? (
@@ -1403,6 +1498,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
             <p className={`text-xs text-center mt-3 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-500'}`}>
               Ask ADZA can make mistakes. Verify important information.
             </p>
+            {usageLimitReached && (
+              <p className={`text-xs text-center mt-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                Upgrade your plan or wait for your monthly reset to continue asking questions.
+              </p>
+            )}
             {onboardingIncomplete && (
               <p className={`text-xs text-center mt-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
                 Complete onboarding to start chatting.
