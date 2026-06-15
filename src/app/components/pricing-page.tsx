@@ -15,7 +15,6 @@ import {
   PlanType,
   formatCurrency,
   formatLocalCurrency,
-  formatQueryLimit,
   getMonthlyEquivalent,
   getCurrencyForCountry,
   isPlanType,
@@ -109,13 +108,12 @@ export function PricingPage({ user }: { user: User }) {
           const monthlyEquivalent = getMonthlyEquivalent(price, billingFrequency);
           const localPriceLabel = getLocalPriceLabel(apiPlan, billingFrequency);
           const localMonthlyEquivalentLabel = getLocalMonthlyEquivalentLabel(apiPlan, billingFrequency);
-          const queryLimit = apiPlan?.queriesPerMonth ?? apiPlan?.queryLimit ?? content.queriesPerMonth;
           const isFree = planType === 'Free';
           const validPlanType = isPlanType(planType) ? planType : 'Free';
-          return <article key={planType} className={`rounded-3xl border p-6 shadow-sm dark:shadow-2xl md:p-7 ${isFree ? 'border-[#166616]/30 bg-gradient-to-b from-[#eef8ee] to-white dark:from-[#1a2b1f] dark:to-[#12171a]' : 'border-neutral-200 bg-white dark:border-white/15 dark:bg-white/5'}`}>
+          const isSelectable = isFree;
+          return <article key={planType} className={`flex h-full flex-col rounded-3xl border p-6 shadow-sm dark:shadow-2xl md:p-7 ${isFree ? 'border-[#166616]/30 bg-gradient-to-b from-[#eef8ee] to-white dark:from-[#1a2b1f] dark:to-[#12171a]' : 'border-neutral-200 bg-white dark:border-white/15 dark:bg-white/5'}`}>
             <div className="flex items-start justify-between gap-3">
               <p className="text-2xl font-semibold">{content.displayName}</p>
-              {billingFrequency !== 'monthly' && !isFree && <span className="rounded-full bg-[#166616]/10 px-3 py-1 text-xs font-semibold text-[#166616] dark:bg-[#9eff9c]/10 dark:text-[#9eff9c]">{billingFrequency === 'quarterly' ? '10% off' : '10 for 12'}</span>}
             </div>
             <p className="mt-2 text-4xl font-bold">{!isFree && localPriceLabel ? localPriceLabel : formatCurrency(price)}</p>
             {!isFree && localPriceLabel ? (
@@ -129,30 +127,28 @@ export function PricingPage({ user }: { user: User }) {
             {!isFree && billingFrequency !== 'monthly' && <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">≈ {formatCurrency(monthlyEquivalent)}/month charged in USD{localMonthlyEquivalentLabel ? ` · approx. ${localMonthlyEquivalentLabel}/month` : ''}. Usage credits still reset monthly.</p>}
             <p className="mt-4 text-sm text-neutral-700 dark:text-neutral-200">{content.description}</p>
             <p className="mt-4 text-sm"><span className="font-semibold">Target User: </span><span className="text-neutral-600 dark:text-neutral-300">{content.target}</span></p>
-            <div className="mt-5 rounded-2xl bg-neutral-50 p-3 text-sm dark:bg-white/10">
-              <p className="font-semibold">Monthly usage credits</p>
-              <p className="text-neutral-600 dark:text-neutral-300">{formatQueryLimit(queryLimit)}</p>
-            </div>
             <div className="mt-5">
               <p className="font-semibold">Unlocked</p>
               <ul className="mt-2 space-y-2 text-sm text-neutral-700 dark:text-neutral-200">{content.unlocked.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#166616] dark:text-[#9eff9c]" />{item}</li>)}</ul>
             </div>
             <div className="mt-5">
-              <p className="font-semibold">Locked / Upgrade Prompt</p>
+              <p className="font-semibold">Upgrade Prompt</p>
               <ul className="mt-2 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">{content.locked.map((item) => <li key={item}>• {item}</li>)}</ul>
             </div>
-            <Button onClick={() => goCheckout(validPlanType)} className="mt-6 h-12 w-full rounded-[15px] bg-[#166616] text-white hover:bg-[#0f4d0f]">Select Plan</Button>
+            <div className="mt-auto pt-6">
+              <Button onClick={isSelectable ? () => goCheckout(validPlanType) : undefined} disabled={!isSelectable} className="h-12 w-full rounded-[15px] bg-[#166616] text-white hover:bg-[#0f4d0f] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[#166616]">{isSelectable ? 'Select Plan' : 'Coming Soon'}</Button>
+            </div>
           </article>;
         })}
 
-        <article className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-white/5 dark:shadow-2xl md:p-7">
+        <article className="flex h-full flex-col rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-white/5 dark:shadow-2xl md:p-7">
           <p className="text-2xl font-semibold">{ENTERPRISE_CONTENT.name}</p>
           <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">{ENTERPRISE_CONTENT.subtitle}</p>
           <p className="mt-2 text-4xl font-bold">{ENTERPRISE_CONTENT.price}</p>
           <p className="mt-4 text-sm text-neutral-700 dark:text-neutral-200">{ENTERPRISE_CONTENT.description}</p>
           <p className="mt-4 text-sm"><span className="font-semibold">Best for: </span><span className="text-neutral-600 dark:text-neutral-300">{ENTERPRISE_CONTENT.target}</span></p>
           <ul className="mt-5 space-y-2 text-sm text-neutral-700 dark:text-neutral-200">{ENTERPRISE_CONTENT.unlocked.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#166616] dark:text-[#9eff9c]" />{item}</li>)}</ul>
-          <div className="mt-6 space-y-2">
+          <div className="mt-auto space-y-2 pt-6">
             <Button asChild className="h-12 w-full rounded-[15px] bg-[#166616] text-white hover:bg-[#0f4d0f]"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Talk to Our Partnerships Team</a></Button>
             <Button asChild variant="outline" className="h-12 w-full rounded-[15px] border-neutral-300 bg-transparent text-neutral-700 transition-all duration-300 hover:bg-neutral-100 dark:border-white/30 dark:text-neutral-200 dark:hover:bg-white/10"><a href="https://www.askadza.com/enterprise">Learn More</a></Button>
           </div>
