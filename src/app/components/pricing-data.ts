@@ -91,6 +91,21 @@ export const COUNTRY_CURRENCY_MAP: Record<string, string> = {
   'south africa': 'ZAR',
   'uganda': 'UGX',
   'tanzania': 'TZS',
+  'benin': 'XOF',
+  'burkina faso': 'XOF',
+  'côte d’ivoire': 'XOF',
+  "cote d'ivoire": 'XOF',
+  'guinea-bissau': 'XOF',
+  'mali': 'XOF',
+  'niger': 'XOF',
+  'senegal': 'XOF',
+  'togo': 'XOF',
+  'cameroon': 'XAF',
+  'central african republic': 'XAF',
+  'chad': 'XAF',
+  'congo': 'XAF',
+  'equatorial guinea': 'XAF',
+  'gabon': 'XAF',
 };
 
 export const getCurrencyForCountry = (country?: string | null): string => {
@@ -107,14 +122,21 @@ export const formatCurrency = (value?: number | null) =>
 export const formatLocalCurrency = (amount?: number | null, currency?: string) => {
   if (typeof amount !== 'number' || !Number.isFinite(amount) || !currency) return null;
 
+  const code = currency.toUpperCase();
+  const formattedAmount = amount.toLocaleString(undefined, { maximumFractionDigits: amount >= 100 ? 0 : 2 });
+  const symbolMap: Record<string, string> = { NGN: '₦', KES: 'KSh ', GHS: 'GH₵', ZAR: 'R', UGX: 'USh ', TZS: 'TSh ', XOF: 'CFA ', XAF: 'FCFA ' };
+
+  if (symbolMap[code]) return `${symbolMap[code]}${formattedAmount} ${code}`;
+
   try {
-    return new Intl.NumberFormat(undefined, {
+    const formatted = new Intl.NumberFormat(undefined, {
       style: 'currency',
-      currency,
+      currency: code,
       maximumFractionDigits: amount >= 100 ? 0 : 2,
     }).format(amount);
+    return formatted.toUpperCase().includes(code) ? formatted : `${formatted} ${code}`;
   } catch {
-    return `${currency.toUpperCase()} ${amount.toLocaleString(undefined, { maximumFractionDigits: amount >= 100 ? 0 : 2 })}`;
+    return `${code} ${formattedAmount}`;
   }
 };
 

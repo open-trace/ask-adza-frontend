@@ -117,10 +117,16 @@ export function PricingPage({ user }: { user: User }) {
               <p className="text-2xl font-semibold">{content.displayName}</p>
               {billingFrequency !== 'monthly' && !isFree && <span className="rounded-full bg-[#166616]/10 px-3 py-1 text-xs font-semibold text-[#166616] dark:bg-[#9eff9c]/10 dark:text-[#9eff9c]">{billingFrequency === 'quarterly' ? '10% off' : '10 for 12'}</span>}
             </div>
-            <p className="mt-2 text-4xl font-bold">{formatCurrency(price)}</p>
-            <p className="text-sm text-neutral-500 dark:text-neutral-300">{isFree ? 'Activates immediately' : `USD charge · per ${billingFrequency.replace('ly', '')} billing period`}</p>
-            {!isFree && localPriceLabel && <p className="mt-1 text-sm font-medium text-[#166616] dark:text-[#9eff9c]">Approx. {localPriceLabel} / {billingFrequency === 'monthly' ? 'month' : `${billingFrequency.replace('ly', '')} billing period`}</p>}
-            {!isFree && billingFrequency !== 'monthly' && <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">≈ {formatCurrency(monthlyEquivalent)}/month{localMonthlyEquivalentLabel ? ` · approx. ${localMonthlyEquivalentLabel}/month` : ''}. Usage credits still reset monthly.</p>}
+            <p className="mt-2 text-4xl font-bold">{!isFree && localPriceLabel ? localPriceLabel : formatCurrency(price)}</p>
+            {!isFree && localPriceLabel ? (
+              <>
+                <p className="text-sm font-medium text-[#166616] dark:text-[#9eff9c]">Approx. local price · per {billingFrequency === 'monthly' ? 'month' : `${billingFrequency.replace('ly', '')} billing period`}</p>
+                <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-300">{formatCurrency(price)} USD charged at checkout</p>
+              </>
+            ) : (
+              <p className="text-sm text-neutral-500 dark:text-neutral-300">{isFree ? 'Activates immediately' : `USD charge · per ${billingFrequency.replace('ly', '')} billing period`}</p>
+            )}
+            {!isFree && billingFrequency !== 'monthly' && <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">≈ {formatCurrency(monthlyEquivalent)}/month charged in USD{localMonthlyEquivalentLabel ? ` · approx. ${localMonthlyEquivalentLabel}/month` : ''}. Usage credits still reset monthly.</p>}
             <p className="mt-4 text-sm text-neutral-700 dark:text-neutral-200">{content.description}</p>
             <p className="mt-4 text-sm"><span className="font-semibold">Target User: </span><span className="text-neutral-600 dark:text-neutral-300">{content.target}</span></p>
             <div className="mt-5 rounded-2xl bg-neutral-50 p-3 text-sm dark:bg-white/10">

@@ -138,21 +138,20 @@ const getMessageCitations = (message: Message): Citation[] => {
 
 const renderMessageContent = (content: string, citations: Citation[]) => {
   if (citations.length === 0) return content;
-  const citationById = new Map(citations.map((citation) => [citation.id, citation]));
+  const citationById = new Map(citations.map((citation) => [String(citation.id), citation]));
 
   return content.split(/(\[\d+\])/g).map((part, index) => {
     const markerMatch = part.match(/^\[(\d+)\]$/);
     if (!markerMatch) return <span key={`${part}-${index}`}>{part}</span>;
 
-    const citation = citationById.get(Number(markerMatch[1]));
-    if (!citation?.url) return <span key={`${part}-${index}`} className="font-medium text-[#166616] dark:text-[#9eff9c]">{part}</span>;
+    const citation = citationById.get(markerMatch[1]);
+    if (!citation) return <span key={`${part}-${index}`} className="font-medium text-[#166616] dark:text-[#9eff9c]">{part}</span>;
 
     return (
       <a
         key={`${part}-${index}`}
-        href={citation.url}
-        target="_blank"
-        rel="noopener noreferrer"
+        href={`#source-${citation.id}`}
+        aria-label={`Jump to source ${citation.id}`}
         className="font-medium text-[#166616] underline decoration-dotted underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c] dark:hover:text-[#c8ffc7]"
       >
         {part}
@@ -176,7 +175,7 @@ function MessageCitations({ citations, theme }: { citations: Citation[]; theme: 
     <p className="mb-2 font-semibold text-[#166616] dark:text-[#9eff9c]">Sources</p>
     <ol className="space-y-2">
       {citations.map((citation) => (
-        <li key={`${citation.id}-${citation.text}`} className="flex gap-2">
+        <li id={`source-${citation.id}`} key={`${citation.id}-${citation.text}`} className="scroll-mt-24 flex gap-2">
           <span className="shrink-0 font-semibold">[{citation.id}]</span>
           {citation.url ? (
             <a href={citation.url} target="_blank" rel="noopener noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c] dark:hover:text-[#c8ffc7]">
