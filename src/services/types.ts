@@ -55,7 +55,7 @@ export interface ResetPasswordRequest {
 }
 
 export interface Citation {
-  id: number;
+  id: number | string;
   kind?: string;
   text: string;
   url?: string | null;

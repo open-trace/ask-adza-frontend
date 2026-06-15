@@ -3,7 +3,7 @@ import { getSharedChat } from '../../services/chat';
 import { handleApiError } from '../../services/api';
 
 const formatInlineContent = (text: string, citations: any[]) => {
-  const citationById = new Map(citations.map((citation) => [citation.id, citation]));
+  const citationById = new Map(citations.map((citation) => [String(citation.id), citation]));
   const parts = text.split(/(\*\*[^*]+\*\*|\[\d+\])/g);
 
   return parts.map((part, index) => {
@@ -13,9 +13,9 @@ const formatInlineContent = (text: string, citations: any[]) => {
 
     const markerMatch = part.match(/^\[(\d+)\]$/);
     if (markerMatch) {
-      const citation = citationById.get(Number(markerMatch[1]));
-      if (citation?.url) {
-        return <a key={`${part}-${index}`} href={citation.url} target="_blank" rel="noopener noreferrer" className="font-medium text-[#166616] underline decoration-dotted underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">{part}</a>;
+      const citation = citationById.get(markerMatch[1]);
+      if (citation) {
+        return <a key={`${part}-${index}`} href={`#source-${citation.id}`} aria-label={`Jump to source ${citation.id}`} className="font-medium text-[#166616] underline decoration-dotted underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">{part}</a>;
       }
       return <span key={`${part}-${index}`} className="font-medium text-[#166616] dark:text-[#9eff9c]">{part}</span>;
     }
@@ -39,7 +39,7 @@ function Sources({ citations }: { citations: any[] }) {
       <p className="mb-2 font-semibold text-[#166616] dark:text-[#9eff9c]">Sources</p>
       <ol className="space-y-1.5">
         {citations.map((citation) => (
-          <li key={`${citation.id}-${citation.text}`} className="flex gap-2">
+          <li id={`source-${citation.id}`} key={`${citation.id}-${citation.text}`} className="scroll-mt-24 flex gap-2">
             <span className="shrink-0 font-semibold">[{citation.id}]</span>
             {citation.url ? (
               <a href={citation.url} target="_blank" rel="noopener noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">
