@@ -7,7 +7,7 @@ const normalizedApiBaseUrl = rawApiBaseUrl
 export const API_BASE_URL = `${normalizedApiBaseUrl}/api`;
 
 // Temporary maintenance mode flag for login and registration availability
-export const MAINTENANCE_MODE = true;
+export const MAINTENANCE_MODE = false;
 
 // LocalStorage Keys
 export const STORAGE_KEYS = {
