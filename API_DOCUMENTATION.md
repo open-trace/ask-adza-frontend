@@ -1,4 +1,4 @@
-# OpenTrace API Documentation
+# OpenTrace / Ask ADZA API Documentation
 
 ## 1. Overview
 
@@ -12,7 +12,7 @@
 
 This document describes the backend APIs used by the Ask ADZA frontend.
 
-## 1. Overview
+---
 
 ## 2. Important Frontend Updates
 
@@ -104,7 +104,7 @@ All public and protected routes return JSON.
 | `429` | Monthly usage-credit limit reached |
 | `500` | Unexpected server error |
 
-  API Prefix                          `/api`
+---
 
 ## 4. Health & Root
 
@@ -120,7 +120,7 @@ Checks whether the server is running.
 
 #### Success response
 
-``` json
+```json
 {
   "status": "OK",
   "message": "Server is running"
@@ -141,7 +141,7 @@ Simple API welcome route.
 
 #### Success response
 
-``` json
+```json
 {
   "message": "Welcome to OpenTrace API"
 }
@@ -163,7 +163,7 @@ Registers a new user and sends an email verification link.
 
 #### Request body
 
-``` json
+```json
 {
   "email": "user@example.com",
   "password": "StrongPassword123",
@@ -185,7 +185,7 @@ Registers a new user and sends an email verification link.
 
 #### Success response `201`
 
-``` json
+```json
 {
   "success": true,
   "message": "Registration successful! Check your email...",
@@ -216,11 +216,11 @@ POST /api/auth/login
 
 **Access:** Public
 
-Logs in a verified user and returns a JWT.
+Logs in a verified user and returns a JWT token.
 
 #### Request body
 
-``` json
+```json
 {
   "email": "user@example.com",
   "password": "StrongPassword123"
@@ -229,7 +229,7 @@ Logs in a verified user and returns a JWT.
 
 #### Success response `200`
 
-``` json
+```json
 {
   "success": true,
   "token": "jwt-token",
@@ -257,17 +257,15 @@ Verifies a user email using the token from the email verification link.
 
 #### Frontend email-link page
 
-``` json
-{
-  "idToken": "<google-id-token>"
-}
+```text
+https://www.askadza.com/verify-email?token=<token>
 ```
 
 The frontend should read the token from the page URL and call this backend endpoint.
 
 #### Success response `200`
 
-``` json
+```json
 {
   "success": true,
   "message": "Email verified successfully! You can now log in.",
@@ -281,24 +279,7 @@ The frontend should read the token from the page URL and call this backend endpo
 }
 ```
 
-### Important
-
-If `profileComplete` is `false`, the user has no country yet.
-
-The frontend should:
-
-1.  Send the user to a country-selection screen.
-2.  Call `PATCH /api/users/country`.
-3.  Only then continue into the application.
-
-Until a country is set, protected routes return `403` with code
-`COUNTRY_REQUIRED`.
-
-### Errors
-
--   `400` --- Google ID token is required.
--   `401` --- Invalid or expired Google token, including an unverified
-    Google email.
+---
 
 ### 5.4 Resend verification email
 
@@ -312,7 +293,7 @@ Sends a new verification email for an unverified account.
 
 #### Request body
 
-``` json
+```json
 {
   "email": "user@example.com"
 }
@@ -320,14 +301,14 @@ Sends a new verification email for an unverified account.
 
 #### Success response `200`
 
-``` json
+```json
 {
   "success": true,
   "message": "Verification email sent. Please check your inbox."
 }
 ```
 
-------------------------------------------------------------------------
+---
 
 ### 5.5 Logout
 
@@ -341,20 +322,20 @@ Invalidates the current JWT by adding it to the token blacklist.
 
 #### Headers
 
-``` http
+```http
 Authorization: Bearer <token>
 ```
 
 #### Success response `200`
 
-``` json
+```json
 {
   "success": true,
   "message": "Logged out successfully"
 }
 ```
 
-------------------------------------------------------------------------
+---
 
 ### 5.6 Forgot password
 
@@ -362,8 +343,7 @@ Authorization: Bearer <token>
 POST /api/auth/forgot-password
 ```
 
-The response is intentionally generic so callers cannot determine
-whether an email address exists.
+**Access:** Public
 
 Requests a password reset email.
 
@@ -371,7 +351,7 @@ The response is intentionally generic so callers cannot determine whether an ema
 
 #### Request body
 
-``` json
+```json
 {
   "email": "user@example.com"
 }
@@ -379,7 +359,7 @@ The response is intentionally generic so callers cannot determine whether an ema
 
 #### Success response `200`
 
-``` json
+```json
 {
   "success": true,
   "message": "If the email exists, a password reset link has been sent."
@@ -407,11 +387,13 @@ Resets a user password using the one-time token from the reset email. Token expi
 
 #### Frontend email-link page
 
-`https://www.askadza.com/reset-password?token=<token>`
+```text
+https://www.askadza.com/reset-password?token=<token>
+```
 
 #### Request body
 
-``` json
+```json
 {
   "token": "reset-token-from-email",
   "newPassword": "NewStrongPassword123"
@@ -420,14 +402,14 @@ Resets a user password using the one-time token from the reset email. Token expi
 
 #### Password requirements
 
--   Minimum 8 characters.
--   At least one uppercase letter.
--   At least one lowercase letter.
--   At least one number.
+- Minimum 8 characters
+- At least one uppercase letter
+- At least one lowercase letter
+- At least one number
 
 #### Success response `200`
 
-``` json
+```json
 {
   "success": true,
   "message": "Password has been reset successfully. You can now log in with your new password."
@@ -460,16 +442,15 @@ Returns the authenticated user's profile.
 
 #### Success response `200`
 
-``` json
+```json
 {
   "id": "clx...",
   "email": "user@example.com",
-  "name": "Jane Doe",
-  "country": "Kenya"
+  "name": "Jane Doe"
 }
 ```
 
-------------------------------------------------------------------------
+---
 
 ### 6.2 Update current user profile
 
@@ -483,7 +464,7 @@ Updates the current user's profile. All fields are optional, but any supplied fi
 
 #### Request body
 
-``` json
+```json
 {
   "name": "Jane Updated",
   "email": "updated@example.com",
@@ -516,7 +497,7 @@ Deletes the current user account after password confirmation.
 
 #### Request body
 
-``` json
+```json
 {
   "password": "CurrentPassword123"
 }
@@ -524,30 +505,13 @@ Deletes the current user account after password confirmation.
 
 #### Success response `200`
 
-Google-only users must provide a fresh Google ID token:
-
-``` json
-{
-  "idToken": "<fresh-google-id-token>"
-}
-```
-
-The frontend should re-trigger Google sign-in on the account-deletion
-screen to obtain a fresh token.
-
-The token must belong to the same Google account or deletion is refused.
-
-At least one of `password` or `idToken` is required.
-
-### Success --- `200`
-
-``` json
+```json
 {
   "message": "Account deleted successfully"
 }
 ```
 
-------------------------------------------------------------------------
+---
 
 ### 6.4 Get user settings
 
@@ -561,52 +525,7 @@ Gets the current user's settings.
 
 #### Default settings shape
 
-The route remains available while the account is gated by
-`COUNTRY_REQUIRED`.
-
-### Request
-
-``` json
-{
-  "country": "Kenya"
-}
-```
-
-The endpoint accepts a country name or ISO code, case-insensitively, and
-stores the canonical country name.
-
-### Success --- `200`
-
-``` json
-{
-  "success": true,
-  "message": "Country set successfully",
-  "user": {
-    "id": "clx...",
-    "email": "user@example.com",
-    "name": "Jane Doe",
-    "country": "Kenya",
-    "createdAt": "2026-04-10T08:00:00.000Z"
-  }
-}
-```
-
-### Errors
-
--   `400` --- A valid country is required.
--   `400` --- Country is already set and cannot be changed.
-
-------------------------------------------------------------------------
-
-## `GET /api/users/settings`
-
-**Access:** Protected
-
-Returns the current user's settings.
-
-### Default settings
-
-``` json
+```json
 {
   "theme": "light",
   "notifications": true,
@@ -617,9 +536,7 @@ Returns the current user's settings.
 }
 ```
 
-------------------------------------------------------------------------
-
-## `PUT /api/users/settings`
+---
 
 ### 6.5 Update user settings
 
@@ -633,7 +550,7 @@ Updates user settings by merging supplied values with existing settings.
 
 #### Request body example
 
-``` json
+```json
 {
   "theme": "dark",
   "notifications": false,
@@ -653,7 +570,7 @@ Updates user settings by merging supplied values with existing settings.
 | `modelTemperature` | Number between `0` and `1` |
 | `exportFormat` | `json`, `pdf`, `csv` |
 
-**Free and Integrated users** may choose any of the four perspectives.
+---
 
 ## 7. Prompt APIs
 
@@ -681,8 +598,7 @@ Returns extracted Q&A pairs from the authenticated user's chats.
 ]
 ```
 
-The frontend should use the returned usage percentages instead of
-estimating remaining queries.
+---
 
 ## 8. Chat APIs
 
@@ -716,7 +632,7 @@ Returns the authenticated user's chats.
 ]
 ```
 
-------------------------------------------------------------------------
+---
 
 ### 8.2 Get single chat
 
@@ -763,7 +679,7 @@ Returns a specific chat and all of its messages. Message records include the cat
 }
 ```
 
-### Requirements
+---
 
 ### 8.3 Create new chat
 
@@ -811,7 +727,7 @@ The frontend should display the returned usage percentages instead of estimating
 
 #### Request body
 
-``` json
+```json
 {
   "message": "How is maize production changing?",
   "perspective": "Government"
@@ -874,7 +790,7 @@ usage.remainingPercent
 
 Do not expose raw input tokens, output tokens, or total token counts.
 
-### Assistant citations
+---
 
 ### 8.4 Assistant message citations
 
@@ -905,7 +821,7 @@ Each assistant message may include a `metadata` object containing a `citations` 
 - User messages may have `metadata: null`.
 - Assistant messages may have `metadata.citations: []`.
 
-------------------------------------------------------------------------
+---
 
 ### 8.5 Add message to existing chat
 
@@ -925,7 +841,7 @@ For Free and Integrated users, if `perspective` is omitted, the backend uses the
 
 #### Request body
 
-``` json
+```json
 {
   "message": "Can you summarize this by region?",
   "perspective": "Government"
@@ -939,7 +855,7 @@ For Free and Integrated users, if `perspective` is omitted, the backend uses the
 | `429` | Monthly usage-credit limit reached. Response includes the usage object. |
 | `403` | Single-perspective paid user requested another perspective. |
 
-------------------------------------------------------------------------
+---
 
 ### 8.6 Update chat title
 
@@ -953,15 +869,13 @@ Updates a chat title.
 
 #### Request body
 
-### Request
-
-``` json
+```json
 {
   "title": "Regional maize production summary"
 }
 ```
 
-------------------------------------------------------------------------
+---
 
 ### 8.7 Archive chat
 
@@ -973,13 +887,7 @@ POST /api/chats/:id/archive
 
 Archives a chat.
 
-Archives a chat.
-
-------------------------------------------------------------------------
-
-## `POST /api/chats/:id/unarchive`
-
-**Access:** Protected
+---
 
 ### 8.8 Unarchive chat
 
@@ -991,7 +899,7 @@ POST /api/chats/:id/unarchive
 
 Restores an archived chat.
 
-## `POST /api/chats/:id/share`
+---
 
 ### 8.9 Share chat
 
@@ -1005,7 +913,7 @@ Generates a public share link for a chat.
 
 #### Success response `200`
 
-``` json
+```json
 {
   "message": "Chat shared successfully",
   "shareToken": "chat1234-abcd1234abcd1234",
@@ -1013,21 +921,7 @@ Generates a public share link for a chat.
 }
 ```
 
-------------------------------------------------------------------------
-
-## `POST /api/chats/:id/unshare`
-
-**Access:** Protected
-
-Revokes the public share link for a chat.
-
-------------------------------------------------------------------------
-
-## `GET /api/chats/share/:shareToken`
-
-**Access:** Public
-
-Returns a shared chat without requiring authentication.
+---
 
 ### 8.10 Unshare chat
 
@@ -1039,7 +933,7 @@ POST /api/chats/:id/unshare
 
 Revokes the public share link for a chat.
 
-**Access:** Protected
+---
 
 ### 8.11 Get shared chat
 
@@ -1051,7 +945,7 @@ GET /api/chats/share/:shareToken
 
 Returns a shared chat without requiring authentication.
 
-## `GET /api/subscriptions/plans?currency=KES`
+---
 
 ### 8.12 Delete chat
 
@@ -1063,7 +957,7 @@ DELETE /api/chats/:id
 
 Deletes a chat and its messages.
 
-### Currency parameter
+---
 
 ## 9. Subscription APIs
 
@@ -1152,7 +1046,7 @@ Query counts and usage-credit totals reset monthly regardless of billing frequen
 - Stripe always charges the original USD price.
 - Never submit `localPrice` to payment endpoints.
 
-### Billing frequencies
+---
 
 ### 9.2 Select subscription
 
@@ -1168,7 +1062,7 @@ Free plans activate immediately. Paid plans create a pending subscription that m
 
 #### Request body
 
-``` json
+```json
 {
   "planType": "Farmers",
   "billingFrequency": "quarterly"
@@ -1182,9 +1076,7 @@ Free plans activate immediately. Paid plans create a pending subscription that m
 | `planType` | Yes | None | Plan name |
 | `billingFrequency` | No | `monthly` | `monthly`, `quarterly`, `yearly` |
 
--   `monthly`
--   `quarterly`
--   `yearly`
+---
 
 ### 9.3 Get current subscription
 
@@ -1225,7 +1117,7 @@ Returns the current subscription with plan details, billing information, query c
 }
 ```
 
-The response includes:
+---
 
 ### 9.4 Check active subscription
 
@@ -1265,7 +1157,7 @@ The user must first select a paid plan. Free plans do not use this endpoint.
 
 #### Success response `200`
 
-``` json
+```json
 {
   "message": "Payment intent created",
   "stripeCustomerId": "cus_123",
@@ -1276,13 +1168,7 @@ The user must first select a paid plan. Free plans do not use this endpoint.
 }
 ```
 
-------------------------------------------------------------------------
-
-## `POST /api/payments/confirm`
-
-**Access:** Protected
-
-Confirms a Stripe payment and activates the local subscription.
+---
 
 ### 10.2 Confirm payment
 
@@ -1298,9 +1184,7 @@ This endpoint is available as a fallback after client-side confirmation, but Str
 
 #### Request body
 
-### Request
-
-``` json
+```json
 {
   "paymentIntentId": "pi_123"
 }
@@ -1341,7 +1225,7 @@ For past-due cancellations:
 - `cancelAtPeriodEnd` is `false`
 - `expiresAt` is immediate
 
-### Success --- `200`
+---
 
 ### 10.4 Upgrade subscription
 
@@ -1357,24 +1241,7 @@ Active subscriptions only.
 
 #### Request body
 
--   `cancelAtPeriodEnd` is `false`.
--   `expiresAt` is immediate.
-
-------------------------------------------------------------------------
-
-## `POST /api/payments/upgrade`
-
-**Access:** Protected
-
-Changes the subscription plan and/or billing frequency using server-side
-pricing and Stripe proration.
-
-Only active subscriptions can be upgraded or changed using this
-endpoint.
-
-### Request
-
-``` json
+```json
 {
   "planType": "Farmers",
   "billingFrequency": "yearly"
@@ -1405,7 +1272,7 @@ This returns the new subscription details, billing frequency, price, and renewal
 
 The frontend should handle Stripe confirmation when payment is pending.
 
-## `POST /api/payments/webhooks/stripe`
+---
 
 ### 10.5 Stripe webhook
 
@@ -1428,7 +1295,7 @@ This route is called by Stripe, not the frontend.
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 
-All protected routes require:
+---
 
 ## 11. Authentication Header
 
@@ -1471,8 +1338,7 @@ The following routes require a valid JWT token in the `Authorization` header.
 | `POST` | `/api/payments/cancel` |
 | `POST` | `/api/payments/upgrade` |
 
-The `price` field remains the monthly USD price for backward
-compatibility.
+---
 
 ## 13. Frontend Integration Notes
 
@@ -1513,7 +1379,7 @@ Frontend rules:
 - Stripe always charges the original USD price.
 - Never submit local price values to payment endpoints.
 
-### Important
+---
 
 ### 13.4 Payment flow
 
@@ -1536,7 +1402,7 @@ Important notes:
 - `/api/payments/confirm` can remain as a fallback.
 - The frontend can use its own custom payment page with the backend `clientSecret` and Stripe.js.
 
-## Chat access
+---
 
 ### 13.5 Chat access
 
@@ -1633,7 +1499,7 @@ The frontend must handle two possible upgrade outcomes:
 
 `billingFrequency` can be included to switch monthly, quarterly, or yearly billing.
 
-------------------------------------------------------------------------
+---
 
 ### 13.9 Cancellation
 

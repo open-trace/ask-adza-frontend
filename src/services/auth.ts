@@ -2,8 +2,6 @@ import apiClient from './api';
 import { STORAGE_KEYS } from './constants';
 import { 
   AuthResponse, 
-  GoogleAuthResponse,
-  SetCountryResponse,
   SignUpResponse,
   LoginRequest, 
   SignUpRequest, 
@@ -51,13 +49,6 @@ export const login = async (data: LoginRequest): Promise<AuthResponse> => {
   return response.data;
 };
 
-export const googleLogin = async (idToken: string): Promise<GoogleAuthResponse> => {
-  const response = await apiClient.post<GoogleAuthResponse>('/auth/google', { idToken });
-
-  if (response.data.token) setAuthToken(response.data.token);
-  return response.data;
-};
-
 // Logout API
 export const logout = async (): Promise<SuccessResponse> => {
   const response = await apiClient.post<SuccessResponse>('/auth/logout');
@@ -99,24 +90,10 @@ export const updateUserProfile = async (
   return response.data;
 };
 
-export const setUserCountry = async (country: string): Promise<SetCountryResponse> => {
-  const response = await apiClient.patch<SetCountryResponse>('/users/country', { country });
-  return response.data;
-};
-
 // Delete user account
 export const deleteUserAccount = async (password: string): Promise<SuccessResponse> => {
   const response = await apiClient.delete<SuccessResponse>('/users/me', {
     data: { password },
-  });
-
-  clearAuthToken();
-  return response.data;
-};
-
-export const deleteGoogleUserAccount = async (idToken: string): Promise<SuccessResponse> => {
-  const response = await apiClient.delete<SuccessResponse>('/users/me', {
-    data: { idToken },
   });
 
   clearAuthToken();

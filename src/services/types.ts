@@ -5,10 +5,6 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  country?: string | null;
-  authProvider?: string;
-  provider?: string;
-  hasPassword?: boolean;
   createdAt: string;
 }
 
@@ -23,18 +19,7 @@ export interface AuthResponse {
   success: boolean;
   token: string;
   user: User;
-  profileComplete?: boolean;
   message: string;
-}
-
-export interface GoogleAuthResponse extends AuthResponse {
-  profileComplete: boolean;
-}
-
-export interface SetCountryResponse {
-  success: boolean;
-  message: string;
-  user: User;
 }
 
 export interface LoginRequest {
@@ -46,7 +31,6 @@ export interface SignUpRequest {
   email: string;
   password: string;
   name?: string;
-  country: string;
 }
 
 export interface VerifyEmailResponse {
@@ -68,34 +52,13 @@ export interface ResetPasswordRequest {
   newPassword: string;
 }
 
-export interface Citation {
-  id: number | string;
-  kind?: string;
-  text: string;
-  url?: string | null;
-}
-
-export interface MessageMetadata {
-  citations?: Citation[];
-  [key: string]: unknown;
-}
-
-export interface UsageSummary {
-  usageCreditsUsed?: number;
-  usageCreditsLimit?: number | null;
-  usageCreditsRemaining?: number | null;
-  usagePercent?: number;
-  remainingPercent?: number;
-  isUnlimited?: boolean;
-}
-
 // Message Types
 export interface Message {
   id: string;
   chatId: string;
   role: 'user' | 'assistant';
   content: string;
-  metadata: MessageMetadata | null;
+  metadata: any | null;
   createdAt: string;
 }
 
@@ -108,7 +71,6 @@ export interface Chat {
   createdAt: string;
   updatedAt?: string;
   messages?: Message[];
-  usage?: UsageSummary;
 }
 
 export interface ChatListItem {
@@ -138,8 +100,6 @@ export interface ApiError {
   success?: boolean;
   error?: string;
   message?: string;
-  usage?: UsageSummary;
-  code?: string;
 }
 
 export interface SuccessResponse {
@@ -175,19 +135,6 @@ export interface ShareChatResponse {
 export type BillingFrequency = 'monthly' | 'quarterly' | 'yearly';
 export type PlanType = 'Free' | 'Farmers' | 'Government' | 'NGOs' | 'Agribusinesses' | 'Integrated';
 
-export interface LocalPrice {
-  amount: number;
-  currency: string;
-  isEstimate?: boolean;
-}
-
-export interface LocalPricingStatus {
-  requestedCurrency?: string;
-  available?: boolean;
-  isEstimate?: boolean;
-  reason?: string | null;
-}
-
 export interface SubscriptionPlan {
   id: string;
   planType: PlanType | string;
@@ -199,10 +146,6 @@ export interface SubscriptionPlan {
   features?: string[];
   prices?: Partial<Record<BillingFrequency, number>>;
   pricing?: Partial<Record<BillingFrequency, number>>;
-  localPrice?: LocalPrice | null;
-  localPrices?: Partial<Record<BillingFrequency, LocalPrice | null>>;
-  localEquivalentMonthlyPrices?: Partial<Record<BillingFrequency, LocalPrice | null>>;
-  localPricing?: LocalPricingStatus;
   queryLimit?: number | null;
   queriesPerMonth?: number | null;
 }
@@ -225,7 +168,6 @@ export interface CurrentSubscription {
   currentPeriodStart?: string;
   currentPeriodEnd?: string;
   cancelAtPeriodEnd?: boolean;
-  usage?: UsageSummary;
 }
 
 export interface SubscriptionActiveResponse {
