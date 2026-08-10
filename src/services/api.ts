@@ -1,30 +1,6 @@
-import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig, Method } from 'axios';
+import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { API_BASE_URL, STORAGE_KEYS } from './constants';
-import { ApiError, UsageSummary } from './types';
-
-export const CHAT_REQUEST_TIMEOUT_MS = 120000;
-export const CHAT_TIMEOUT_ERROR_MESSAGE = 'The response is taking longer than expected. Please try again.';
-
-export class ApiRequestError extends Error {
-  status?: number;
-  usage?: UsageSummary;
-  code?: string;
-
-  constructor(message: string, status?: number, usage?: UsageSummary, code?: string) {
-    super(message);
-    this.name = 'ApiRequestError';
-    this.status = status;
-    this.usage = usage;
-    this.code = code;
-  }
-}
-
-const isChatMessageRequest = (method?: Method | string, url?: string): boolean => {
-  if (method?.toLowerCase() !== 'post' || !url) return false;
-
-  const pathname = url.split('?')[0].replace(/^\/api/, '');
-  return pathname === '/chats' || /^\/chats\/[^/]+\/messages$/.test(pathname);
-};
+import { ApiError } from './types';
 
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
@@ -53,10 +29,6 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiError>) => {
-    if (error.response?.data?.code === 'COUNTRY_REQUIRED') {
-      window.dispatchEvent(new CustomEvent('auth:country-required'));
-    }
-
     // Handle 401 Unauthorized - token expired or invalid
     if (error.response?.status === 401) {
       // Clear token and redirect to login
@@ -72,17 +44,14 @@ apiClient.interceptors.response.use(
       }
     }
 
-    const isTimeout = error.code === 'ECONNABORTED' || error.message.toLowerCase().includes('timeout');
-    const errorMessage = isTimeout && isChatMessageRequest(error.config?.method, error.config?.url)
-      ? CHAT_TIMEOUT_ERROR_MESSAGE
-      : (
-        error.response?.data?.error ||
-        error.response?.data?.message ||
-        error.message ||
-        'An unexpected error occurred'
-      );
+    // Format error message
+    const errorMessage = 
+      error.response?.data?.error || 
+      error.response?.data?.message || 
+      error.message || 
+      'An unexpected error occurred';
 
-    return Promise.reject(new ApiRequestError(errorMessage, error.response?.status, error.response?.data?.usage, error.response?.data?.code));
+    return Promise.reject(new Error(errorMessage));
   }
 );
 
