@@ -9,6 +9,7 @@ import { EmailVerificationScreen } from './components/email-verification-screen'
 import { SharedChatPage } from './components/shared-chat-page';
 import { EnterprisePage } from './components/enterprise-page';
 import { ResetPasswordScreen } from './components/reset-password-screen';
+import { CompleteProfileScreen } from './components/complete-profile-screen';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
 import { isSubscriptionActive } from '../services/subscription';
 import type { User } from '../services/types';
@@ -18,6 +19,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [subscriptionActive, setSubscriptionActive] = useState(false);
+  const [countryRequired, setCountryRequired] = useState(false);
 
   // Check authentication on mount
   useEffect(() => {
@@ -27,8 +29,13 @@ export default function App() {
           const userData = await getCurrentUser();
           setUser(userData);
           setIsLoggedIn(true);
-          const subscription = await isSubscriptionActive();
-          setSubscriptionActive(subscription.isActive);
+          if (!userData.country) {
+            setCountryRequired(true);
+          } else {
+            setCountryRequired(false);
+            const subscription = await isSubscriptionActive();
+            setSubscriptionActive(subscription.isActive);
+          }
         } catch (error) {
           // Token is invalid or expired
           clearAuthToken();
@@ -45,17 +52,43 @@ export default function App() {
     const handleLogout = () => {
       setIsLoggedIn(false);
       setUser(null);
+      setCountryRequired(false);
+    };
+
+    const handleCountryRequired = () => {
+      setCountryRequired(true);
+      window.history.replaceState(null, '', '/complete-profile');
     };
 
     window.addEventListener('auth:logout', handleLogout);
-    return () => window.removeEventListener('auth:logout', handleLogout);
+    window.addEventListener('auth:country-required', handleCountryRequired);
+    return () => {
+      window.removeEventListener('auth:logout', handleLogout);
+      window.removeEventListener('auth:country-required', handleCountryRequired);
+    };
   }, []);
 
-  const handleLogin = async (userData: User) => {
+  const handleLogin = async (userData: User, profileComplete = Boolean(userData.country)) => {
     setUser(userData);
     setIsLoggedIn(true);
+
+    if (!profileComplete || !userData.country) {
+      setCountryRequired(true);
+      window.history.replaceState(null, '', '/complete-profile');
+      return;
+    }
+
+    setCountryRequired(false);
     const subscription = await isSubscriptionActive();
     setSubscriptionActive(subscription.isActive);
+  };
+
+  const handleProfileComplete = async (userData: User) => {
+    setUser(userData);
+    setCountryRequired(false);
+    const subscription = await isSubscriptionActive();
+    setSubscriptionActive(subscription.isActive);
+    window.history.replaceState(null, '', '/');
   };
 
   const handleLogout = () => {
@@ -63,6 +96,7 @@ export default function App() {
     setIsLoggedIn(false);
     setUser(null);
     setSubscriptionActive(false);
+    setCountryRequired(false);
   };
 
   // Show loading state while checking authentication
@@ -91,6 +125,7 @@ export default function App() {
   const isResetPasswordRoute = pathname === '/reset-password';
   const isPricingRoute = pathname === '/pricing';
   const isCheckoutRoute = pathname === '/checkout';
+  const isCompleteProfileRoute = pathname === '/complete-profile';
   const isEnterpriseRoute = pathname === '/enterprise' || pathname === '/ask-adza-enterprise';
   const shareMatch = pathname.match(/^\/share\/([^/]+)$/);
   const shareToken = shareMatch?.[1];
@@ -108,6 +143,8 @@ export default function App() {
         <ResetPasswordScreen />
       ) : !isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
+      ) : countryRequired || isCompleteProfileRoute || !user?.country ? (
+        <CompleteProfileScreen onComplete={handleProfileComplete} />
       ) : !subscriptionActive && !isPricingRoute && !isCheckoutRoute ? (
         <PricingPage user={user!} />
       ) : isPricingRoute ? (

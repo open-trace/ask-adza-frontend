@@ -12,13 +12,14 @@ import {
   DialogTitle,
 } from './ui/dialog';
 import loginImage from '../../assets/ML-Ask-ADZA-updated2.webp';
-import { forgotPassword, login, resendVerification, signUp } from '../../services/auth';
+import { forgotPassword, googleLogin, login, resendVerification, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
 import type { User as UserType } from '../../services/types';
 import { COUNTRIES } from './pricing-data';
+import { GoogleSignInButton } from './google-sign-in-button';
 
 interface LoginScreenProps {
-  onLogin: (user: UserType) => void | Promise<void>;
+  onLogin: (user: UserType, profileComplete?: boolean) => void | Promise<void>;
 }
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
@@ -37,6 +38,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
@@ -99,6 +101,33 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     }
   };
 
+
+
+  const getGoogleErrorMessage = (err: unknown): string => {
+    const message = handleApiError(err);
+    if (message.toLowerCase().includes('missing')) return 'Google sign-in could not be started. Please try again.';
+    if (message.toLowerCase().includes('invalid') || message.toLowerCase().includes('expired') || message.toLowerCase().includes('verified')) {
+      return 'Google sign-in could not be completed. Please try again.';
+    }
+    return message || 'Google sign-in is unavailable right now. Please try again.';
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    if (isGoogleLoading) return;
+
+    setError('');
+    setSuccessMessage('');
+    setIsGoogleLoading(true);
+
+    try {
+      const response = await googleLogin(credential);
+      await onLogin(response.user, response.profileComplete);
+    } catch (err) {
+      setError(getGoogleErrorMessage(err));
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
 
   const handleResendVerification = async () => {
     try {
@@ -374,6 +403,20 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
             </Button>
           </form>
+
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-neutral-200" />
+              <span className="text-xs text-neutral-400">or</span>
+              <div className="h-px flex-1 bg-neutral-200" />
+            </div>
+            <GoogleSignInButton
+              onCredential={handleGoogleCredential}
+              disabled={isLoading || isGoogleLoading}
+              text={isLogin ? 'signin_with' : 'signup_with'}
+            />
+            {isGoogleLoading && <p className="text-center text-sm text-neutral-500">Completing Google sign-in...</p>}
+          </div>
 
           {/* Footer */}
           <p className="text-xs text-center text-neutral-500 leading-relaxed pt-4">

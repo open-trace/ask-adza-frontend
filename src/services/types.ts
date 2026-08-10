@@ -5,7 +5,10 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  country?: string;
+  country?: string | null;
+  authProvider?: string;
+  provider?: string;
+  hasPassword?: boolean;
   createdAt: string;
 }
 
@@ -20,7 +23,18 @@ export interface AuthResponse {
   success: boolean;
   token: string;
   user: User;
+  profileComplete?: boolean;
   message: string;
+}
+
+export interface GoogleAuthResponse extends AuthResponse {
+  profileComplete: boolean;
+}
+
+export interface SetCountryResponse {
+  success: boolean;
+  message: string;
+  user: User;
 }
 
 export interface LoginRequest {
@@ -125,6 +139,7 @@ export interface ApiError {
   error?: string;
   message?: string;
   usage?: UsageSummary;
+  code?: string;
 }
 
 export interface SuccessResponse {
