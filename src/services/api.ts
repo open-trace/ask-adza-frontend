@@ -8,12 +8,14 @@ export const CHAT_TIMEOUT_ERROR_MESSAGE = 'The response is taking longer than ex
 export class ApiRequestError extends Error {
   status?: number;
   usage?: UsageSummary;
+  code?: string;
 
-  constructor(message: string, status?: number, usage?: UsageSummary) {
+  constructor(message: string, status?: number, usage?: UsageSummary, code?: string) {
     super(message);
     this.name = 'ApiRequestError';
     this.status = status;
     this.usage = usage;
+    this.code = code;
   }
 }
 
@@ -51,6 +53,10 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<ApiError>) => {
+    if (error.response?.data?.code === 'COUNTRY_REQUIRED') {
+      window.dispatchEvent(new CustomEvent('auth:country-required'));
+    }
+
     // Handle 401 Unauthorized - token expired or invalid
     if (error.response?.status === 401) {
       // Clear token and redirect to login
@@ -76,7 +82,7 @@ apiClient.interceptors.response.use(
         'An unexpected error occurred'
       );
 
-    return Promise.reject(new ApiRequestError(errorMessage, error.response?.status, error.response?.data?.usage));
+    return Promise.reject(new ApiRequestError(errorMessage, error.response?.status, error.response?.data?.usage, error.response?.data?.code));
   }
 );
 

@@ -34,10 +34,12 @@ import {
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
 import { SubscriptionScreen } from './subscription-screen';
+import { GoogleSignInButton } from './google-sign-in-button';
 import {
   logout as logoutApi,
   getCurrentUser,
   updateUserProfile,
+  deleteGoogleUserAccount,
   deleteUserAccount,
 } from '../../services/auth';
 import {
@@ -334,6 +336,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [updateEmail, setUpdateEmail] = useState('');
   const [updatePassword, setUpdatePassword] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
+  const [isGoogleDeleteLoading, setIsGoogleDeleteLoading] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMenuRef = useRef<HTMLDivElement>(null);
@@ -783,6 +786,23 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setSettingsError(handleApiError(err));
     } finally {
       setIsSettingsSubmitting(false);
+    }
+  };
+
+  const handleDeleteAccountWithGoogle = async (credential: string) => {
+    if (isGoogleDeleteLoading) return;
+
+    try {
+      setIsGoogleDeleteLoading(true);
+      setSettingsError(null);
+      setSettingsStatus(null);
+      await deleteGoogleUserAccount(credential);
+      setSettingsOpen(false);
+      onLogout();
+    } catch (err) {
+      setSettingsError(handleApiError(err));
+    } finally {
+      setIsGoogleDeleteLoading(false);
     }
   };
 
@@ -1776,8 +1796,14 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 <h3 className="text-lg font-medium text-red-600">Delete account</h3>
 
                 <p className={`text-sm ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}`}>
-                  Deleting your account is permanent and cannot be undone.
+                  Deleting your account is permanent and cannot be undone. Password accounts can confirm below; Google-only accounts must re-authenticate with Google.
                 </p>
+
+                <div className="space-y-2 rounded-xl border border-neutral-200 p-3 dark:border-neutral-700">
+                  <p className={`text-xs ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>Google-only account deletion</p>
+                  <GoogleSignInButton onCredential={handleDeleteAccountWithGoogle} disabled={isSettingsSubmitting || isGoogleDeleteLoading} text="continue_with" />
+                  {isGoogleDeleteLoading && <p className="text-center text-xs text-neutral-500">Verifying Google account...</p>}
+                </div>
 
                 <form className="space-y-3" onSubmit={handleDeleteAccount}>
                   <input
