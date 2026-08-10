@@ -150,7 +150,7 @@ export function PricingPage({ user }: { user: User }) {
           <ul className="mt-5 space-y-2 text-sm text-neutral-700 dark:text-neutral-200">{ENTERPRISE_CONTENT.unlocked.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#166616] dark:text-[#9eff9c]" />{item}</li>)}</ul>
           <div className="mt-auto space-y-2 pt-6">
             <Button asChild className="h-12 w-full rounded-[15px] bg-[#166616] text-white hover:bg-[#0f4d0f]"><a href="mailto:contact@opentrace.africa"><Mail className="mr-2 h-4 w-4" />Talk to Our Partnerships Team</a></Button>
-            <Button asChild variant="outline" className="h-12 w-full rounded-[15px] border-neutral-300 bg-transparent text-neutral-700 transition-all duration-300 hover:bg-neutral-100 dark:border-white/30 dark:text-neutral-200 dark:hover:bg-white/10"><a href="https://opentrace.africa/enterprise/">Learn More</a></Button>
+            <Button asChild variant="outline" className="h-12 w-full rounded-[15px] border-neutral-300 bg-transparent text-neutral-700 transition-all duration-300 hover:bg-neutral-100 dark:border-white/30 dark:text-neutral-200 dark:hover:bg-white/10"><a href="https://opentrace.africa/enterprise/" target="_blank">Learn More</a></Button>
           </div>
         </article>
       </div>
