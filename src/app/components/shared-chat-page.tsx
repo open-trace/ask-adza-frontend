@@ -2,20 +2,63 @@ import { useEffect, useState } from 'react';
 import { getSharedChat } from '../../services/chat';
 import { handleApiError } from '../../services/api';
 
-const formatBold = (text: string) => {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+const formatInlineContent = (text: string, citations: any[]) => {
+  const citationById = new Map(citations.map((citation) => [String(citation.id), citation]));
+  const parts = text.split(/(\*\*[^*]+\*\*|\[\d+\])/g);
+
   return parts.map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={`${part}-${index}`}>{part.slice(2, -2)}</strong>;
     }
+
+    const markerMatch = part.match(/^\[(\d+)\]$/);
+    if (markerMatch) {
+      const citation = citationById.get(markerMatch[1]);
+      if (citation) {
+        return <a key={`${part}-${index}`} href={`#source-${citation.id}`} aria-label={`Jump to source ${citation.id}`} className="font-medium text-[#166616] underline decoration-dotted underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">{part}</a>;
+      }
+      return <span key={`${part}-${index}`} className="font-medium text-[#166616] dark:text-[#9eff9c]">{part}</span>;
+    }
+
     return <span key={`${part}-${index}`}>{part}</span>;
   });
 };
 
-const formatContent = (text: string) => {
+
+const getCitations = (message: any) => {
+  if (message?.role !== 'assistant') return [];
+  const citations = message?.metadata?.citations;
+  return Array.isArray(citations) ? citations.filter((citation) => citation?.text) : [];
+};
+
+function Sources({ citations }: { citations: any[] }) {
+  if (citations.length === 0) return null;
+
+  return (
+    <div className="mt-3 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-700 dark:border-neutral-700 dark:bg-[#1e1f20] dark:text-neutral-300">
+      <p className="mb-2 font-semibold text-[#166616] dark:text-[#9eff9c]">Sources</p>
+      <ol className="space-y-1.5">
+        {citations.map((citation) => (
+          <li id={`source-${citation.id}`} key={`${citation.id}-${citation.text}`} className="scroll-mt-24 flex gap-2">
+            <span className="shrink-0 font-semibold">[{citation.id}]</span>
+            {citation.url ? (
+              <a href={citation.url} target="_blank" rel="noopener noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">
+                {citation.text}
+              </a>
+            ) : (
+              <span className="break-words">{citation.text}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+const formatContent = (text: string, citations: any[]) => {
   return text.split(/\n{2,}/).map((paragraph, pIndex) => (
     <p key={`p-${pIndex}`} className="leading-7 text-sm sm:text-[15px] whitespace-pre-line">
-      {formatBold(paragraph)}
+      {formatInlineContent(paragraph, citations)}
     </p>
   ));
 };
@@ -55,7 +98,8 @@ export function SharedChatPage({ shareToken }: { shareToken: string }) {
                       ? 'bg-[#166616] text-white border-[#166616]'
                       : 'bg-neutral-50 dark:bg-[#26272b] border-neutral-200 dark:border-neutral-700'
                   }`}>
-                    {formatContent(m.content || '')}
+                    {formatContent(m.content || '', getCitations(m))}
+                    <Sources citations={getCitations(m)} />
                   </div>
                 </div>
               ))}

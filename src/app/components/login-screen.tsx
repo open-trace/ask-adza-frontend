@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { Mail, Lock, Eye, EyeOff, User } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, User, Globe2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -13,10 +13,12 @@ import {
   DialogTitle,
 } from './ui/dialog';
 import loginImage from '../../assets/ML-Ask-ADZA-updated2.webp';
-import { forgotPassword, login, resendVerification, signUp } from '../../services/auth';
+import { forgotPassword, googleLogin, login, resendVerification, signUp } from '../../services/auth';
 import { handleApiError } from '../../services/api';
 import { MAINTENANCE_MODE } from '../../services/constants';
 import type { User as UserType } from '../../services/types';
+import { COUNTRIES } from './pricing-data';
+import { GoogleSignInButton } from './google-sign-in-button';
 
 const MAINTENANCE_MESSAGE =
   'Our system intelligence is currently being updated.\n\nPlease check back later as we continue improving Ask ADZA to provide a better experience.';
@@ -24,7 +26,7 @@ const MAINTENANCE_NOTICE =
   'Login and registration are temporarily unavailable while system updates are being completed.';
 
 interface LoginScreenProps {
-  onLogin: (user: UserType) => void | Promise<void>;
+  onLogin: (user: UserType, profileComplete?: boolean) => void | Promise<void>;
 }
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
@@ -36,12 +38,14 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [country, setCountry] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
@@ -69,6 +73,16 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           setIsLoading(false);
           return;
         }
+        if (!country) {
+          setError('Please select your country.');
+          setIsLoading(false);
+          return;
+        }
+        if (!COUNTRIES.includes(country)) {
+          setError('Please select a valid country from the list.');
+          setIsLoading(false);
+          return;
+        }
         if (password !== confirmPassword) {
           setError('Passwords do not match');
           setIsLoading(false);
@@ -85,10 +99,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           email,
           password,
           name: fullName,
+          country,
         });
         setIsLogin(true);
         setPassword('');
         setConfirmPassword('');
+        setCountry('');
         setSuccessMessage(response.message || 'Registration successful. Please check your email/spam folder to verify your account.');
       }
     } catch (err) {
@@ -104,6 +120,33 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     setMaintenanceModalOpen(true);
   };
 
+
+
+  const getGoogleErrorMessage = (err: unknown): string => {
+    const message = handleApiError(err);
+    if (message.toLowerCase().includes('missing')) return 'Google sign-in could not be started. Please try again.';
+    if (message.toLowerCase().includes('invalid') || message.toLowerCase().includes('expired') || message.toLowerCase().includes('verified')) {
+      return 'Google sign-in could not be completed. Please try again.';
+    }
+    return message || 'Google sign-in is unavailable right now. Please try again.';
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    if (isGoogleLoading) return;
+
+    setError('');
+    setSuccessMessage('');
+    setIsGoogleLoading(true);
+
+    try {
+      const response = await googleLogin(credential);
+      await onLogin(response.user, response.profileComplete);
+    } catch (err) {
+      setError(getGoogleErrorMessage(err));
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
 
   const handleResendVerification = async () => {
     try {
@@ -230,6 +273,30 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                     />
                   </div>
                 </div>
+              </div>
+            )}
+
+            {!isLogin && (
+              <div className="space-y-2">
+                <Label htmlFor="country" className="text-neutral-700 text-sm">
+                  Country
+                </Label>
+                <div className="relative">
+                  <Globe2 className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
+                  <select
+                    id="country"
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="h-12 w-full rounded-xl border border-neutral-200 bg-white pl-12 pr-4 text-neutral-900 focus:border-[#166616] focus:outline-none focus:ring-2 focus:ring-[#166616]/20"
+                    required
+                  >
+                    <option value="" disabled>Select your country</option>
+                    {COUNTRIES.map((countryName) => (
+                      <option key={countryName} value={countryName}>{countryName}</option>
+                    ))}
+                  </select>
+                </div>
+                <p className="text-xs text-neutral-500">Choose the country where you will primarily use Ask ADZA.</p>
               </div>
             )}
 
@@ -363,6 +430,20 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               </Button>
             </div>
           </form>
+
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-neutral-200" />
+              <span className="text-xs text-neutral-400">or</span>
+              <div className="h-px flex-1 bg-neutral-200" />
+            </div>
+            <GoogleSignInButton
+              onCredential={handleGoogleCredential}
+              disabled={isLoading || isGoogleLoading}
+              text={isLogin ? 'signin_with' : 'signup_with'}
+            />
+            {isGoogleLoading && <p className="text-center text-sm text-neutral-500">Completing Google sign-in...</p>}
+          </div>
 
           {/* Footer */}
           <p className="text-xs text-center text-neutral-500 leading-relaxed pt-4">
