@@ -86,9 +86,9 @@ export default function App() {
   const handleProfileComplete = async (userData: User) => {
     setUser(userData);
     setCountryRequired(false);
+    window.history.replaceState(null, '', '/pricing');
     const subscription = await isSubscriptionActive();
     setSubscriptionActive(subscription.isActive);
-    window.history.replaceState(null, '', '/');
   };
 
   const handleLogout = () => {
