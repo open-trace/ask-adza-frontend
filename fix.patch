@@ -3,7 +3,7 @@ index a4161647e7af8b1907a49920f5272585f012f2c5..b0ffeaad6daab76adba27b36de2473c3
 --- a/index.html
 +++ b/index.html
 @@ -1,18 +1,23 @@
- 
+
    <!DOCTYPE html>
    <html lang="en">
      <head>
@@ -19,13 +19,13 @@ index a4161647e7af8b1907a49920f5272585f012f2c5..b0ffeaad6daab76adba27b36de2473c3
 +      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
        <title>Ask ADZA</title>
      </head>
- 
+
      <body>
        <div id="root"></div>
        <script type="module" src="/src/main.tsx"></script>
      </body>
    </html>
-   
+
 diff --git a/package.json b/package.json
 index 722997ff98787d2f443b463bacac31fc1291864a..b4a176ece44dc54988d9001d351e8148c581b3c9 100644
 --- a/package.json
@@ -301,12 +301,12 @@ index 3873679461bb8e21b39aa308a33790222c2f240d..93d20a9b715e8ee970834c3b62edf4cb
 +import { InstallPwaPrompt } from './components/install-pwa-prompt';
  import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
  import type { User } from '../services/types';
- 
+
  export default function App() {
    const [isLoggedIn, setIsLoggedIn] = useState(false);
    const [user, setUser] = useState<User | null>(null);
    const [isLoading, setIsLoading] = useState(true);
- 
+
    // Check authentication on mount
    useEffect(() => {
      const checkAuth = async () => {
@@ -327,7 +327,7 @@ index 3873679461bb8e21b39aa308a33790222c2f240d..93d20a9b715e8ee970834c3b62edf4cb
 @@ -51,33 +52,34 @@ export default function App() {
      setUser(null);
    };
- 
+
    // Show loading state while checking authentication
    if (isLoading) {
      return (
@@ -347,7 +347,7 @@ index 3873679461bb8e21b39aa308a33790222c2f240d..93d20a9b715e8ee970834c3b62edf4cb
        </ThemeProvider>
      );
    }
- 
+
    return (
      <ThemeProvider>
 +      <InstallPwaPrompt />
@@ -474,13 +474,13 @@ index 3b6615ff9ff0de94d53927faef54c332d674d511..f45032adf6a246990f2b036cd4bf2bee
 --- a/src/main.tsx
 +++ b/src/main.tsx
 @@ -1,9 +1,17 @@
- 
+
    import { createRoot } from "react-dom/client";
    import App from "./app/App.tsx";
    import "./styles/fonts.css";
    import "./styles/theme.css";
    import "./styles/tailwind.css";
- 
+
 +  if ("serviceWorker" in navigator) {
 +    window.addEventListener("load", () => {
 +      navigator.serviceWorker.register("/sw.js").catch((error) => {
@@ -490,6 +490,6 @@ index 3b6615ff9ff0de94d53927faef54c332d674d511..f45032adf6a246990f2b036cd4bf2bee
 +  }
 +
    createRoot(document.getElementById("root")!).render(<App />);
-   
- 
+
+
 )

@@ -303,6 +303,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingChats, setIsLoadingChats] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+  const [ongoingCategory, setOngoingCategory] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [usageLimitReached, setUsageLimitReached] = useState(false);
   const [showUsageLimitNotice, setShowUsageLimitNotice] = useState(false);
@@ -482,6 +483,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setError(null);
       const chat = await getChat(chatId);
       setCurrentChat(chat);
+      setOngoingCategory(chat.category);
     } catch (err) {
       console.error('Failed to load chat:', err);
       setError(handleApiError(err));
@@ -500,6 +502,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     if (onboardingIncomplete) return;
     setCurrentChat(null);
     setSelectedCategory(null);
+    setOngoingCategory(null);
     if (isMobileView) setMobileSidebarOpen(false);
   };
 
@@ -535,8 +538,29 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     setIsLoading(true);
     setError(null);
 
+    // Optimistically update UI to show user query immediately
+    const tempMessage = {
+      id: `temp-${Date.now()}`,
+      chatId: currentChat?.id || 'new',
+      role: 'user' as const,
+      content: userMessage,
+      metadata: null,
+      createdAt: new Date().toISOString()
+    };
+    setCurrentChat(prev => prev ? {
+      ...prev,
+      messages: [...(prev.messages || []), tempMessage]
+    } : {
+      id: 'temp',
+      title: 'New Chat',
+      category: null,
+      userId: 'temp',
+      createdAt: new Date().toISOString(),
+      messages: [tempMessage]
+    });
+
     try {
-      const allowPerspectiveOverrides = isFreeOrIntegratedPlan(currentPlanType);
+      const allowPerspectiveOverrides = true;
 
       if (!currentChat) {
         // Create new chat with optional category
@@ -570,7 +594,10 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         ]);
       } else {
         // Send message to existing chat
-        const updatedChat = await sendMessage(currentChat.id, { message: userMessage });
+        const updatedChat = await sendMessage(currentChat.id, {
+          message: userMessage,
+          ...(allowPerspectiveOverrides && ongoingCategory ? { perspective: ongoingCategory as ChatCategory } : {})
+        });
         setCurrentChat(updatedChat);
         if (updatedChat.usage) {
           setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: updatedChat.usage }));
@@ -1287,7 +1314,28 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               <h1 className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
                 {currentChat?.title || 'Ask ADZA'}
               </h1>
+              {currentChat && (
+                <select
+                  value={ongoingCategory || ''}
+                  onChange={(e) => setOngoingCategory(e.target.value || null)}
+                  className={`text-sm rounded-md px-2 py-1 ml-2 border outline-none ${
+                    theme === 'dark'
+                      ? 'bg-[#2d2e2f] border-neutral-700 text-neutral-300 focus:border-neutral-500'
+                      : 'bg-[#FBFFFB] border-neutral-200 text-neutral-700 focus:border-neutral-400'
+                  }`}
+                >
+                  <option value="">No perspective</option>
+                  {Object.values(CHAT_CATEGORIES).map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              )}
             </div>
+
+            <div className="flex items-center gap-2">
+              {usageSummary && (
+                <div className={`text-xs px-2 py-1 rounded-md ${theme === 'dark' ? 'bg-[#2d2e2f] text-neutral-300' : 'bg-neutral-100 text-neutral-700'}`}>{usageSummaryText}</div>
+              )}
 
             {/* Theme Toggle */}
             <button
@@ -1301,6 +1349,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 <Sun className="w-5 h-5 text-white" />
               )}
             </button>
+            </div>
           </div>
         </header>
 
