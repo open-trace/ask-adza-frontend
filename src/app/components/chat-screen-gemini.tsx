@@ -457,6 +457,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       try {
         const subscription = await getCurrentSubscription();
         setCurrentPlanType(subscription.planType ?? null);
+        setSubscriptionStatus(subscription);
       } catch (err) {
         console.error('Failed to load subscription details:', err);
       }
@@ -1009,6 +1010,30 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               )}
             </div>
 
+            {isMobileView && currentChat && (
+              <div className="mb-2 px-1">
+                <select
+                  value={ongoingCategory || ''}
+                  onChange={(e) => setOngoingCategory(e.target.value || null)}
+                  className={`w-full text-sm rounded-md px-2 py-1.5 border outline-none ${
+                    theme === 'dark'
+                      ? 'bg-[#2d2e2f] border-neutral-700 text-neutral-300 focus:border-neutral-500'
+                      : 'bg-[#FBFFFB] border-neutral-200 text-neutral-700 focus:border-neutral-400'
+                  }`}
+                >
+                  <option value="">No perspective</option>
+                  {Object.values(CHAT_CATEGORIES).map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {isMobileView && usageSummary && (
+              <div className={`mb-3 mx-1 text-xs px-2 py-1.5 rounded-md ${theme === 'dark' ? 'bg-[#2d2e2f] text-neutral-300' : 'bg-neutral-100 text-neutral-700'}`}>
+                {usageSummaryText}
+              </div>
+            )}
+
             <Button
               onClick={createNewChat}
               disabled={onboardingIncomplete}
@@ -1314,7 +1339,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               <h1 className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
                 {currentChat?.title || 'Ask ADZA'}
               </h1>
-              {currentChat && (
+              {!isMobileView && currentChat && (
                 <select
                   value={ongoingCategory || ''}
                   onChange={(e) => setOngoingCategory(e.target.value || null)}
@@ -1333,7 +1358,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
             </div>
 
             <div className="flex items-center gap-2">
-              {usageSummary && (
+              {!isMobileView && usageSummary && (
                 <div className={`text-xs px-2 py-1 rounded-md ${theme === 'dark' ? 'bg-[#2d2e2f] text-neutral-300' : 'bg-neutral-100 text-neutral-700'}`}>{usageSummaryText}</div>
               )}
 
