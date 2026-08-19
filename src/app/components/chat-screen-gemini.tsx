@@ -29,7 +29,10 @@ import {
   User as UserIcon,
   BadgeCheck,
   ReceiptText,
-  ArchiveRestore
+  ArchiveRestore,
+  ThumbsUp,
+  ThumbsDown,
+  Download
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
@@ -60,10 +63,12 @@ import {
   updateChatTitle,
   archiveChat,
   shareChat,
-  unarchiveChat
+  unarchiveChat,
+  submitMessageFeedback,
+  downloadArtifact
 } from '../../services/chat';
 import { ApiRequestError, handleApiError } from '../../services/api';
-import { CHAT_CATEGORIES } from '../../services/constants';
+import { CHAT_CATEGORIES, API_BASE_URL } from '../../services/constants';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } from '../../services/subscription';
 import { cancelSubscription, confirmPayment, upgradeSubscription } from '../../services/payment';
 import type { BillingFrequency, User, Chat as ChatType, ChatListItem, Citation, CurrentSubscription, Message, PaymentUpgradeResponse, SubscriptionPlan, UsageSummary } from '../../services/types';
@@ -267,6 +272,106 @@ const suggestionPrompts = [
     ]
   }
 ];
+
+function AcfBadge({ acf }: { acf: any }) {
+  if (!acf) return null;
+  return (
+    <div title={acf.explanation} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-xs text-neutral-700 dark:text-neutral-300 mb-2 cursor-help border border-neutral-300 dark:border-neutral-600">
+      <span className="font-medium">{acf.band_label}</span>
+      <span className="opacity-70 text-[10px]">ⓘ</span>
+    </div>
+  );
+}
+
+function MessageFeedback({ messageId, initialFeedback }: { messageId: string, initialFeedback: any }) {
+  const [feedback, setFeedback] = useState<any>(initialFeedback);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleFeedback = async (score: 1 | 0) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const result = await submitMessageFeedback(messageId, score);
+      setFeedback(result.feedback);
+    } catch (e) {
+      const msg = handleApiError(e);
+      if (e instanceof ApiRequestError && e.status !== 503) {
+        // fail silently for validation/auth errors
+      } else {
+        alert(msg);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2 mt-2">
+      <button 
+        onClick={() => handleFeedback(1)} 
+        disabled={isSubmitting}
+        className={`p-1.5 rounded-md hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors ${feedback?.score === 1 ? 'text-[#166616] dark:text-[#9eff9c] bg-neutral-200 dark:bg-neutral-800' : 'text-neutral-500'}`}
+      >
+        <ThumbsUp className="w-4 h-4" />
+      </button>
+      <button 
+        onClick={() => handleFeedback(0)} 
+        disabled={isSubmitting}
+        className={`p-1.5 rounded-md hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors ${feedback?.score === 0 ? 'text-[#166616] dark:text-[#9eff9c] bg-neutral-200 dark:bg-neutral-800' : 'text-neutral-500'}`}
+      >
+        <ThumbsDown className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+function MessageArtifacts({ messageId, artifacts }: { messageId: string, artifacts: any[] }) {
+  const [isDownloading, setIsDownloading] = useState<Record<string, boolean>>({});
+
+  const handleDownload = async (artifactId: string, filename: string) => {
+    setIsDownloading(prev => ({ ...prev, [artifactId]: true }));
+    try {
+      const blob = await downloadArtifact(messageId, artifactId);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (e) {
+      const msg = handleApiError(e);
+      if (e instanceof ApiRequestError && e.status === 410) {
+        alert("This export has expired. Please ask ADZA to generate the export again.");
+      } else {
+        alert("Failed to download artifact: " + msg);
+      }
+    } finally {
+      setIsDownloading(prev => ({ ...prev, [artifactId]: false }));
+    }
+  };
+
+  if (!artifacts || artifacts.length === 0) return null;
+  return (
+    <div className="mt-3 space-y-2">
+      <p className="text-xs font-semibold text-[#166616] dark:text-[#9eff9c]">Downloads</p>
+      <div className="flex flex-wrap gap-2">
+        {artifacts.map((a) => (
+          <button
+            key={a.id}
+            onClick={() => handleDownload(a.id, a.filename)}
+            disabled={isDownloading[a.id]}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#26272b] hover:bg-neutral-50 dark:hover:bg-neutral-800 text-xs font-medium transition-colors disabled:opacity-50"
+          >
+            {isDownloading[a.id] ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+            <span>{a.filename}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscriptionActivated, onboardingIncomplete, user }: ChatScreenProps) {
   const { theme, toggleTheme } = useTheme();
@@ -1528,9 +1633,12 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                               : 'bg-[#FBFFFB] text-neutral-900 border border-neutral-200'
                         }`}
                       >
+                        {msg.role === 'assistant' && <AcfBadge acf={msg.metadata?.acf} />}
                         {renderMessageContent(msg.content, getMessageCitations(msg))}
                       </div>
                       <MessageCitations citations={getMessageCitations(msg)} theme={theme} />
+                      {msg.role === 'assistant' && <MessageArtifacts messageId={msg.id} artifacts={msg.metadata?.artifacts ?? []} />}
+                      {msg.role === 'assistant' && <MessageFeedback messageId={msg.id} initialFeedback={msg.metadata?.feedback} />}
                     </div>
                   </div>
                 ))}

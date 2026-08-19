@@ -78,3 +78,23 @@ export const getQAHistory = async (): Promise<QAHistoryItem[]> => {
   const response = await apiClient.get<QAHistoryItem[]>('/prompts');
   return response.data;
 };
+
+export const submitMessageFeedback = async (
+  messageId: string, 
+  score: 1 | 0, 
+  comment?: string
+): Promise<SuccessResponse & { feedback: import('./types').FeedbackMetadata }> => {
+  const response = await apiClient.post<SuccessResponse & { feedback: import('./types').FeedbackMetadata }>(
+    `/chats/messages/${messageId}/feedback`,
+    { score, comment }
+  );
+  return response.data;
+};
+
+export const downloadArtifact = async (messageId: string, artifactId: string): Promise<Blob> => {
+  const response = await apiClient.get<Blob>(
+    `/chats/messages/${messageId}/artifacts/${artifactId}/download`,
+    { responseType: 'blob' }
+  );
+  return response.data;
+};

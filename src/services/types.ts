@@ -75,8 +75,34 @@ export interface Citation {
   url?: string | null;
 }
 
+export interface AcfMetadata {
+  band: "very_strong" | "strong" | "moderate" | "limited" | "low" | "no_evidence";
+  band_label: string;
+  score: number;
+  explanation: string;
+}
+
+export interface ArtifactMetadata {
+  id: string;
+  kind: "csv" | "chart" | "docx" | "pdf" | "html";
+  filename: string;
+  mime_type: string;
+  summary: string;
+  citation_ids: number[];
+  byte_size: number;
+}
+
+export interface FeedbackMetadata {
+  score: 1 | 0;
+  comment: string | null;
+  submittedAt: string;
+}
+
 export interface MessageMetadata {
   citations?: Citation[];
+  acf?: AcfMetadata;
+  artifacts?: ArtifactMetadata[];
+  feedback?: FeedbackMetadata;
   [key: string]: unknown;
 }
 

@@ -63,6 +63,17 @@ const formatContent = (text: string, citations: any[]) => {
   ));
 };
 
+const renderAcf = (message: any) => {
+  const acf = message?.metadata?.acf;
+  if (!acf) return null;
+  return (
+    <div title={acf.explanation} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-xs text-neutral-700 dark:text-neutral-300 mb-2 cursor-help border border-neutral-300 dark:border-neutral-600">
+      <span className="font-medium">{acf.band_label}</span>
+      <span className="opacity-70 text-[10px]">ⓘ</span>
+    </div>
+  );
+};
+
 export function SharedChatPage({ shareToken }: { shareToken: string }) {
   const [chat, setChat] = useState<any>(null);
   const [error, setError] = useState('');
@@ -98,6 +109,7 @@ export function SharedChatPage({ shareToken }: { shareToken: string }) {
                       ? 'bg-[#166616] text-white border-[#166616]'
                       : 'bg-neutral-50 dark:bg-[#26272b] border-neutral-200 dark:border-neutral-700'
                   }`}>
+                    {m.role !== 'user' && renderAcf(m)}
                     {formatContent(m.content || '', getCitations(m))}
                     <Sources citations={getCitations(m)} />
                   </div>
