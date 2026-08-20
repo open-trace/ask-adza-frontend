@@ -110,7 +110,7 @@ export function PricingPage({ user }: { user: User }) {
           const localMonthlyEquivalentLabel = getLocalMonthlyEquivalentLabel(apiPlan, billingFrequency);
           const isFree = planType === 'Free';
           const validPlanType = isPlanType(planType) ? planType : 'Free';
-          const isSelectable = isFree;
+          const isSelectable = true;
           return <article key={planType} className={`flex h-full flex-col rounded-3xl border p-6 shadow-sm dark:shadow-2xl md:p-7 ${isFree ? 'border-[#166616]/30 bg-gradient-to-b from-[#eef8ee] to-white dark:from-[#1a2b1f] dark:to-[#12171a]' : 'border-neutral-200 bg-white dark:border-white/15 dark:bg-white/5'}`}>
             <div className="flex items-start justify-between gap-3">
               <p className="text-2xl font-semibold">{content.displayName}</p>
