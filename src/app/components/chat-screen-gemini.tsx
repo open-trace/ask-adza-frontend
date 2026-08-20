@@ -193,26 +193,46 @@ const isMonthlyUsageLimitError = (error: unknown): error is ApiRequestError => {
     || (message.includes('monthly') && mentionsUsageLimit);
 };
 
-function MessageCitations({ citations, theme }: { citations: Citation[]; theme: string }) {
+function MessageCitations({ citations }: { citations: Citation[]; theme: string }) {
   if (citations.length === 0) return null;
 
-  return <div className={`rounded-2xl border px-4 py-3 text-xs ${theme === 'dark' ? 'border-neutral-800 bg-[#1a1b1d] text-neutral-300' : 'border-neutral-200 bg-white text-neutral-700'}`}>
-    <p className="mb-2 font-semibold text-[#166616] dark:text-[#9eff9c]">Sources</p>
-    <ol className="space-y-2">
-      {citations.map((citation) => (
-        <li id={`source-${citation.id}`} key={`${citation.id}-${citation.text}`} className="scroll-mt-24 flex gap-2">
-          <span className="shrink-0 font-semibold">[{citation.id}]</span>
-          {citation.url ? (
-            <a href={citation.url} target="_blank" rel="noopener noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c] dark:hover:text-[#c8ffc7]">
-              {citation.text}
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {citations.map((citation) => {
+        const shortName = getShortCitationName(citation.text);
+        
+        const content = (
+          <span className="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors flex items-center justify-center text-center leading-none
+            dark:bg-[#1a1b1d] dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800
+            bg-neutral-100 border-neutral-200 text-neutral-700 hover:bg-neutral-200"
+          >
+            {shortName}
+          </span>
+        );
+
+        if (citation.url) {
+          return (
+            <a 
+              key={`${citation.id}-${citation.text}`}
+              href={citation.url} 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="no-underline"
+              title={citation.text}
+            >
+              {content}
             </a>
-          ) : (
-            <span className="break-words">{citation.text}</span>
-          )}
-        </li>
-      ))}
-    </ol>
-  </div>;
+          );
+        }
+
+        return (
+          <div key={`${citation.id}-${citation.text}`} title={citation.text}>
+            {content}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 const suggestionPrompts = [
@@ -273,12 +293,30 @@ const suggestionPrompts = [
   }
 ];
 
+const getShortCitationName = (text: string): string => {
+  if (!text) return '';
+  if (text.length <= 25) return text;
+  
+  const delimiters = [':', '.', ' - ', ' ('];
+  for (const delimiter of delimiters) {
+    const parts = text.split(delimiter);
+    if (parts.length > 1) {
+      const candidate = parts[0].trim();
+      if (candidate.length > 0 && candidate.length <= 40) {
+        return candidate;
+      }
+    }
+  }
+  
+  return text.substring(0, 30) + '...';
+};
+
 function AcfBadge({ acf }: { acf: any }) {
   if (!acf) return null;
   return (
-    <div title={acf.explanation} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-xs text-neutral-700 dark:text-neutral-300 mb-2 cursor-help border border-neutral-300 dark:border-neutral-600">
-      <span className="font-medium">{acf.band_label}</span>
-      <span className="opacity-70 text-[10px]">ⓘ</span>
+    <div title={acf.explanation} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#166616]/10 dark:bg-[#166616]/20 text-xs font-medium text-[#166616] dark:text-[#9eff9c] mt-4 mb-2 cursor-help border border-[#166616]/20 dark:border-[#9eff9c]/20">
+      <div className="w-1.5 h-1.5 rounded-full bg-[#166616] dark:bg-[#9eff9c]" />
+      <span>Confidence: {acf.band_label}</span>
     </div>
   );
 }
@@ -1633,10 +1671,16 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                               : 'bg-[#FBFFFB] text-neutral-900 border border-neutral-200'
                         }`}
                       >
-                        {msg.role === 'assistant' && <AcfBadge acf={msg.metadata?.acf} />}
                         {renderMessageContent(msg.content, getMessageCitations(msg))}
+                        
+                        {msg.role === 'assistant' && (
+                          <>
+                            <AcfBadge acf={msg.metadata?.acf} />
+                            <MessageCitations citations={getMessageCitations(msg)} theme={theme} />
+                          </>
+                        )}
                       </div>
-                      <MessageCitations citations={getMessageCitations(msg)} theme={theme} />
+                      
                       {msg.role === 'assistant' && <MessageArtifacts messageId={msg.id} artifacts={msg.metadata?.artifacts ?? []} />}
                       {msg.role === 'assistant' && <MessageFeedback messageId={msg.id} initialFeedback={msg.metadata?.feedback} />}
                     </div>

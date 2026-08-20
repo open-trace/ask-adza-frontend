@@ -31,26 +31,62 @@ const getCitations = (message: any) => {
   return Array.isArray(citations) ? citations.filter((citation) => citation?.text) : [];
 };
 
+const getShortCitationName = (text: string): string => {
+  if (!text) return '';
+  if (text.length <= 25) return text;
+  
+  const delimiters = [':', '.', ' - ', ' ('];
+  for (const delimiter of delimiters) {
+    const parts = text.split(delimiter);
+    if (parts.length > 1) {
+      const candidate = parts[0].trim();
+      if (candidate.length > 0 && candidate.length <= 40) {
+        return candidate;
+      }
+    }
+  }
+  
+  return text.substring(0, 30) + '...';
+};
+
 function Sources({ citations }: { citations: any[] }) {
   if (citations.length === 0) return null;
 
   return (
-    <div className="mt-3 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-700 dark:border-neutral-700 dark:bg-[#1e1f20] dark:text-neutral-300">
-      <p className="mb-2 font-semibold text-[#166616] dark:text-[#9eff9c]">Sources</p>
-      <ol className="space-y-1.5">
-        {citations.map((citation) => (
-          <li id={`source-${citation.id}`} key={`${citation.id}-${citation.text}`} className="scroll-mt-24 flex gap-2">
-            <span className="shrink-0 font-semibold">[{citation.id}]</span>
-            {citation.url ? (
-              <a href={citation.url} target="_blank" rel="noopener noreferrer" className="break-words text-[#166616] underline underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c]">
-                {citation.text}
-              </a>
-            ) : (
-              <span className="break-words">{citation.text}</span>
-            )}
-          </li>
-        ))}
-      </ol>
+    <div className="mt-2 flex flex-wrap gap-2">
+      {citations.map((citation) => {
+        const shortName = getShortCitationName(citation.text);
+        
+        const content = (
+          <span className="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors flex items-center justify-center text-center leading-none
+            dark:bg-[#1a1b1d] dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800
+            bg-neutral-100 border-neutral-200 text-neutral-700 hover:bg-neutral-200"
+          >
+            {shortName}
+          </span>
+        );
+
+        if (citation.url) {
+          return (
+            <a 
+              key={`${citation.id}-${citation.text}`}
+              href={citation.url} 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="no-underline"
+              title={citation.text}
+            >
+              {content}
+            </a>
+          );
+        }
+
+        return (
+          <div key={`${citation.id}-${citation.text}`} title={citation.text}>
+            {content}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -67,9 +103,9 @@ const renderAcf = (message: any) => {
   const acf = message?.metadata?.acf;
   if (!acf) return null;
   return (
-    <div title={acf.explanation} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-xs text-neutral-700 dark:text-neutral-300 mb-2 cursor-help border border-neutral-300 dark:border-neutral-600">
-      <span className="font-medium">{acf.band_label}</span>
-      <span className="opacity-70 text-[10px]">ⓘ</span>
+    <div title={acf.explanation} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#166616]/10 dark:bg-[#166616]/20 text-xs font-medium text-[#166616] dark:text-[#9eff9c] mt-4 mb-2 cursor-help border border-[#166616]/20 dark:border-[#9eff9c]/20">
+      <div className="w-1.5 h-1.5 rounded-full bg-[#166616] dark:bg-[#9eff9c]" />
+      <span>Confidence: {acf.band_label}</span>
     </div>
   );
 };
@@ -109,9 +145,13 @@ export function SharedChatPage({ shareToken }: { shareToken: string }) {
                       ? 'bg-[#166616] text-white border-[#166616]'
                       : 'bg-neutral-50 dark:bg-[#26272b] border-neutral-200 dark:border-neutral-700'
                   }`}>
-                    {m.role !== 'user' && renderAcf(m)}
                     {formatContent(m.content || '', getCitations(m))}
-                    <Sources citations={getCitations(m)} />
+                    {m.role !== 'user' && (
+                      <>
+                        {renderAcf(m)}
+                        <Sources citations={getCitations(m)} />
+                      </>
+                    )}
                   </div>
                 </div>
               ))}
