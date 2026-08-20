@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { loadStripe } from '@stripe/stripe-js';
+import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
+import { loadStripe, type Stripe } from '@stripe/stripe-js';
 import {
   Send,
   Menu,
@@ -73,6 +74,47 @@ import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } fr
 import { cancelSubscription, confirmPayment, upgradeSubscription } from '../../services/payment';
 import type { BillingFrequency, User, Chat as ChatType, ChatListItem, Citation, CurrentSubscription, Message, PaymentUpgradeResponse, SubscriptionPlan, UsageSummary } from '../../services/types';
 import { BILLING_FREQUENCIES, PLAN_CONTENT, PLAN_ORDER, formatCurrency, formatQueryLimit, formatUsageSummary, getCurrencyForCountry, isPlanType, type PlanType } from './pricing-data';
+
+function UpgradePaymentForm({ intent, onActivated, setError, setSuccess, setSubmitting }: { intent: PaymentUpgradeResponse; onActivated: () => Promise<void>; setError: (message: string | null) => void; setSuccess: (message: string | null) => void; setSubmitting: (submitting: boolean) => void }) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [confirming, setConfirming] = useState(false);
+
+  const confirm = async () => {
+    if (!stripe || !elements || !intent.clientSecret || !intent.paymentIntentId) return;
+    setConfirming(true);
+    setSubmitting(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const result = await stripe.confirmPayment({ elements, redirect: 'if_required' });
+      if (result.error) throw new Error(result.error.message || 'Payment confirmation failed.');
+
+      try {
+        await confirmPayment(intent.paymentIntentId);
+      } catch (confirmError) {
+        const subscription = await getCurrentSubscription().catch(() => null);
+        const isActive = subscription?.isActive === true || subscription?.status?.toLowerCase() === 'active' || subscription?.status?.toLowerCase() === 'past_due';
+        if (!isActive) throw confirmError;
+      }
+
+      setSuccess('Payment confirmed and subscription updated.');
+      await onActivated();
+    } catch (err) {
+      setError(handleApiError(err));
+    } finally {
+      setConfirming(false);
+      setSubmitting(false);
+    }
+  };
+
+  return <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-[#1a1b1d]">
+    <PaymentElement />
+    <Button type="button" disabled={!stripe || !elements || confirming} onClick={confirm} className="h-11 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">
+      {confirming ? 'Confirming payment...' : 'Confirm upgrade payment'}
+    </Button>
+  </div>;
+}
 
 interface ChatScreenProps {
   onLogout: () => void;
@@ -475,6 +517,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [selectedUpgradePlan, setSelectedUpgradePlan] = useState('');
   const [selectedUpgradeBilling, setSelectedUpgradeBilling] = useState<BillingFrequency>('monthly');
   const [pendingUpgradePayment, setPendingUpgradePayment] = useState<PaymentUpgradeResponse | null>(null);
+  const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null);
 
   const [updateName, setUpdateName] = useState('');
   const [updateEmail, setUpdateEmail] = useState('');
@@ -838,6 +881,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       const response = await upgradeSubscription(planType, selectedUpgradeBilling);
       if (response.status === 'pending_payment' && response.clientSecret && response.paymentIntentId) {
         setPendingUpgradePayment(response);
+        if (response.publishableKey) {
+          setStripePromise(loadStripe(response.publishableKey));
+        }
         setSettingsStatus(response.message || 'Confirm payment to complete this subscription change.');
         return;
       }
@@ -851,32 +897,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     }
   };
 
-  const handleConfirmUpgradePayment = async () => {
-    if (!pendingUpgradePayment?.clientSecret || !pendingUpgradePayment.paymentIntentId) return;
-    try {
-      setIsSettingsSubmitting(true);
-      setSettingsError(null);
-      if (!pendingUpgradePayment.publishableKey) throw new Error('Stripe publishable key is missing.');
-      const stripe = await loadStripe(pendingUpgradePayment.publishableKey);
-      if (!stripe) throw new Error('Unable to load Stripe.');
-      const result = await stripe.confirmCardPayment(pendingUpgradePayment.clientSecret);
-      if (result.error) throw new Error(result.error.message || 'Payment confirmation failed.');
-      try {
-        await confirmPayment(pendingUpgradePayment.paymentIntentId);
-      } catch (confirmError) {
-        const subscription = await getCurrentSubscription().catch(() => null);
-        if (!isAllowedActiveStatus(subscription)) throw confirmError;
-      }
-      setSettingsStatus('Payment confirmed and subscription updated.');
-      setPendingUpgradePayment(null);
-      setSelectedUpgradePlan('');
-      await loadSubscriptionDetails();
-    } catch (err) {
-      setSettingsError(handleApiError(err));
-    } finally {
-      setIsSettingsSubmitting(false);
-    }
-  };
 
   const handleCancelPlan = async () => {
     if (!confirm('Cancel your Ask ADZA subscription?')) return;
@@ -2087,11 +2107,26 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                   <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan || isSettingsSubmitting} className="bg-[#166616] text-white hover:bg-[#115411]">{isSettingsSubmitting ? 'Processing...' : 'Upgrade / change plan'}</Button>
                   <Button type="button" variant="outline" onClick={handleCancelPlan} disabled={isSettingsSubmitting} className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30">Cancel subscription</Button>
                 </div>
-                {pendingUpgradePayment && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200">
-                  <p className="font-semibold">Payment confirmation required</p>
-                  <p>Stripe requires confirmation before this plan or billing-frequency change is active.</p>
-                  <Button type="button" onClick={handleConfirmUpgradePayment} disabled={isSettingsSubmitting} className="mt-3 bg-[#166616] text-white hover:bg-[#115411]">Confirm upgrade payment</Button>
-                </div>}
+                {pendingUpgradePayment && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200">
+                    <p className="font-semibold mb-2">Payment confirmation required</p>
+                    <p className="mb-4">Stripe requires confirmation before this plan or billing-frequency change is active.</p>
+                    {stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: pendingUpgradePayment.clientSecret }}>
+                      <UpgradePaymentForm
+                        intent={pendingUpgradePayment}
+                        onActivated={async () => {
+                          setSettingsStatus('Payment confirmed and subscription updated.');
+                          setPendingUpgradePayment(null);
+                          setSelectedUpgradePlan('');
+                          await loadSubscriptionDetails();
+                        }}
+                        setError={(err) => setSettingsError(err)}
+                        setSuccess={(msg) => setSettingsStatus(msg)}
+                        setSubmitting={setIsSettingsSubmitting}
+                      />
+                    </Elements>}
+                  </div>
+                )}
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">Active subscriptions keep access until expiry when cancelled. Past-due subscriptions end immediately if cancelled.</p>
               </div>
             </section>
