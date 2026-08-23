@@ -33,7 +33,8 @@ import {
   ArchiveRestore,
   ThumbsUp,
   ThumbsDown,
-  Download
+  Download,
+  Lock
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
@@ -453,6 +454,48 @@ function MessageArtifacts({ messageId, artifacts }: { messageId: string, artifac
   );
 }
 
+function PerspectiveDropdown({ 
+  value, 
+  onChange, 
+  availablePerspectives 
+}: { 
+  value: string | null; 
+  onChange: (val: string) => void; 
+  availablePerspectives: string[] 
+}) {
+  const { theme } = useTheme();
+  
+  if (availablePerspectives.length <= 1) {
+    const lockedValue = availablePerspectives[0] || 'Farmers';
+    return (
+      <div className={`text-sm px-3 py-1.5 rounded-full border ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-neutral-400' : 'bg-neutral-100 border-neutral-200 text-neutral-500'} cursor-not-allowed opacity-80 flex items-center gap-1.5 min-w-max`} title="Restricted to your subscribed plan">
+        <Lock className="w-3.5 h-3.5" />
+        {lockedValue}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative min-w-max">
+      <select
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+        className={`text-sm rounded-full pl-3 pr-8 py-1.5 border outline-none cursor-pointer appearance-none w-full ${
+          theme === 'dark'
+            ? 'bg-[#1e1f20] border-neutral-700 text-white focus:border-[#9eff9c]'
+            : 'bg-[#FBFFFB] border-neutral-300 text-neutral-900 focus:border-[#166616]'
+        }`}
+      >
+        <option value="" disabled>Select perspective</option>
+        {availablePerspectives.map((p) => (
+          <option key={p} value={p}>{p}</option>
+        ))}
+      </select>
+      <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-50" />
+    </div>
+  );
+}
+
 export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscriptionActivated, onboardingIncomplete, user }: ChatScreenProps) {
   const { theme, toggleTheme } = useTheme();
 
@@ -487,7 +530,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [message, setMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingChats, setIsLoadingChats] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [ongoingCategory, setOngoingCategory] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [usageLimitReached, setUsageLimitReached] = useState(false);
@@ -535,6 +577,12 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const desktopSidebarWidthClass = desktopSidebarExpanded ? 'w-64' : 'w-[72px]';
 
   const subscriptionPlanType = String(subscriptionStatus?.planType || subscriptionStatus?.plan || '');
+  const availablePerspectives = useMemo(() => {
+    if (subscriptionPlanType === 'Free' || subscriptionPlanType === 'Integrated') {
+      return Object.values(CHAT_CATEGORIES);
+    }
+    return [subscriptionPlanType];
+  }, [subscriptionPlanType]);
   const subscriptionBillingFrequency = String(subscriptionStatus?.billingFrequency || 'monthly');
   const subscriptionPriceValue = subscriptionStatus?.price ?? subscriptionStatus?.currentPrice;
   const subscriptionPrice = typeof subscriptionPriceValue === 'number' ? subscriptionPriceValue : Number(subscriptionPriceValue);
@@ -679,7 +727,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
   const handleChatSelect = (chatId: string) => {
     loadChat(chatId);
-    setSelectedCategory(null);
+
     if (isMobileView) {
       setMobileSidebarOpen(false);
     }
@@ -688,7 +736,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const createNewChat = () => {
     if (onboardingIncomplete) return;
     setCurrentChat(null);
-    setSelectedCategory(null);
+
     setOngoingCategory(null);
     if (isMobileView) setMobileSidebarOpen(false);
   };
@@ -713,7 +761,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     }
   };
 
-  const handleSendMessage = async (e: React.FormEvent, categoryIndex?: number) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (onboardingIncomplete || !message.trim() || isLoading || usageLimitReached) {
       if (usageLimitReached) setShowUsageLimitNotice(true);
@@ -724,6 +772,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     setMessage('');
     setIsLoading(true);
     setError(null);
+
+    const effectivePerspective = ongoingCategory || availablePerspectives[0] || 'Farmers';
 
     // Optimistically update UI to show user query immediately
     const tempMessage = {
@@ -750,14 +800,10 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       const allowPerspectiveOverrides = true;
 
       if (!currentChat) {
-        // Create new chat with optional category
-        const category = categoryIndex !== undefined
-          ? suggestionPrompts[categoryIndex].category
-          : undefined;
-
+        // Create new chat
         const newChat = await createChat({
           message: userMessage,
-          ...(allowPerspectiveOverrides && category ? { perspective: category } : {})
+          ...(allowPerspectiveOverrides && effectivePerspective ? { perspective: effectivePerspective } : {})
         });
 
         setCurrentChat(newChat);
@@ -783,7 +829,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         // Send message to existing chat
         const updatedChat = await sendMessage(currentChat.id, {
           message: userMessage,
-          ...(allowPerspectiveOverrides && ongoingCategory ? { perspective: ongoingCategory as ChatCategory } : {})
+          ...(allowPerspectiveOverrides && effectivePerspective ? { perspective: effectivePerspective as ChatCategory } : {})
         });
         setCurrentChat(updatedChat);
         if (updatedChat.usage) {
@@ -820,17 +866,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setError(message);
     } finally {
       setIsLoading(false);
-      setSelectedCategory(null);
+
     }
   };
 
-  const handleSuggestionClick = (prompt: string) => {
-    if (usageLimitReached) {
-      setShowUsageLimitNotice(true);
-      return;
-    }
-    setMessage(prompt);
-  };
+
 
   const handleViewPlans = () => {
     window.location.href = '/pricing';
@@ -1173,24 +1213,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               )}
             </div>
 
-            {isMobileView && currentChat && (
-              <div className="mb-2 px-1">
-                <select
-                  value={ongoingCategory || ''}
-                  onChange={(e) => setOngoingCategory(e.target.value || null)}
-                  className={`w-full text-sm rounded-md px-2 py-1.5 border outline-none ${
-                    theme === 'dark'
-                      ? 'bg-[#2d2e2f] border-neutral-700 text-neutral-300 focus:border-neutral-500'
-                      : 'bg-[#FBFFFB] border-neutral-200 text-neutral-700 focus:border-neutral-400'
-                  }`}
-                >
-                  <option value="">No perspective</option>
-                  {Object.values(CHAT_CATEGORIES).map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-            )}
+
             {isMobileView && usageSummary && (
               <div className={`mb-3 mx-1 text-xs px-2 py-1.5 rounded-md ${theme === 'dark' ? 'bg-[#2d2e2f] text-neutral-300' : 'bg-neutral-100 text-neutral-700'}`}>
                 {usageSummaryText}
@@ -1502,22 +1525,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               <h1 className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
                 {currentChat?.title || 'Ask ADZA'}
               </h1>
-              {!isMobileView && currentChat && (
-                <select
-                  value={ongoingCategory || ''}
-                  onChange={(e) => setOngoingCategory(e.target.value || null)}
-                  className={`text-sm rounded-md px-2 py-1 ml-2 border outline-none ${
-                    theme === 'dark'
-                      ? 'bg-[#2d2e2f] border-neutral-700 text-neutral-300 focus:border-neutral-500'
-                      : 'bg-[#FBFFFB] border-neutral-200 text-neutral-700 focus:border-neutral-400'
-                  }`}
-                >
-                  <option value="">No perspective</option>
-                  {Object.values(CHAT_CATEGORIES).map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              )}
             </div>
 
             <div className="flex items-center gap-2">
@@ -1592,75 +1599,50 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
           <div className="max-w-5xl mx-auto px-4 py-8">
             {!currentChat || currentChat.messages?.length === 0 ? (
               // Empty State
-              <div className="space-y-8 pt-12">
+              <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-8">
                 <div className="text-center space-y-3">
-                  <div className="flex items-center justify-center gap-2 mb-2">
-                    
-                  </div>
-                  <h2 className={`text-4xl ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
-                    Hi {userName}, how can I help you today?
+                  <h2 className={`text-4xl sm:text-5xl font-medium tracking-tight ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#166616] to-[#52CC52]">Hello, {userName}</span>
                   </h2>
+                  <p className={`text-lg sm:text-xl ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>
+                    How can ADZA assist your agricultural operations today?
+                  </p>
                 </div>
 
-                {/* Suggestion Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4 mt-8">
-                  {selectedCategory === null ? (
-                    suggestionPrompts.map((suggestion, index) => (
-                      <button
-                        key={index}
-                        onClick={() => setSelectedCategory(index)}
-                        className={`p-4 rounded-xl border text-left transition-all hover:shadow-md ${
-                          theme === 'dark'
-                            ? 'bg-[#1e1f20] border-neutral-800 hover:border-neutral-700'
-                            : 'bg-[#FBFFFB] border-neutral-200 hover:border-[#166616]/30'
-                        } ${
-                          suggestionPrompts.length % 2 !== 0 && index === suggestionPrompts.length - 1
-                            ? 'sm:col-span-2 sm:mx-auto sm:w-[calc(50%-0.5rem)]'
-                            : ''
-                        }`}
-                      >
-                        <div className={`text-sm font-medium mb-2 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
-                          {suggestion.title}
-                        </div>
-                        <div className={`text-xs leading-relaxed ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
-                          {suggestion.description}
-                        </div>
-                      </button>
-                    ))
-                  ) : (
-                    <>
-                      <div className="col-span-full mb-2">
-                        <button
-                          onClick={() => setSelectedCategory(null)}
-                          className={`text-sm flex items-center gap-1 ${theme === 'dark' ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-neutral-900'}`}
-                        >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                          </svg>
-                          Back to categories
-                        </button>
-                        <h3 className={`text-xl mt-3 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
-                          {suggestionPrompts[selectedCategory].title}
-                        </h3>
+                <div className="w-full max-w-3xl px-4">
+                  <form onSubmit={handleSendMessage} className="relative">
+                    <div className={`flex flex-col sm:flex-row sm:items-center gap-2 rounded-3xl border shadow-sm ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-[#FBFFFB] border-neutral-300'} px-4 py-3 sm:py-2 focus-within:border-[#166616] focus-within:ring-1 focus-within:ring-[#166616] transition-all`}>
+                      <div className="flex-1 flex items-center gap-2">
+                        <Search className={`w-5 h-5 ml-2 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-400'}`} />
+                        <input
+                          type="text"
+                          value={message}
+                          onChange={(e) => setMessage(e.target.value)}
+                          placeholder="Ask anything about African agriculture..."
+                          className={`flex-1 bg-transparent border-none outline-none py-2 ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'}`}
+                          disabled={sendingDisabled}
+                        />
                       </div>
-
-                      {suggestionPrompts[selectedCategory].questions.map((question, qIndex) => (
+                      <div className="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 pt-3 sm:pt-0 mt-2 sm:mt-0 border-neutral-200 dark:border-neutral-800">
+                        <PerspectiveDropdown 
+                          value={ongoingCategory} 
+                          onChange={(val) => setOngoingCategory(val)} 
+                          availablePerspectives={availablePerspectives} 
+                        />
                         <button
-                          key={qIndex}
-                          onClick={() => handleSuggestionClick(question)}
-                          className={`p-4 rounded-xl border text-left transition-all hover:shadow-md ${
-                            theme === 'dark'
-                              ? 'bg-[#1e1f20] border-neutral-800 hover:border-[#166616]'
-                              : 'bg-[#FBFFFB] border-neutral-200 hover:border-[#166616]'
-                          }`}
+                          type="submit"
+                          disabled={!message.trim() || sendingDisabled}
+                          className="p-2.5 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
                         >
-                          <div className={`text-sm ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-800'}`}>
-                            {question}
-                          </div>
+                          {isLoading ? (
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                          ) : (
+                            <Send className="w-5 h-5" />
+                          )}
                         </button>
-                      ))}
-                    </>
-                  )}
+                      </div>
+                    </div>
+                  </form>
                 </div>
               </div>
             ) : (
@@ -1736,46 +1718,57 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         </main>
 
         {/* Input Area */}
-        <div className={`sticky bottom-0 ${theme === 'dark' ? 'bg-[#131314]' : 'bg-white'} border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'}`}>
-          <div className="max-w-3xl mx-auto px-4 py-4">
-            <form onSubmit={(e) => handleSendMessage(e, selectedCategory ?? undefined)} className="relative">
-              <div className={`flex items-end gap-2 rounded-3xl border ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-[#FBFFFB] border-neutral-300'} px-4 py-3 focus-within:border-[#166616] transition-colors`}>
-                <input
-                  type="text"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Ask anything about African agriculture..."
-                  className={`flex-1 bg-transparent border-none outline-none ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'}`}
-                  disabled={sendingDisabled}
-                />
-                <button
-                  type="submit"
-                  disabled={!message.trim() || sendingDisabled}
-                  className="p-2 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
-                >
-                  {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </form>
-            <p className={`text-xs text-center mt-3 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-500'}`}>
-              Ask ADZA can make mistakes. Verify important information.
-            </p>
-            {usageLimitReached && (
-              <p className={`text-xs text-center mt-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
-                Upgrade your plan or wait for your monthly reset to continue asking questions.
+        {currentChat && currentChat.messages && currentChat.messages.length > 0 && (
+          <div className={`sticky bottom-0 ${theme === 'dark' ? 'bg-[#131314]' : 'bg-white'} border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'}`}>
+            <div className="max-w-3xl mx-auto px-4 py-4">
+              <form onSubmit={handleSendMessage} className="relative">
+                <div className={`flex flex-col sm:flex-row sm:items-center gap-2 rounded-3xl border ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-[#FBFFFB] border-neutral-300'} px-4 py-3 sm:py-2 focus-within:border-[#166616] transition-colors`}>
+                  <div className="flex-1 flex items-center">
+                    <input
+                      type="text"
+                      value={message}
+                      onChange={(e) => setMessage(e.target.value)}
+                      placeholder="Ask anything about African agriculture..."
+                      className={`flex-1 bg-transparent border-none outline-none py-1 sm:py-2 ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'}`}
+                      disabled={sendingDisabled}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 pt-3 sm:pt-0 mt-2 sm:mt-0 border-neutral-200 dark:border-neutral-800">
+                    <PerspectiveDropdown 
+                      value={ongoingCategory} 
+                      onChange={(val) => setOngoingCategory(val)} 
+                      availablePerspectives={availablePerspectives} 
+                    />
+                    <button
+                      type="submit"
+                      disabled={!message.trim() || sendingDisabled}
+                      className="p-2 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
+                    >
+                      {isLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </form>
+              <p className={`text-xs text-center mt-3 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-500'}`}>
+                Ask ADZA can make mistakes. Verify important information.
               </p>
-            )}
-            {onboardingIncomplete && (
-              <p className={`text-xs text-center mt-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
-                Complete onboarding to start chatting.
-              </p>
-            )}
+              {usageLimitReached && (
+                <p className={`text-xs text-center mt-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                  Upgrade your plan or wait for your monthly reset to continue asking questions.
+                </p>
+              )}
+              {onboardingIncomplete && (
+                <p className={`text-xs text-center mt-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                  Complete onboarding to start chatting.
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
       {onboardingIncomplete && (
         <div className="absolute inset-0 z-30 pointer-events-none">
