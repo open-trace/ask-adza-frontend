@@ -37,7 +37,9 @@ import {
   Lock,
   Maximize2,
   Minimize2,
-  ArrowUp
+  ArrowUp,
+  Copy,
+  Check
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
@@ -390,7 +392,7 @@ function MessageFeedback({ messageId, initialFeedback }: { messageId: string, in
   }
 
   return (
-    <div className="flex items-center gap-2 mt-2">
+    <div className="flex items-center gap-2">
       <button 
         onClick={() => handleFeedback(1)} 
         disabled={isSubmitting}
@@ -496,6 +498,51 @@ function PerspectiveDropdown({
       </select>
       <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-50" />
     </div>
+  );
+}
+
+function CopyButton({ content, theme }: { content: string, theme: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(content);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } else {
+        throw new Error('Clipboard API not available');
+      }
+    } catch (err) {
+      console.error('Failed to copy text', err);
+      // Fallback
+      const textArea = document.createElement('textarea');
+      textArea.value = content;
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch (e) {
+        console.error('Fallback copy failed', e);
+      }
+      document.body.removeChild(textArea);
+    }
+  };
+
+  return (
+    <button
+      onClick={handleCopy}
+      className={`p-1.5 rounded-md transition-colors flex items-center justify-center ${
+        theme === 'dark' 
+          ? 'text-neutral-500 hover:text-neutral-300 hover:bg-neutral-800' 
+          : 'text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100'
+      }`}
+      title={copied ? "Copied!" : "Copy text"}
+    >
+      {copied ? <Check className="w-4 h-4 text-[#52CC52]" /> : <Copy className="w-4 h-4" />}
+    </button>
   );
 }
 
@@ -1774,8 +1821,19 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                         )}
                       </div>
                       
+                      {msg.role === 'user' && (
+                        <div className="flex justify-end mt-1">
+                          <CopyButton content={msg.content} theme={theme} />
+                        </div>
+                      )}
+                      
                       {msg.role === 'assistant' && <MessageArtifacts messageId={msg.id} artifacts={msg.metadata?.artifacts ?? []} />}
-                      {msg.role === 'assistant' && <MessageFeedback messageId={msg.id} initialFeedback={msg.metadata?.feedback} />}
+                      {msg.role === 'assistant' && (
+                        <div className="flex items-center gap-1 mt-2">
+                          <CopyButton content={msg.content} theme={theme} />
+                          <MessageFeedback messageId={msg.id} initialFeedback={msg.metadata?.feedback} />
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
