@@ -557,7 +557,7 @@ function ChatComposer({
           />
         )}
         
-        <div className={`flex flex-col gap-2 rounded-[28px] border shadow-sm ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-white border-neutral-200'} p-3 focus-within:border-[#166616] transition-all`}>
+        <div className={`flex flex-col gap-2 rounded-[28px] border shadow-sm ${theme === 'dark' ? 'bg-[#1e1f20] border-white/[0.08]' : 'bg-white border-black/[0.08]'} p-3 focus-within:border-[#166616] transition-all`}>
           
           <div className="relative w-full">
             <textarea
