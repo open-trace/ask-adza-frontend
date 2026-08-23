@@ -508,6 +508,7 @@ function ChatComposer({
   ongoingCategory,
   setOngoingCategory,
   availablePerspectives,
+  showGlow = false,
 }: {
   message: string;
   setMessage: (val: string) => void;
@@ -517,6 +518,7 @@ function ChatComposer({
   ongoingCategory: string | null;
   setOngoingCategory: (val: string) => void;
   availablePerspectives: string[];
+  showGlow?: boolean;
 }) {
   const { theme } = useTheme();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -543,15 +545,19 @@ function ChatComposer({
   };
 
   return (
-    <div className={`relative w-full ${isExpanded ? 'fixed inset-4 sm:inset-10 z-[100] flex flex-col justify-center max-w-4xl mx-auto' : ''}`}>
-      {isExpanded && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm -z-10 rounded-3xl" onClick={() => setIsExpanded(false)} />
-      )}
+    <div className={`relative w-full transition-all duration-200 z-10 ${isExpanded ? 'scale-[1.02]' : ''}`}>
       <form onSubmit={onSubmit} className="relative w-full">
         {/* Glow behind the composer */}
-        <div className="absolute -inset-1 -z-10 bg-[radial-gradient(circle_at_center,rgba(82,204,82,0.12)_0%,rgba(246,255,246,0.05)_50%,transparent_70%)] blur-xl rounded-3xl pointer-events-none" />
+        {showGlow && (
+          <div 
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[110%] h-[180%] sm:w-[120%] sm:h-[250%] -z-10 pointer-events-none rounded-[100px] blur-2xl" 
+            style={{
+              background: 'radial-gradient(circle at center, rgba(82, 204, 82, 0.15) 0%, rgba(82, 204, 82, 0.08) 35%, rgba(246, 255, 246, 0.02) 65%, transparent 75%)'
+            }}
+          />
+        )}
         
-        <div className={`flex flex-col gap-2 rounded-[28px] border shadow-sm ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-[#FBFFFB] border-neutral-300'} p-3 focus-within:border-[#166616] focus-within:ring-1 focus-within:ring-[#166616] transition-all`}>
+        <div className={`flex flex-col gap-2 rounded-[28px] border shadow-sm ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-white border-neutral-200'} p-3 focus-within:border-[#166616] transition-all`}>
           
           <div className="relative w-full">
             <textarea
@@ -560,7 +566,7 @@ function ChatComposer({
               onChange={(e) => setMessage(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ask anything about African agriculture..."
-              className={`w-full bg-transparent resize-none border-none outline-none px-3 py-2 ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'} ${isExpanded ? 'min-h-[400px]' : 'min-h-[44px]'}`}
+              className={`w-full bg-transparent resize-none border-none outline-none px-3 py-2 ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'} ${isExpanded ? 'min-h-[320px]' : 'min-h-[44px]'} transition-[min-height] duration-300 ease-in-out`}
               disabled={sendingDisabled}
               rows={1}
             />
@@ -576,15 +582,7 @@ function ChatComposer({
             )}
           </div>
 
-          <div className="flex items-center justify-between mt-1">
-            <button
-              type="button"
-              className={`p-2.5 rounded-full transition-colors ${theme === 'dark' ? 'hover:bg-neutral-800 text-neutral-400' : 'hover:bg-neutral-100 text-neutral-500'}`}
-              title="Add attachment"
-            >
-              <Plus className="w-5 h-5" />
-            </button>
-
+          <div className="flex items-center justify-end mt-1">
             <div className="flex items-center gap-2">
               <PerspectiveDropdown 
                 value={ongoingCategory} 
@@ -1734,6 +1732,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     ongoingCategory={ongoingCategory}
                     setOngoingCategory={(val) => setOngoingCategory(val)}
                     availablePerspectives={availablePerspectives}
+                    showGlow={true}
                   />
                 </div>
               </div>
