@@ -34,7 +34,10 @@ import {
   ThumbsUp,
   ThumbsDown,
   Download,
-  Lock
+  Lock,
+  Maximize2,
+  Minimize2,
+  ArrowUp
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
@@ -492,6 +495,118 @@ function PerspectiveDropdown({
         ))}
       </select>
       <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-50" />
+    </div>
+  );
+}
+
+function ChatComposer({
+  message,
+  setMessage,
+  onSubmit,
+  isLoading,
+  sendingDisabled,
+  ongoingCategory,
+  setOngoingCategory,
+  availablePerspectives,
+}: {
+  message: string;
+  setMessage: (val: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+  isLoading: boolean;
+  sendingDisabled: boolean;
+  ongoingCategory: string | null;
+  setOngoingCategory: (val: string) => void;
+  availablePerspectives: string[];
+}) {
+  const { theme } = useTheme();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [isMultiline, setIsMultiline] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (el) {
+      el.style.height = 'auto';
+      const newHeight = Math.min(el.scrollHeight, isExpanded ? 600 : 200);
+      el.style.height = `${newHeight}px`;
+      
+      // Calculate multiline (roughly > 1 line of text, assuming 24px line height + padding)
+      setIsMultiline(el.scrollHeight > 44);
+    }
+  }, [message, isExpanded]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      onSubmit(e as any);
+    }
+  };
+
+  return (
+    <div className={`relative w-full ${isExpanded ? 'fixed inset-4 sm:inset-10 z-[100] flex flex-col justify-center max-w-4xl mx-auto' : ''}`}>
+      {isExpanded && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm -z-10 rounded-3xl" onClick={() => setIsExpanded(false)} />
+      )}
+      <form onSubmit={onSubmit} className="relative w-full">
+        {/* Glow behind the composer */}
+        <div className="absolute -inset-1 -z-10 bg-[radial-gradient(circle_at_center,rgba(82,204,82,0.12)_0%,rgba(246,255,246,0.05)_50%,transparent_70%)] blur-xl rounded-3xl pointer-events-none" />
+        
+        <div className={`flex flex-col gap-2 rounded-[28px] border shadow-sm ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-[#FBFFFB] border-neutral-300'} p-3 focus-within:border-[#166616] focus-within:ring-1 focus-within:ring-[#166616] transition-all`}>
+          
+          <div className="relative w-full">
+            <textarea
+              ref={textareaRef}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask anything about African agriculture..."
+              className={`w-full bg-transparent resize-none border-none outline-none px-3 py-2 ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'} ${isExpanded ? 'min-h-[400px]' : 'min-h-[44px]'}`}
+              disabled={sendingDisabled}
+              rows={1}
+            />
+            {isMultiline && (
+              <button
+                type="button"
+                onClick={() => setIsExpanded(!isExpanded)}
+                className={`absolute top-2 right-2 p-1.5 rounded-full ${theme === 'dark' ? 'bg-neutral-800 hover:bg-neutral-700 text-neutral-400' : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-500'} transition-colors`}
+                title={isExpanded ? "Minimize" : "Expand"}
+              >
+                {isExpanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between mt-1">
+            <button
+              type="button"
+              className={`p-2.5 rounded-full transition-colors ${theme === 'dark' ? 'hover:bg-neutral-800 text-neutral-400' : 'hover:bg-neutral-100 text-neutral-500'}`}
+              title="Add attachment"
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-2">
+              <PerspectiveDropdown 
+                value={ongoingCategory} 
+                onChange={setOngoingCategory} 
+                availablePerspectives={availablePerspectives} 
+              />
+              <button
+                type="submit"
+                disabled={!message.trim() || sendingDisabled}
+                className="p-2.5 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
+                title="Send message"
+              >
+                {isLoading ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <ArrowUp className="w-5 h-5" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
     </div>
   );
 }
@@ -1610,39 +1725,16 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 </div>
 
                 <div className="w-full max-w-3xl px-4">
-                  <form onSubmit={handleSendMessage} className="relative">
-                    <div className={`flex flex-col sm:flex-row sm:items-center gap-2 rounded-3xl border shadow-sm ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-[#FBFFFB] border-neutral-300'} px-4 py-3 sm:py-2 focus-within:border-[#166616] focus-within:ring-1 focus-within:ring-[#166616] transition-all`}>
-                      <div className="flex-1 flex items-center gap-2">
-                        <Search className={`w-5 h-5 ml-2 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-400'}`} />
-                        <input
-                          type="text"
-                          value={message}
-                          onChange={(e) => setMessage(e.target.value)}
-                          placeholder="Ask anything about African agriculture..."
-                          className={`flex-1 bg-transparent border-none outline-none py-2 ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'}`}
-                          disabled={sendingDisabled}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 pt-3 sm:pt-0 mt-2 sm:mt-0 border-neutral-200 dark:border-neutral-800">
-                        <PerspectiveDropdown 
-                          value={ongoingCategory} 
-                          onChange={(val) => setOngoingCategory(val)} 
-                          availablePerspectives={availablePerspectives} 
-                        />
-                        <button
-                          type="submit"
-                          disabled={!message.trim() || sendingDisabled}
-                          className="p-2.5 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
-                        >
-                          {isLoading ? (
-                            <Loader2 className="w-5 h-5 animate-spin" />
-                          ) : (
-                            <Send className="w-5 h-5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  </form>
+                  <ChatComposer
+                    message={message}
+                    setMessage={setMessage}
+                    onSubmit={handleSendMessage}
+                    isLoading={isLoading}
+                    sendingDisabled={sendingDisabled}
+                    ongoingCategory={ongoingCategory}
+                    setOngoingCategory={(val) => setOngoingCategory(val)}
+                    availablePerspectives={availablePerspectives}
+                  />
                 </div>
               </div>
             ) : (
@@ -1721,38 +1813,16 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         {currentChat && currentChat.messages && currentChat.messages.length > 0 && (
           <div className={`sticky bottom-0 ${theme === 'dark' ? 'bg-[#131314]' : 'bg-white'} border-t ${theme === 'dark' ? 'border-neutral-800' : 'border-neutral-200'}`}>
             <div className="max-w-3xl mx-auto px-4 py-4">
-              <form onSubmit={handleSendMessage} className="relative">
-                <div className={`flex flex-col sm:flex-row sm:items-center gap-2 rounded-3xl border ${theme === 'dark' ? 'bg-[#1e1f20] border-neutral-800' : 'bg-[#FBFFFB] border-neutral-300'} px-4 py-3 sm:py-2 focus-within:border-[#166616] transition-colors`}>
-                  <div className="flex-1 flex items-center">
-                    <input
-                      type="text"
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Ask anything about African agriculture..."
-                      className={`flex-1 bg-transparent border-none outline-none py-1 sm:py-2 ${theme === 'dark' ? 'text-white placeholder:text-neutral-500' : 'text-neutral-900 placeholder:text-neutral-500'}`}
-                      disabled={sendingDisabled}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between sm:justify-end gap-2 border-t sm:border-t-0 pt-3 sm:pt-0 mt-2 sm:mt-0 border-neutral-200 dark:border-neutral-800">
-                    <PerspectiveDropdown 
-                      value={ongoingCategory} 
-                      onChange={(val) => setOngoingCategory(val)} 
-                      availablePerspectives={availablePerspectives} 
-                    />
-                    <button
-                      type="submit"
-                      disabled={!message.trim() || sendingDisabled}
-                      className="p-2 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
-                    >
-                      {isLoading ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Send className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </form>
+              <ChatComposer
+                message={message}
+                setMessage={setMessage}
+                onSubmit={handleSendMessage}
+                isLoading={isLoading}
+                sendingDisabled={sendingDisabled}
+                ongoingCategory={ongoingCategory}
+                setOngoingCategory={(val) => setOngoingCategory(val)}
+                availablePerspectives={availablePerspectives}
+              />
               <p className={`text-xs text-center mt-3 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-500'}`}>
                 Ask ADZA can make mistakes. Verify important information.
               </p>
