@@ -480,19 +480,19 @@ function PerspectiveDropdown({
   if (availablePerspectives.length <= 1) {
     const lockedValue = availablePerspectives[0] || 'Farmers';
     return (
-      <div className={`text-sm px-3 py-1.5 rounded-full border ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-neutral-400' : 'bg-neutral-100 border-neutral-200 text-neutral-500'} cursor-not-allowed opacity-80 flex items-center gap-1.5 min-w-max`} title="Restricted to your subscribed plan">
-        <Lock className="w-3.5 h-3.5" />
-        {PERSPECTIVE_LABELS[lockedValue] || lockedValue}
+      <div className={`text-[9px] sm:text-xs px-3 py-1.5 rounded-full border ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-neutral-400' : 'bg-neutral-100 border-neutral-200 text-neutral-500'} cursor-not-allowed opacity-80 flex items-center gap-1.5 min-w-0 max-w-full truncate`} title="Restricted to your subscribed plan">
+        <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+        <span className="truncate">{PERSPECTIVE_LABELS[lockedValue] || lockedValue}</span>
       </div>
     );
   }
 
   return (
-    <div className="relative min-w-max">
+    <div className="relative min-w-0 max-w-[calc(100%-48px)] sm:max-w-none">
       <select
         value={value || ''}
         onChange={(e) => onChange(e.target.value)}
-        className={`text-sm rounded-full pl-3 pr-8 py-1.5 border outline-none cursor-pointer appearance-none w-full ${
+        className={`text-[9px] sm:text-xs rounded-full pl-3 pr-8 py-1.5 border outline-none cursor-pointer appearance-none w-full truncate ${
           theme === 'dark'
             ? 'bg-[#1e1f20] border-neutral-700 text-white focus:border-[#9eff9c]'
             : 'bg-[#FBFFFB] border-neutral-300 text-neutral-900 focus:border-[#166616]'
@@ -503,7 +503,7 @@ function PerspectiveDropdown({
           <option key={p} value={p}>{PERSPECTIVE_LABELS[p] || p}</option>
         ))}
       </select>
-      <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-50" />
+      <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-50 flex-shrink-0" />
     </div>
   );
 }
@@ -636,26 +636,24 @@ function ChatComposer({
             )}
           </div>
 
-          <div className="flex items-center justify-end mt-1">
-            <div className="flex items-center gap-2">
-              <PerspectiveDropdown 
-                value={ongoingCategory || (availablePerspectives.includes('Farmers') ? 'Farmers' : (availablePerspectives[0] || 'Farmers'))} 
-                onChange={setOngoingCategory} 
-                availablePerspectives={availablePerspectives} 
-              />
-              <button
-                type="submit"
-                disabled={!message.trim() || sendingDisabled}
-                className="p-2.5 rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
-                title="Send message"
-              >
-                {isLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <ArrowUp className="w-5 h-5" />
-                )}
-              </button>
-            </div>
+          <div className="w-full flex items-center justify-between gap-2 min-w-0 mt-1">
+            <PerspectiveDropdown 
+              value={ongoingCategory || (availablePerspectives.includes('Farmers') ? 'Farmers' : (availablePerspectives[0] || 'Farmers'))} 
+              onChange={setOngoingCategory} 
+              availablePerspectives={availablePerspectives} 
+            />
+            <button
+              type="submit"
+              disabled={!message.trim() || sendingDisabled}
+              className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
+              title="Send message"
+            >
+              {isLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <ArrowUp className="w-4 h-4" />
+              )}
+            </button>
           </div>
         </div>
       </form>
@@ -1097,6 +1095,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setSettingsStatus(response.message || 'Plan updated successfully.');
       await loadSubscriptionDetails();
       setSelectedUpgradePlan('');
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
     } catch (err) {
       setSettingsError(handleApiError(err));
     } finally {
@@ -2249,6 +2250,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                           setPendingUpgradePayment(null);
                           setSelectedUpgradePlan('');
                           await loadSubscriptionDetails();
+                          setTimeout(() => {
+                            window.location.reload();
+                          }, 1500);
                         }}
                         setError={(err) => setSettingsError(err)}
                         setSuccess={(msg) => setSettingsStatus(msg)}

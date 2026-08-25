@@ -210,8 +210,11 @@ label:has(input[type='radio']) {
 }
 
 /* Suppress Stripe test-mode floating badge */
-.stripe-debug-badge,
-div[class*="StripeBadge"],
-div[data-stripe-badge] {
+button[aria-label="Open Stripe Developer Tools"],
+button[class*="FloatingActionButton"],
+div[class*="Frame-item--bottomRight"],
+div[class*="Easel"] {
   display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
