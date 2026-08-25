@@ -195,7 +195,13 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
       }
       const intent = await createPaymentIntent();
       setPaymentIntent(intent);
-      setStripePromise(loadStripe(intent.publishableKey));
+      setStripePromise(loadStripe(intent.publishableKey, {
+        developerTools: {
+          assistant: {
+            enabled: false,
+          },
+        },
+      }));
     } catch (err) {
       setError(handleApiError(err));
     } finally {

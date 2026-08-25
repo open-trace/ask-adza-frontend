@@ -1086,9 +1086,15 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       const response = await upgradeSubscription(planType, selectedUpgradeBilling);
       if (response.status === 'pending_payment' && response.clientSecret && response.paymentIntentId) {
         setPendingUpgradePayment(response);
-        if (response.publishableKey) {
-          setStripePromise(loadStripe(response.publishableKey));
-        }
+          if (response.publishableKey) {
+            setStripePromise(loadStripe(response.publishableKey, {
+              developerTools: {
+                assistant: {
+                  enabled: false,
+                },
+              },
+            }));
+          }
         setSettingsStatus(response.message || 'Confirm payment to complete this subscription change.');
         return;
       }
