@@ -13,11 +13,29 @@
       <link rel="manifest" href="/manifest.webmanifest" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       <title>Ask ADZA</title>
-    </head>
+    <style>
+      /* Suppress Stripe Floating Test Badge */
+      button[aria-label*="Stripe Developer"],
+      button[class*="FloatingActionButton"],
+      div[class*="Easel"],
+      div[class*="Frame-item--bottomRight"],
+      div:has(> button[aria-label*="Open Stripe Developer Tools"]) {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        clip: rect(0, 0, 0, 0) !important;
+        height: 0 !important;
+        width: 0 !important;
+        position: absolute !important;
+        z-index: -9999 !important;
+      }
+    </style>
+  </head>
 
     <body>
       <div id="root"></div>
       <script type="module" src="/src/main.tsx"></script>
     </body>
-  </html>
   
+</html>
