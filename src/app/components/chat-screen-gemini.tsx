@@ -459,6 +459,13 @@ function MessageArtifacts({ messageId, artifacts }: { messageId: string, artifac
   );
 }
 
+const PERSPECTIVE_LABELS: Record<string, string> = {
+  [CHAT_CATEGORIES.FARMERS]: 'Farmers, Cooperatives & Communities',
+  [CHAT_CATEGORIES.GOVERNMENT]: 'Government & Public Institutions',
+  [CHAT_CATEGORIES.NGOS]: 'Foundations, NGOs & Development Partners',
+  [CHAT_CATEGORIES.AGRIBUSINESSES]: 'Agribusinesses & Financial Institutions',
+};
+
 function PerspectiveDropdown({ 
   value, 
   onChange, 
@@ -475,7 +482,7 @@ function PerspectiveDropdown({
     return (
       <div className={`text-sm px-3 py-1.5 rounded-full border ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-neutral-400' : 'bg-neutral-100 border-neutral-200 text-neutral-500'} cursor-not-allowed opacity-80 flex items-center gap-1.5 min-w-max`} title="Restricted to your subscribed plan">
         <Lock className="w-3.5 h-3.5" />
-        {lockedValue}
+        {PERSPECTIVE_LABELS[lockedValue] || lockedValue}
       </div>
     );
   }
@@ -493,7 +500,7 @@ function PerspectiveDropdown({
       >
         <option value="" disabled>Select perspective</option>
         {availablePerspectives.map((p) => (
-          <option key={p} value={p}>{p}</option>
+          <option key={p} value={p}>{PERSPECTIVE_LABELS[p] || p}</option>
         ))}
       </select>
       <ChevronDown className="w-4 h-4 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-50" />
@@ -632,7 +639,7 @@ function ChatComposer({
           <div className="flex items-center justify-end mt-1">
             <div className="flex items-center gap-2">
               <PerspectiveDropdown 
-                value={ongoingCategory} 
+                value={ongoingCategory || (availablePerspectives.includes('Farmers') ? 'Farmers' : (availablePerspectives[0] || 'Farmers'))} 
                 onChange={setOngoingCategory} 
                 availablePerspectives={availablePerspectives} 
               />
@@ -1331,7 +1338,14 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
           {/* Sidebar Header */}
           <div className="p-4 space-y-2 shrink-0">
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2 min-w-0">
+              <div 
+                className="flex items-center gap-2 min-w-0 cursor-pointer hover:opacity-80 transition-opacity" 
+                onClick={createNewChat} 
+                role="button" 
+                aria-label="Start new chat"
+                tabIndex={0}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); createNewChat(); } }}
+              >
                 <div className="w-10 h-10 flex-shrink-0 rounded-lg flex items-center justify-center">
                   <img
   src="/OpenTrace-Favicon.png"
@@ -1341,7 +1355,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 </div>
                 {(desktopSidebarExpanded || isMobileView) ? (
   <div className="leading-tight min-w-0">
-    <div className={`text-sm truncate ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
+    <div className={`text-sm font-medium truncate ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
       Ask ADZA
     </div>
     <div className={`text-[9px] truncate ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-400'}`}>
@@ -1682,8 +1696,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 </button>
               )}
 
-              <h1 className={`text-lg ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
-                {currentChat?.title || 'Ask ADZA'}
+              <h1 className={`text-lg font-medium ${theme === 'dark' ? 'text-zinc-300' : 'text-gray-700'}`}>
+                {currentChat?.title || `${subscriptionPlanType || 'Free'} Plan`}
               </h1>
             </div>
 
@@ -1707,20 +1721,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
             </div>
           </div>
         </header>
-
-        {/* Error Banner */}
-        {error && (
-          <div className="px-4 py-3 bg-red-50 border-b border-red-200">
-            <div className="max-w-3xl mx-auto flex items-center justify-between">
-              <p className="text-sm text-red-600">{error}</p>
-              <button onClick={() => setError(null)} className="text-red-600 hover:text-red-700">
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        )}
 
         {usageLimitReached && showUsageLimitNotice && (
           <div className="px-4 py-4">
@@ -1781,6 +1781,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     availablePerspectives={availablePerspectives}
                     showGlow={true}
                   />
+                  {error && (
+                    <div className="mt-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-center dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-300">
+                      {error}
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -1880,6 +1885,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 setOngoingCategory={(val) => setOngoingCategory(val)}
                 availablePerspectives={availablePerspectives}
               />
+              {error && (
+                <div className="mt-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-center dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-300">
+                  {error}
+                </div>
+              )}
               <p className={`text-xs text-center mt-3 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-500'}`}>
                 Ask ADZA can make mistakes. Verify important information.
               </p>

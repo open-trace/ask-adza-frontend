@@ -91,7 +91,7 @@ export function GoogleSignInButton({ onCredential, disabled = false, text = 'con
           size: 'large',
           text,
           shape: 'pill',
-          width: 384,
+          width: Math.min(384, window.innerWidth - 48), // Responsive width for mobile
         });
       })
       .catch(() => {
@@ -104,8 +104,8 @@ export function GoogleSignInButton({ onCredential, disabled = false, text = 'con
   }, [disabled, onCredential, text]);
 
   return (
-    <div className="space-y-2">
-      <div className={`flex justify-center ${disabled ? 'pointer-events-none opacity-60' : ''}`} ref={buttonRef} />
+    <div className="space-y-2 w-full max-w-full overflow-hidden">
+      <div className={`flex justify-center w-full overflow-hidden ${disabled ? 'pointer-events-none opacity-60' : ''}`} ref={buttonRef} />
       {scriptError && <p className="text-center text-xs text-red-600">{scriptError}</p>}
     </div>
   );

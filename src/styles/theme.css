@@ -208,3 +208,10 @@ label:has(input[type='radio']) {
     line-height: 1.5;
   }
 }
+
+/* Suppress Stripe test-mode floating badge */
+.stripe-debug-badge,
+div[class*="StripeBadge"],
+div[data-stripe-badge] {
+  display: none !important;
+}

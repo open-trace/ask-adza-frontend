@@ -178,10 +178,10 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   };
 
   return (
-    <div className="min-h-screen flex relative">
+    <div className="min-h-screen flex relative w-full max-w-full overflow-x-hidden">
       {/* Left Side - Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-white">
-        <div className="w-full max-w-md space-y-8">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 bg-white max-w-full">
+        <div className="w-full max-w-md space-y-8 overflow-hidden">
           {/* Logo and Title */}
           <div className="space-y-2">
             <div className="flex items-center gap-2 mb-6">
@@ -372,13 +372,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 </div>
               </div>
             )}
-
-            {/* Error Message */}
-            {error && (
-              <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">
-                {error}
-              </div>
-            )}
             {successMessage && (
               <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-2 space-y-2">
                 <p>{successMessage}</p>
@@ -429,6 +422,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
               </Button>
             </div>
+            
+            {/* Error Message */}
+            {error && (
+              <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 mt-2">
+                {error}
+              </div>
+            )}
           </form>
 
           <div className="space-y-4">

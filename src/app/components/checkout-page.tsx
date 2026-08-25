@@ -65,7 +65,7 @@ const refreshAndVerifyActiveSubscription = async (): Promise<CurrentSubscription
   return subscription;
 };
 
-function StripePaymentForm({ intent, onActivated, setError, setSuccess }: { intent: PaymentIntentResponse; onActivated: () => void; setError: (message: string) => void; setSuccess: (message: string) => void }) {
+function StripePaymentForm({ intent, onActivated, error, setError, setSuccess }: { intent: PaymentIntentResponse; onActivated: () => void; error: string; setError: (message: string) => void; setSuccess: (message: string) => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const [confirming, setConfirming] = useState(false);
@@ -107,12 +107,19 @@ function StripePaymentForm({ intent, onActivated, setError, setSuccess }: { inte
     }
   };
 
-  return <div className="space-y-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-white/15 dark:bg-white/10">
-    <PaymentElement />
-    <Button type="button" disabled={!stripe || !elements || confirming} onClick={confirm} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">
-      {confirming ? 'Confirming payment...' : 'Confirm payment'}
-    </Button>
-  </div>;
+  return (
+    <div className="space-y-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-white/15 dark:bg-white/10">
+      <PaymentElement />
+      <Button type="button" disabled={!stripe || !elements || confirming} onClick={confirm} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f]">
+        {confirming ? 'Confirming payment...' : 'Confirm payment'}
+      </Button>
+      {error && (
+        <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 mt-2 dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-300">
+          {error}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function CheckoutPage({ user, onActivated }: { user: User; onActivated: () => void }) {
@@ -239,9 +246,8 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• Total due today: {formatCurrency(price)} USD</li>{!isFree && localPriceLabel && <li>• Approx. local display price: {localPriceLabel}</li>}<li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Usage credits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
         {!paymentIntent && <Button disabled={!canContinue || loading} onClick={startCheckout} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f] disabled:cursor-not-allowed disabled:opacity-60">{loading ? 'Processing...' : isFree ? 'Activate Free Plan' : 'Continue to card payment'}</Button>}
         {!canContinue && <p className="text-xs text-neutral-500 dark:text-neutral-400">Required before continuing: {missingRequirements.join(', ')}.</p>}
-        {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} setError={setError} setSuccess={setSuccess} /></Elements>}
+        {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} error={error} setError={setError} setSuccess={setSuccess} /></Elements>}
         {success && <p className="text-sm text-[#166616] dark:text-[#9eff9c]">{success}</p>}
-        {error && <p className="text-sm text-red-600 dark:text-red-300">{error}</p>}
       </div>
     </div>
     <BottomUserMenu user={user} />
