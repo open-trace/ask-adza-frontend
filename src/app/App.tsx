@@ -21,35 +21,6 @@ export default function App() {
   const [subscriptionActive, setSubscriptionActive] = useState(false);
   const [countryRequired, setCountryRequired] = useState(false);
 
-  // Active Runtime MutationObserver Safeguard for Stripe Developer Badge
-  useEffect(() => {
-    const hideStripeDevBadge = () => {
-      const selectors = [
-        'button[aria-label*="Stripe Developer"]',
-        'button[class*="FloatingActionButton"]',
-        'div[class*="_9er_pF0e__Easel"]',
-        'div[class*="Easel"]',
-        'div[class*="Frame-item--bottomRight"]'
-      ];
-      selectors.forEach((selector) => {
-        document.querySelectorAll(selector).forEach((el) => {
-          const target = (el.closest('div[class*="Easel"]') || el) as HTMLElement;
-          if (target) {
-            target.style.setProperty('display', 'none', 'important');
-            target.style.setProperty('visibility', 'hidden', 'important');
-            target.style.setProperty('pointer-events', 'none', 'important');
-          }
-        });
-      });
-    };
-
-    hideStripeDevBadge();
-    const observer = new MutationObserver(hideStripeDevBadge);
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    return () => observer.disconnect();
-  }, []);
-
   // Check authentication on mount
   useEffect(() => {
     const checkAuth = async () => {
