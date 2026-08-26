@@ -270,9 +270,11 @@ export interface SubscriptionSelectResponse {
 
 export interface PaymentIntentResponse {
   success?: boolean;
-  clientSecret: string;
-  paymentIntentId: string;
+  clientSecret?: string;
+  paymentIntentId?: string;
   publishableKey: string;
+  requiresPayment?: boolean;
+  status?: string;
   stripeCustomerId?: string;
   stripeSubscriptionId?: string;
   message?: string;

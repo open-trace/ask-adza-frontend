@@ -140,11 +140,16 @@ export const formatLocalCurrency = (amount?: number | null, currency?: string) =
   }
 };
 
-export const formatUsageSummary = (usage?: { usagePercent?: number; remainingPercent?: number; isUnlimited?: boolean } | null) => {
-  if (usage?.isUnlimited) return 'Unlimited usage · Fair use applies';
-  const used = typeof usage?.usagePercent === 'number' && Number.isFinite(usage.usagePercent) ? usage.usagePercent : null;
-  const remaining = typeof usage?.remainingPercent === 'number' && Number.isFinite(usage.remainingPercent) ? usage.remainingPercent : null;
-  if (used !== null && remaining !== null) return `${Math.round(used)}% used · ${Math.round(remaining)}% remaining`;
+export const formatUsageSummary = (usage?: { usagePercent?: number; remainingPercent?: number; isUnlimited?: boolean; usageCreditsUsed?: number; usageCreditsLimit?: number } | null) => {
+  if (usage?.isUnlimited) return 'Unlimited usage • Fair use applies';
+  const used = typeof usage?.usagePercent === 'number' && Number.isFinite(usage.usagePercent) ? Math.min(usage.usagePercent, 100) : null;
+  const remaining = typeof usage?.remainingPercent === 'number' && Number.isFinite(usage.remainingPercent) ? Math.max(usage.remainingPercent, 0) : null;
+  
+  if (typeof usage?.usageCreditsUsed === 'number' && typeof usage?.usageCreditsLimit === 'number' && usage.usageCreditsUsed >= usage.usageCreditsLimit) {
+     return '100% used • 0% remaining';
+  }
+
+  if (used !== null && remaining !== null) return `${Math.round(used)}% used • ${Math.round(remaining)}% remaining`;
   if (used !== null) return `${Math.round(used)}% used`;
   if (remaining !== null) return `${Math.round(remaining)}% remaining`;
   return 'Usage details unavailable';

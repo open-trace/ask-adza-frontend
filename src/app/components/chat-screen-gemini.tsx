@@ -172,7 +172,7 @@ const buildUpgradePlanOptions = (apiPlans: SubscriptionPlan[]): UpgradePlanOptio
 
   sourcePlans.forEach((plan) => {
     const value = normalizeUpgradePlanType(plan.planType) ?? normalizeUpgradePlanType(plan.name);
-    if (!value || seenPlanTypes.has(value)) return;
+    if (!value || value === 'Free' || seenPlanTypes.has(value)) return;
 
     seenPlanTypes.add(value);
     options.push({
@@ -751,7 +751,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const subscriptionBillingFrequency = String(subscriptionStatus?.billingFrequency || 'monthly');
   const subscriptionPriceValue = subscriptionStatus?.price ?? subscriptionStatus?.currentPrice;
   const subscriptionPrice = typeof subscriptionPriceValue === 'number' ? subscriptionPriceValue : Number(subscriptionPriceValue);
-  const subscriptionRenewalDate = subscriptionStatus?.renewalDate || subscriptionStatus?.currentPeriodEnd;
+  const subscriptionRenewalDate = subscriptionPlanType === 'Free' ? null : (subscriptionStatus?.renewalDate || subscriptionStatus?.currentPeriodEnd);
   const usageSummary = getLatestUsage(currentChat, subscriptionStatus);
   const usageSummaryText = formatUsageSummary(usageSummary);
   const sendingDisabled = isLoading || onboardingIncomplete || usageLimitReached;
@@ -1084,7 +1084,10 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       const planType = normalizeUpgradePlanType(selectedUpgradePlan);
       if (!planType) throw new Error('Please select a valid subscription plan.');
       const response = await upgradeSubscription(planType, selectedUpgradeBilling);
-      if (response.status === 'pending_payment' && response.clientSecret && response.paymentIntentId) {
+      if (response.status === 'updated' || !response.clientSecret) {
+        setSettingsStatus(response.message || 'Plan updated successfully.');
+        await loadSubscriptionDetails();
+      } else if (response.status === 'pending_payment' && response.clientSecret && response.paymentIntentId) {
         setPendingUpgradePayment(response);
           if (response.publishableKey) {
             setStripePromise(loadStripe(response.publishableKey, {
@@ -1098,8 +1101,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         setSettingsStatus(response.message || 'Confirm payment to complete this subscription change.');
         return;
       }
-      setSettingsStatus(response.message || 'Plan updated successfully.');
-      await loadSubscriptionDetails();
       setSelectedUpgradePlan('');
       setTimeout(() => {
         window.location.reload();
@@ -2179,7 +2180,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 <h3 className="text-lg font-medium text-red-600">Delete account</h3>
 
                 <p className={`text-sm ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}`}>
-                  Deleting your account is permanent and cannot be undone. Password accounts can confirm below; Google-only accounts must re-authenticate with Google.
+                  Deleting your account cancels your subscription immediately. Your account, chats, and any remaining account credit are permanently removed. This cannot be undone. Password accounts can confirm below; Google-only accounts must re-authenticate with Google.
                 </p>
 
                 <div className="space-y-2 rounded-xl border border-neutral-200 p-3 dark:border-neutral-700">

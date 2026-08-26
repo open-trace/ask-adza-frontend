@@ -8,7 +8,7 @@ import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { handleApiError } from '../../services/api';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive, selectSubscription } from '../../services/subscription';
-import { confirmPayment, createPaymentIntent } from '../../services/payment';
+import { confirmPayment, createPaymentIntent, upgradeSubscription } from '../../services/payment';
 import type { BillingFrequency, CurrentSubscription, LocalPrice, PaymentIntentResponse, PlanType, SubscriptionPlan, User } from '../../services/types';
 import { COUNTRIES, PLAN_CONTENT, ROLE_OPTIONS, formatCurrency, formatLocalCurrency, formatQueryLimit, getCurrencyForCountry, getMonthlyEquivalent, isPlanType } from './pricing-data';
 import { BottomUserMenu } from './bottom-user-menu';
@@ -186,22 +186,56 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
     setError('');
     setSuccess('');
     try {
-      await selectSubscription(planType, effectiveFrequency);
-      if (isFree) {
-        const check = await isSubscriptionActive();
-        if (!check.isActive) throw new Error('Free plan activation is pending. Please try again.');
-        onActivated();
-        return;
-      }
-      const intent = await createPaymentIntent();
-      setPaymentIntent(intent);
-      setStripePromise(loadStripe(intent.publishableKey, {
-        developerTools: {
-          assistant: {
-            enabled: false,
+      const currentSub = await getCurrentSubscription().catch(() => null);
+      const isActive = currentSub?.isActive === true || currentSub?.planType === 'Free';
+
+      if (isActive) {
+        if (isFree) {
+          throw new Error('To switch to the Free plan, please go to your account settings and cancel your current subscription.');
+        }
+
+        const response = await upgradeSubscription(planType, effectiveFrequency);
+        if (response.status === 'updated' && !response.clientSecret) {
+           setSuccess('Subscription activated immediately.');
+           window.setTimeout(onActivated, 1000);
+           return;
+        } else if (response.status === 'pending_payment' && response.clientSecret && response.publishableKey) {
+           setPaymentIntent({
+             paymentIntentId: response.paymentIntentId!,
+             clientSecret: response.clientSecret,
+             publishableKey: response.publishableKey,
+             status: 'requires_payment'
+           });
+           setStripePromise(loadStripe(response.publishableKey, {
+             developerTools: { assistant: { enabled: false } },
+           }));
+           return;
+        }
+      } else {
+        await selectSubscription(planType, effectiveFrequency);
+        if (isFree) {
+          const check = await isSubscriptionActive();
+          if (!check.isActive) throw new Error('Free plan activation is pending. Please try again.');
+          onActivated();
+          return;
+        }
+        const intent = await createPaymentIntent();
+        
+        if (intent.requiresPayment === false || !intent.clientSecret) {
+          setSuccess('Subscription activated from your existing Stripe balance.');
+          window.setTimeout(onActivated, 1000);
+          return;
+        }
+
+        setPaymentIntent(intent);
+        setStripePromise(loadStripe(intent.publishableKey, {
+          developerTools: {
+            assistant: {
+              enabled: false,
+            },
           },
-        },
-      }));
+        }));
+      }
     } catch (err) {
       setError(handleApiError(err));
     } finally {
