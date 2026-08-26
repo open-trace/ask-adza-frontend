@@ -224,6 +224,18 @@ const isAllowedActiveStatus = (subscription?: CurrentSubscription | null): boole
 const getLatestUsage = (chat?: ChatType | null, subscription?: CurrentSubscription | null): UsageSummary | null =>
   chat?.usage ?? subscription?.usage ?? null;
 
+const getFullPlanName = (planType: string) => {
+  switch (planType) {
+    case 'Free': return 'Free Plan';
+    case 'Farmers': return 'Farmers, Cooperatives & Communities Plan';
+    case 'Government': return 'Government & Public Institutions Plan';
+    case 'NGOs': return 'Foundations, NGOs & Development Partners Plan';
+    case 'Agribusinesses': return 'Agribusinesses & Financial Institutions Plan';
+    case 'Integrated': return 'Integrated Plan';
+    default: return `${planType || 'Free'} Plan`;
+  }
+};
+
 const MONTHLY_USAGE_LIMIT_TITLE = 'You’ve reached your monthly Free plan limit';
 const MONTHLY_USAGE_LIMIT_DESCRIPTION = 'Your free monthly usage has been used up. Upgrade your plan to continue asking Ask ADZA questions this month.';
 
@@ -1691,25 +1703,25 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       >
         {/* Header */}
         <header className={`${theme === 'dark' ? 'bg-[#1e1f20] border-b border-neutral-800' : 'bg-white border-b border-neutral-200'} sticky top-0 z-10`}>
-          <div className="px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div className="px-4 py-3 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               {/* Header Menu: mobile drawer toggle ONLY. */}
               {isMobileView && (
                 <button
                   onClick={() => setMobileSidebarOpen((prev) => !prev)}
-                  className={`p-2 rounded-lg ${theme === 'dark' ? 'hover:bg-[#2d2e2f]' : 'hover:bg-neutral-100'}`}
+                  className={`p-2 shrink-0 rounded-lg ${theme === 'dark' ? 'hover:bg-[#2d2e2f]' : 'hover:bg-neutral-100'}`}
                   title="Open menu"
                 >
                   <Menu className={`w-5 h-5 ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`} />
                 </button>
               )}
 
-              <h1 className={`text-lg font-medium ${theme === 'dark' ? 'text-zinc-300' : 'text-gray-700'}`}>
-                {currentChat?.title || `${subscriptionPlanType || 'Free'} Plan`}
+              <h1 className={`text-sm sm:text-base font-medium truncate ${theme === 'dark' ? 'text-zinc-300' : 'text-gray-700'}`}>
+                {currentChat?.title || getFullPlanName(subscriptionPlanType || 'Free')}
               </h1>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {!isMobileView && usageSummary && (
                 <div className={`text-xs px-2 py-1 rounded-md ${theme === 'dark' ? 'bg-[#2d2e2f] text-neutral-300' : 'bg-neutral-100 text-neutral-700'}`}>{usageSummaryText}</div>
               )}
