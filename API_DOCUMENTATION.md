@@ -22,7 +22,7 @@ All public and protected routes return JSON. Standard error codes:
 | 500 | Unexpected server error |
 | 429 | Monthly usage-credit limit reached |
 | 410 | Export download link has expired |
-| 503 | Feedback service temporarily unavailable |
+| 503 | Upstream service unavailable: feedback, or the payment provider during account deletion |
 
 # 3. Health & Root
 
@@ -325,6 +325,14 @@ Google-only accounts (no password) send a fresh Google ID token instead: `{ "idT
 ```json
 {
  "message": "Account deleted successfully"
+}
+```
+
+**Failure response (503):**
+Returned when the subscription could not be cancelled with Stripe. The account is not deleted and billing is still active. Keep the user signed in and show the error message.
+```json
+{
+ "error": "We could not cancel your subscription with our payment provider, so your account has not been deleted and your subscription is still active. Please try again in a few minutes, or contact support."
 }
 ```
 
@@ -756,6 +764,8 @@ Selects a plan and billing frequency. Free activates immediately; paid plans cre
 ```
 `billingFrequency` is optional (defaults to monthly). Valid values: `monthly`, `quarterly`, `yearly`.
 
+Use this endpoint only when the user has no subscription or a pending one. If the user already has an active subscription, including Free, it returns 400 and the plan change must go through `POST /api/payments/upgrade`. A `past_due` subscription also returns 400.
+
 ### `GET /api/subscriptions/current`
 **Access:** Protected
 
@@ -775,6 +785,10 @@ Returns the current subscription with plan details, billing information, query c
  "isUnlimited": false
 }
 ```
+
+After a plan downgrade, `usageCreditsUsed` can exceed `usageCreditsLimit` because usage carries over to the new plan. `usageCreditsRemaining` and `usagePercent` are capped; cap the displayed used value as well.
+
+On the Free plan, `renewalDate` is null and `expiryDate` refers to the previous paid subscription. Do not display it as an expiry date.
 
 ### `GET /api/subscriptions/is-active`
 **Access:** Protected
@@ -797,10 +811,26 @@ Creates Stripe payment details for a pending paid subscription. User must first 
 ```json
 {
  "message": "Payment intent created",
+ "status": "requires_payment",
+ "requiresPayment": true,
  "stripeCustomerId": "cus_123",
  "stripeSubscriptionId": "sub_123",
  "clientSecret": "pi_123_secret_abc",
  "paymentIntentId": "pi_123",
+ "publishableKey": "pk_test_123"
+}
+```
+
+**Alternative response (200) - no payment required:**
+When the user holds enough Stripe account credit to cover the invoice, Stripe settles it immediately and returns no clientSecret. Check requiresPayment before initialising Stripe.js.
+```json
+{
+ "message": "Subscription activated from your existing Stripe balance",
+ "status": "activated",
+ "requiresPayment": false,
+ "stripeCustomerId": "cus_123",
+ "stripeSubscriptionId": "sub_123",
+ "subscription": { ... },
  "publishableKey": "pk_test_123"
 }
 ```
@@ -821,6 +851,7 @@ Confirms a Stripe payment and activates the local subscription. Available as a f
 **Access:** Protected
 
 Cancels a subscription. Active subscriptions cancel at period end; past_due subscriptions cancel immediately.
+When the cancellation takes effect the account reverts to the Free plan and stays active; it is not left in a cancelled state. Refetch `GET /api/subscriptions/current` rather than assuming the resulting state.
 
 **Success response (200):**
 ```json
@@ -838,6 +869,7 @@ Cancels a subscription. Active subscriptions cancel at period end; past_due subs
 **Access:** Protected
 
 Changes the subscription plan and/or billing frequency using server-side pricing and Stripe proration. Active subscriptions only.
+Free is not a valid target. Sending planType Free returns 400; use `POST /api/payments/cancel` instead.
 
 **Request body:**
 ```json
@@ -917,8 +949,10 @@ The following routes require a valid JWT token in the Authorization header:
 
 **Payment Flow**
 * Call `/api/subscriptions/select` before `/api/payments/create-intent`.
+* Use `/api/subscriptions/select` only for users with no subscription or a pending one. Active users, including those on Free, must use `/api/payments/upgrade`.
 * Pass the selected `billingFrequency` when the user chooses monthly, quarterly, or yearly.
 * Free returns an active subscription immediately and does not require payment intent creation.
+* `create-intent` can return `requiresPayment` false with no `clientSecret` when account credit covers the invoice. Skip the card step and show the plan as active.
 * Quarterly and yearly prices are charged as full-period USD totals. Query counts and usage credits still reset monthly.
 * Stripe webhooks should activate paid subscriptions automatically. `/api/payments/confirm` can remain as a fallback.
 * The frontend can use its own custom payment page with the backend clientSecret and Stripe.js.
@@ -936,10 +970,13 @@ The following routes require a valid JWT token in the Authorization header:
 
 **Upgrades**
 * Be prepared to handle either immediate success or `pending_payment` with clientSecret and paymentIntentId.
+* Treat `clientSecret` as the only signal that a payment step is required; an upgrade from Free can also complete immediately.
+* Do not offer Free in the plan switcher. It is rejected with 400; cancelling is how a user returns to Free.
 * `billingFrequency` can be included to switch monthly, quarterly, or yearly billing.
 
 **Cancellation**
 * Access continues until the current billing period ends for active plans.
+* The account reverts to Free automatically when the period ends and remains active.
 * Past-due subscriptions cancel immediately.
 
 **Password Reset**
