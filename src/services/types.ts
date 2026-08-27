@@ -6,15 +6,6 @@ export interface User {
   email: string;
   name: string;
   country?: string | null;
-  organization?: string | null;
-  profession?: string | null;
-  intendedUsage?: string | null;
-  termsAcceptedAt?: string | null;
-  acknowledgements?: {
-    privacyPolicy: boolean;
-    termsOfUse: boolean;
-    knowledgeCentre: boolean;
-  };
   authProvider?: string;
   provider?: string;
   hasPassword?: boolean;
@@ -175,7 +166,6 @@ export interface ApiError {
   message?: string;
   usage?: UsageSummary;
   code?: string;
-  missing?: string[];
 }
 
 export interface SuccessResponse {
@@ -190,17 +180,6 @@ export interface QAHistoryItem {
   answer: string;
   chatId: string;
   createdAt: string;
-}
-
-export interface OnboardingRequest {
-  role: string;
-  organization?: string | null;
-  intendedUsage: string;
-  acknowledgements: {
-    privacyPolicy: boolean;
-    termsOfUse: boolean;
-    knowledgeCentre: boolean;
-  };
 }
 
 export interface UserSettings {

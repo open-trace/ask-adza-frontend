@@ -9,15 +9,13 @@ export class ApiRequestError extends Error {
   status?: number;
   usage?: UsageSummary;
   code?: string;
-  missing?: string[];
 
-  constructor(message: string, status?: number, usage?: UsageSummary, code?: string, missing?: string[]) {
+  constructor(message: string, status?: number, usage?: UsageSummary, code?: string) {
     super(message);
     this.name = 'ApiRequestError';
     this.status = status;
     this.usage = usage;
     this.code = code;
-    this.missing = missing;
   }
 }
 
@@ -59,10 +57,6 @@ apiClient.interceptors.response.use(
       window.dispatchEvent(new CustomEvent('auth:country-required'));
     }
 
-    if (error.response?.data?.code === 'ONBOARDING_REQUIRED') {
-      window.dispatchEvent(new CustomEvent('auth:onboarding-required'));
-    }
-
     // Handle 401 Unauthorized - token expired or invalid
     if (error.response?.status === 401) {
       // Clear token and redirect to login
@@ -88,7 +82,7 @@ apiClient.interceptors.response.use(
         'An unexpected error occurred'
       );
 
-    return Promise.reject(new ApiRequestError(errorMessage, error.response?.status, error.response?.data?.usage, error.response?.data?.code, error.response?.data?.missing));
+    return Promise.reject(new ApiRequestError(errorMessage, error.response?.status, error.response?.data?.usage, error.response?.data?.code));
   }
 );
 
