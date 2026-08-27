@@ -1207,8 +1207,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setSettingsError(null);
       setSettingsStatus(null);
       await deleteUserAccount(deletePassword.trim());
-      setSettingsOpen(false);
-      onLogout();
+      localStorage.clear();
+      sessionStorage.clear();
+      window.location.href = '/?deleted=true';
     } catch (err) {
       setSettingsError(handleApiError(err));
     } finally {
@@ -1224,8 +1225,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setSettingsError(null);
       setSettingsStatus(null);
       await deleteGoogleUserAccount(credential);
-      setSettingsOpen(false);
-      onLogout();
+      localStorage.clear();
+      sessionStorage.clear();
+      window.location.href = '/?deleted=true';
     } catch (err) {
       setSettingsError(handleApiError(err));
     } finally {

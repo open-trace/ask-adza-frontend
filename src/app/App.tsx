@@ -37,7 +37,7 @@ export default function App() {
             setCountryRequired(false);
             if (userData.termsAcceptedAt === null) {
               setOnboardingRequired(true);
-              window.history.replaceState(null, '', '/checkout');
+              window.history.replaceState(null, '', '/checkout' + window.location.search);
             } else {
               setOnboardingRequired(false);
               const subscription = await isSubscriptionActive();
@@ -70,7 +70,7 @@ export default function App() {
 
     const handleOnboardingRequired = () => {
       setOnboardingRequired(true);
-      window.history.replaceState(null, '', '/checkout');
+      window.history.replaceState(null, '', '/checkout' + window.location.search);
     };
 
     window.addEventListener('auth:logout', handleLogout);
@@ -96,7 +96,7 @@ export default function App() {
     setCountryRequired(false);
     if (userData.termsAcceptedAt === null) {
       setOnboardingRequired(true);
-      window.history.replaceState(null, '', '/checkout');
+      window.history.replaceState(null, '', '/checkout' + window.location.search);
       return;
     }
     setOnboardingRequired(false);
@@ -109,7 +109,7 @@ export default function App() {
     setCountryRequired(false);
     if (userData.termsAcceptedAt === null) {
       setOnboardingRequired(true);
-      window.history.replaceState(null, '', '/checkout');
+      window.history.replaceState(null, '', '/checkout' + window.location.search);
       return;
     }
     setOnboardingRequired(false);

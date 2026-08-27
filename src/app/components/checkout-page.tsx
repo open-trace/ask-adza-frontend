@@ -19,13 +19,14 @@ import { Moon, Sun } from 'lucide-react';
 const WEBHOOK_ACTIVATED_MESSAGE = 'Subscription already activated by webhook';
 const PAYMENT_SUCCESS_MESSAGE = 'Payment successful. Your subscription is now active.';
 
-const getSelectedPlan = (): { planType: PlanType; billingFrequency: BillingFrequency } => {
+const getSelectedPlan = (): { planType: PlanType; billingFrequency: BillingFrequency; explicit: boolean } => {
   const params = new URLSearchParams(window.location.search);
   const planParam = params.get('planType') || params.get('plan');
   const frequencyParam = params.get('billingFrequency') as BillingFrequency | null;
   return {
     planType: isPlanType(planParam) ? planParam : 'Free',
     billingFrequency: frequencyParam === 'quarterly' || frequencyParam === 'yearly' ? frequencyParam : 'monthly',
+    explicit: !!planParam
   };
 };
 
@@ -126,7 +127,7 @@ function StripePaymentForm({ intent, onActivated, onboard, error, setError, setS
 
 export function CheckoutPage({ user, onActivated }: { user: User; onActivated: () => void }) {
   const { theme, toggleTheme } = useTheme();
-  const [{ planType, billingFrequency }, setPlanDetails] = useState(getSelectedPlan);
+  const [{ planType, billingFrequency, explicit }, setPlanDetails] = useState(getSelectedPlan);
   const [country, setCountry] = useState(() => getInitialCountry(user));
   const countryManuallyChanged = useRef(false);
   const [org, setOrg] = useState('');
@@ -151,14 +152,17 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
       const isActive = sub?.isActive === true || sub?.planType === 'Free';
       if (isActive && isPlanType(sub?.planType)) {
         setHasActiveSub(true);
-        setPlanDetails({
-          planType: sub.planType,
-          billingFrequency: sub.billingFrequency === 'quarterly' || sub.billingFrequency === 'yearly' ? sub.billingFrequency : 'monthly'
-        });
+        if (!explicit) {
+          setPlanDetails({
+            planType: sub.planType,
+            billingFrequency: sub.billingFrequency === 'quarterly' || sub.billingFrequency === 'yearly' ? sub.billingFrequency : 'monthly',
+            explicit: false
+          });
+        }
       }
     }).catch(() => {});
     return () => { mounted = false; };
-  }, []);
+  }, [explicit]);
 
   const content = PLAN_CONTENT[planType];
   const isFree = planType === 'Free';
@@ -236,7 +240,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
     try {
       const currentSub = await getCurrentSubscription().catch(() => null);
       const isActive = currentSub?.isActive === true || currentSub?.planType === 'Free';
-      const isOnboardingOnly = isActive && (!user.termsAcceptedAt || currentSub?.planType === planType);
+      const isOnboardingOnly = isActive && currentSub?.planType === planType;
 
       if (isOnboardingOnly) {
         await handleOnboardingSubmit();

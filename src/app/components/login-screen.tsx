@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -50,6 +50,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
   const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(MAINTENANCE_MODE);
+
+  useEffect(() => {
+    if (window.location.search.includes('deleted=true')) {
+      setSuccessMessage('Account deleted successfully');
+      window.history.replaceState(null, '', '/');
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
