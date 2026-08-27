@@ -10,7 +10,8 @@ import { SharedChatPage } from './components/shared-chat-page';
 import { EnterprisePage } from './components/enterprise-page';
 import { ResetPasswordScreen } from './components/reset-password-screen';
 import { CompleteProfileScreen } from './components/complete-profile-screen';
-import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
+import { OnboardingScreen } from './components/onboarding-screen';
+import { clearAuthToken, getCurrentUser, getAuthToken } from '../services/auth';
 import { isSubscriptionActive } from '../services/subscription';
 import type { User } from '../services/types';
 
@@ -20,51 +21,60 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [subscriptionActive, setSubscriptionActive] = useState(false);
   const [countryRequired, setCountryRequired] = useState(false);
+  const [onboardingRequired, setOnboardingRequired] = useState(false);
 
   // Check authentication on mount
   useEffect(() => {
-    const checkAuth = async () => {
-      if (isAuthenticated()) {
-        try {
-          const userData = await getCurrentUser();
-          setUser(userData);
-          setIsLoggedIn(true);
-          if (!userData.country) {
-            setCountryRequired(true);
-          } else {
-            setCountryRequired(false);
-            const subscription = await isSubscriptionActive();
-            setSubscriptionActive(subscription.isActive);
-          }
-        } catch (error) {
-          // Token is invalid or expired
-          clearAuthToken();
-          setIsLoggedIn(false);
-          setUser(null);
-        }
+    const initAuth = async () => {
+      const token = getAuthToken();
+      if (!token) {
+        setIsLoading(false);
+        return;
       }
-      setIsLoading(false);
+
+      try {
+        const userData = await getCurrentUser();
+        setUser(userData);
+        setIsLoggedIn(true);
+
+        if (!userData.country) {
+          setCountryRequired(true);
+        } else if (userData.termsAcceptedAt === null) {
+          setOnboardingRequired(true);
+        }
+        
+        const subscription = await isSubscriptionActive();
+        setSubscriptionActive(subscription.isActive);
+      } catch (error) {
+        clearAuthToken();
+        setIsLoggedIn(false);
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
     };
 
-    checkAuth();
+    initAuth();
+  }, []);
 
-    // Listen for logout events from API interceptor
-    const handleLogout = () => {
-      setIsLoggedIn(false);
-      setUser(null);
-      setCountryRequired(false);
-    };
-
+  useEffect(() => {
+    const handleLogoutEvent = () => handleLogout();
     const handleCountryRequired = () => {
       setCountryRequired(true);
       window.history.replaceState(null, '', '/complete-profile');
     };
+    const handleOnboardingRequired = () => {
+      setOnboardingRequired(true);
+      window.history.replaceState(null, '', '/onboarding');
+    };
 
-    window.addEventListener('auth:logout', handleLogout);
+    window.addEventListener('auth:logout', handleLogoutEvent);
     window.addEventListener('auth:country-required', handleCountryRequired);
+    window.addEventListener('auth:onboarding-required', handleOnboardingRequired);
     return () => {
-      window.removeEventListener('auth:logout', handleLogout);
+      window.removeEventListener('auth:logout', handleLogoutEvent);
       window.removeEventListener('auth:country-required', handleCountryRequired);
+      window.removeEventListener('auth:onboarding-required', handleOnboardingRequired);
     };
   }, []);
 
@@ -79,6 +89,11 @@ export default function App() {
     }
 
     setCountryRequired(false);
+    
+    if (userData.termsAcceptedAt === null) {
+      setOnboardingRequired(true);
+    }
+
     const subscription = await isSubscriptionActive();
     setSubscriptionActive(subscription.isActive);
   };
@@ -86,9 +101,20 @@ export default function App() {
   const handleProfileComplete = async (userData: User) => {
     setUser(userData);
     setCountryRequired(false);
-    window.history.replaceState(null, '', '/pricing');
+    if (userData.termsAcceptedAt === null) {
+      setOnboardingRequired(true);
+      window.history.replaceState(null, '', '/onboarding');
+    } else {
+      window.history.replaceState(null, '', '/pricing');
+    }
     const subscription = await isSubscriptionActive();
     setSubscriptionActive(subscription.isActive);
+  };
+  
+  const handleOnboardingComplete = async (userData: User) => {
+    setUser(userData);
+    setOnboardingRequired(false);
+    window.history.replaceState(null, '', '/');
   };
 
   const handleLogout = () => {
@@ -97,6 +123,8 @@ export default function App() {
     setUser(null);
     setSubscriptionActive(false);
     setCountryRequired(false);
+    setOnboardingRequired(false);
+    window.history.replaceState(null, '', '/');
   };
 
   // Show loading state while checking authentication
@@ -126,6 +154,7 @@ export default function App() {
   const isPricingRoute = pathname === '/pricing';
   const isCheckoutRoute = pathname === '/checkout';
   const isCompleteProfileRoute = pathname === '/complete-profile';
+  const isOnboardingRoute = pathname === '/onboarding';
   const isEnterpriseRoute = pathname === '/enterprise' || pathname === '/ask-adza-enterprise';
   const shareMatch = pathname.match(/^\/share\/([^/]+)$/);
   const shareToken = shareMatch?.[1];
@@ -145,6 +174,8 @@ export default function App() {
         <LoginScreen onLogin={handleLogin} />
       ) : countryRequired || isCompleteProfileRoute || !user?.country ? (
         <CompleteProfileScreen onComplete={handleProfileComplete} />
+      ) : onboardingRequired || isOnboardingRoute || user?.termsAcceptedAt === null ? (
+        <OnboardingScreen user={user!} onComplete={handleOnboardingComplete} onLogout={handleLogout} />
       ) : !subscriptionActive && !isPricingRoute && !isCheckoutRoute ? (
         <PricingPage user={user!} />
       ) : isPricingRoute ? (
