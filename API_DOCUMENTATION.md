@@ -1,3 +1,9 @@
+# OpenTrace API Documentation
+
+Complete reference for the OpenTrace REST API.
+
+Updated 26 August 2026
+
 # 1. Overview
 
 | Property | Value |
@@ -17,12 +23,15 @@ All public and protected routes return JSON. Standard error codes:
 | 400 | Validation failures |
 | 401 | Missing or invalid auth token |
 | 402 | Subscription inactive or payment required for paid plan activation (chat routes) |
-| 403 | Forbidden feature usage |
+| 403 | Forbidden feature usage, or a profile gate. `COUNTRY_REQUIRED` and `ONBOARDING_REQUIRED` both arrive as 403 with a `code` field |
 | 404 | Resource not found |
-| 500 | Unexpected server error |
-| 429 | Monthly usage-credit limit reached |
 | 410 | Export download link has expired |
+| 429 | Monthly usage-credit limit reached |
+| 500 | Unexpected server error |
 | 503 | Upstream service unavailable: feedback, or the payment provider during account deletion |
+
+> **Read the code, not the message**
+> A 403 can mean three different things. Branch on the code field: `COUNTRY_REQUIRED` sends the user to country selection, `ONBOARDING_REQUIRED` sends them to the onboarding form, and a 403 with no code is a genuine feature restriction.
 
 # 3. Health & Root
 
@@ -270,9 +279,9 @@ Minimum 8 characters, at least one uppercase, one lowercase, and one number.
 # 5. User APIs
 
 ### `GET /api/users/me`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
-Returns the authenticated user's profile.
+Returns the authenticated user's profile, including the onboarding fields.
 
 **Success response (200):**
 ```json
@@ -280,23 +289,134 @@ Returns the authenticated user's profile.
  "id": "clx...",
  "email": "user@example.com",
  "name": "Jane Doe",
- "country": "Kenya"
+ "country": "Kenya",
+ "organization": "Green Valley Cooperative",
+ "profession": "Cooperative Leader",
+ "intendedUsage": "Tracking maize prices for our members",
+ "termsAcceptedAt": "2026-08-24T09:14:22.031Z",
+ "acknowledgements": {
+  "privacyPolicy": true,
+  "termsOfUse": true,
+  "knowledgeCentre": true
+ }
 }
 ```
 
-### `PUT /api/users/me`
-**Access:** Protected
+> **Deciding whether to show the onboarding form**
+> `termsAcceptedAt` is `null` until onboarding is completed and holds a timestamp afterwards. It is the single field to check. `organization` is null when the user left it blank, which is allowed.
 
-Updates the current user's profile. All fields are optional, but any supplied field must pass validation.
+### `POST /api/users/onboarding`
+**Access:** Protected, reachable while gated
+
+Completes the onboarding form shown after a plan is selected. Name, email and country are captured at registration and are read-only on that form, so they are not accepted here.
+
+**Request body:**
+```json
+{
+ "role": "Cooperative Leader",
+ "organization": "Green Valley Cooperative",
+ "intendedUsage": "Tracking maize prices for our members",
+ "acknowledgements": {
+  "privacyPolicy": true,
+  "termsOfUse": true,
+  "knowledgeCentre": true
+ }
+}
+```
+
+**Field Rules:**
+| Field | Required | Rules |
+|---|---|---|
+| `role` | Yes | Must be one of the values listed below. Also accepted as `profession`. Capitalisation and spacing are forgiving, spelling is not. |
+| `intendedUsage` | Yes | 10 to 2000 characters. |
+| `organization` | No | Up to 191 characters. Omit it, or send `null` or an empty string, to leave it unset. |
+| `acknowledgements` | Yes | An object with all three keys set to boolean `true`. The string `"true"` is rejected. |
+
+**Accepted Role Values:**
+- Farmer
+- Cooperative Leader
+- Extension Agent
+- Policy Analyst
+- Government Official
+- NGO / Development Practitioner
+- Researcher / Academic
+- Agribusiness Professional
+- Financial / Investment Analyst
+- Consultant
+- Student
+- Journalist / Media Professional
+- Technology / Data Professional
+- Other
+
+**Acknowledgement Keys:**
+| Key | Checkbox on the form |
+|---|---|
+| `privacyPolicy` | I've read and agree to the Privacy Policy. |
+| `termsOfUse` | I've read and agree to the Terms of Use. |
+| `knowledgeCentre` | I've reviewed the Knowledge Centre and understand Ask ADZA outputs include confidence indicators and are not professional advice. |
+
+**Success response (200):**
+```json
+{
+ "success": true,
+ "message": "Onboarding completed successfully",
+ "user": {
+  "id": "clx...",
+  "email": "user@example.com",
+  "name": "Jane Doe",
+  "country": "Kenya",
+  "organization": "Green Valley Cooperative",
+  "profession": "Cooperative Leader",
+  "intendedUsage": "Tracking maize prices for our members",
+  "termsAcceptedAt": "2026-08-24T09:14:22.031Z",
+  "acknowledgements": {
+   "privacyPolicy": true,
+   "termsOfUse": true,
+   "knowledgeCentre": true
+  }
+ }
+}
+```
+
+**Unticked Boxes (400):**
+When acknowledgements are missing, the response names them so the exact checkboxes can be highlighted:
+```json
+{
+ "error": "All required acknowledgements must be accepted",
+ "missing": ["knowledgeCentre"]
+}
+```
+
+**Other Errors:**
+* 400 - A valid role / profession is required
+* 400 - Intended usage is required
+* 400 - Please describe your intended usage in at least 10 characters
+* 400 - Intended usage must be 2000 characters or fewer
+* 400 - Organization must be 191 characters or fewer
+* 401 - Missing or invalid token
+* 404 - User not found
+
+> **Safe to resubmit**
+> Calling this twice is not an error. A retry after a timeout, or a double-clicked submit button, updates the fields and returns 200. The original `termsAcceptedAt` is kept rather than moved forward.
+
+### `PUT /api/users/me`
+**Access:** Protected, requires completed onboarding
+
+Updates the current user's profile. All fields are optional, but any supplied field must pass validation. Use this for later edits from a settings screen, not for onboarding itself.
 
 **Request body:**
 ```json
 {
  "name": "Jane Updated",
  "email": "updated@example.com",
- "password": "NewStrongPassword123"
+ "password": "NewStrongPassword123",
+ "organization": "Green Valley Cooperative",
+ "role": "Agribusiness Professional",
+ "intendedUsage": "Monitoring regional price trends"
 }
 ```
+
+The onboarding fields follow the same rules as on the onboarding endpoint. Sending `organization` as `null` or an empty string clears it.
 
 **Success response (200):**
 ```json
@@ -304,9 +424,16 @@ Updates the current user's profile. All fields are optional, but any supplied fi
  "id": "clx...",
  "email": "updated@example.com",
  "name": "Jane Updated",
+ "country": "Kenya",
+ "organization": "Green Valley Cooperative",
+ "profession": "Agribusiness Professional",
+ "intendedUsage": "Monitoring regional price trends",
  "createdAt": "2026-04-10T08:00:00.000Z"
 }
 ```
+
+> **Not editable here**
+> `termsAcceptedAt` and `acknowledgements` are a record of what the user accepted and cannot be changed through this endpoint. `country` remains set-once.
 
 ### `DELETE /api/users/me`
 **Access:** Protected
@@ -903,38 +1030,49 @@ Use this header on all protected routes:
 
 # 11. Protected Routes Reference
 
-The following routes require a valid JWT token in the Authorization header:
+These routes require a valid JWT token in the Authorization header. The last column shows which are reachable before onboarding is completed; the rest return 403 `ONBOARDING_REQUIRED`.
 
-| Method | Route |
-|---|---|
-| POST | /api/auth/logout |
-| GET | /api/users/me |
-| PUT | /api/users/me |
-| DELETE | /api/users/me |
-| GET | /api/users/settings |
-| PUT | /api/users/settings |
-| GET | /api/prompts |
-| GET | /api/chats |
-| GET | /api/chats/:id |
-| POST | /api/chats |
-| POST | /api/chats/:id/messages |
-| PATCH | /api/chats/:id |
-| POST | /api/chats/:id/archive |
-| POST | /api/chats/:id/unarchive |
-| POST | /api/chats/:id/share |
-| POST | /api/chats/:id/unshare |
-| DELETE | /api/chats/:id |
-| POST | /api/subscriptions/select |
-| GET | /api/subscriptions/current |
-| GET | /api/subscriptions/is-active |
-| POST | /api/payments/create-intent |
-| POST | /api/payments/confirm |
-| POST | /api/payments/cancel |
-| POST | /api/payments/upgrade |
-| POST | /api/chats/messages/:messageId/feedback |
-| GET | /api/chats/messages/:messageId/artifacts/:artifactId/download |
+| Method | Route | Before onboarding |
+|---|---|---|
+| POST | /api/auth/logout | Open |
+| GET | /api/users/me | Open |
+| POST | /api/users/onboarding | Open |
+| PATCH | /api/users/country | Open |
+| PUT | /api/users/me | Blocked |
+| DELETE | /api/users/me | Open |
+| GET | /api/users/settings | Open |
+| PUT | /api/users/settings | Open |
+| GET | /api/prompts | Blocked |
+| GET | /api/chats | Blocked |
+| GET | /api/chats/:id | Blocked |
+| POST | /api/chats | Blocked |
+| POST | /api/chats/:id/messages | Blocked |
+| PATCH | /api/chats/:id | Blocked |
+| POST | /api/chats/:id/archive | Blocked |
+| POST | /api/chats/:id/unarchive | Blocked |
+| POST | /api/chats/:id/share | Blocked |
+| POST | /api/chats/:id/unshare | Blocked |
+| DELETE | /api/chats/:id | Blocked |
+| POST | /api/chats/messages/:messageId/feedback | Blocked |
+| GET | /api/chats/messages/:messageId/artifacts/:artifactId/download | Blocked |
+| POST | /api/subscriptions/select | Open |
+| GET | /api/subscriptions/current | Open |
+| GET | /api/subscriptions/is-active | Open |
+| POST | /api/payments/create-intent | Open |
+| POST | /api/payments/confirm | Open |
+| POST | /api/payments/upgrade | Open |
+| POST | /api/payments/cancel | Blocked |
 
 # 12. Notes for Frontend Integration
+
+**Onboarding**
+* After a plan is chosen, show the onboarding form and submit it to `POST /api/users/onboarding`.
+* Until it is completed, protected routes return 403 with code: `"ONBOARDING_REQUIRED"`. Catch that code and redirect to the onboarding page, the same way `COUNTRY_REQUIRED` is handled.
+* Choosing and paying for a plan stays reachable before onboarding, so the order of plan selection and onboarding does not matter. Section 11 lists exactly which routes are open.
+* `termsAcceptedAt` on `GET /api/users/me` is the field that says whether onboarding is done. It is null until then.
+* Name, email and country are read-only on the form. The onboarding endpoint does not accept them, so a user cannot change a verified email through it.
+* All three acknowledgements must be sent as boolean `true`. A 400 response may include a `missing` array naming the unticked boxes.
+* On a chat route, a user who has not onboarded gets 403 `ONBOARDING_REQUIRED` before any 402 subscription check.
 
 **Email Verification**
 * Verify email before allowing login-based flows to proceed.
