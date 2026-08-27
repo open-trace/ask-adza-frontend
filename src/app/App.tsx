@@ -20,6 +20,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [subscriptionActive, setSubscriptionActive] = useState(false);
   const [countryRequired, setCountryRequired] = useState(false);
+  const [onboardingRequired, setOnboardingRequired] = useState(false);
 
   // Check authentication on mount
   useEffect(() => {
@@ -29,12 +30,19 @@ export default function App() {
           const userData = await getCurrentUser();
           setUser(userData);
           setIsLoggedIn(true);
+          
           if (!userData.country) {
             setCountryRequired(true);
           } else {
             setCountryRequired(false);
-            const subscription = await isSubscriptionActive();
-            setSubscriptionActive(subscription.isActive);
+            if (userData.termsAcceptedAt === null) {
+              setOnboardingRequired(true);
+              window.history.replaceState(null, '', '/checkout');
+            } else {
+              setOnboardingRequired(false);
+              const subscription = await isSubscriptionActive();
+              setSubscriptionActive(subscription.isActive);
+            }
           }
         } catch (error) {
           // Token is invalid or expired
@@ -60,11 +68,18 @@ export default function App() {
       window.history.replaceState(null, '', '/complete-profile');
     };
 
+    const handleOnboardingRequired = () => {
+      setOnboardingRequired(true);
+      window.history.replaceState(null, '', '/checkout');
+    };
+
     window.addEventListener('auth:logout', handleLogout);
     window.addEventListener('auth:country-required', handleCountryRequired);
+    window.addEventListener('auth:onboarding-required', handleOnboardingRequired);
     return () => {
       window.removeEventListener('auth:logout', handleLogout);
       window.removeEventListener('auth:country-required', handleCountryRequired);
+      window.removeEventListener('auth:onboarding-required', handleOnboardingRequired);
     };
   }, []);
 
@@ -79,6 +94,12 @@ export default function App() {
     }
 
     setCountryRequired(false);
+    if (userData.termsAcceptedAt === null) {
+      setOnboardingRequired(true);
+      window.history.replaceState(null, '', '/checkout');
+      return;
+    }
+    setOnboardingRequired(false);
     const subscription = await isSubscriptionActive();
     setSubscriptionActive(subscription.isActive);
   };
@@ -86,6 +107,12 @@ export default function App() {
   const handleProfileComplete = async (userData: User) => {
     setUser(userData);
     setCountryRequired(false);
+    if (userData.termsAcceptedAt === null) {
+      setOnboardingRequired(true);
+      window.history.replaceState(null, '', '/checkout');
+      return;
+    }
+    setOnboardingRequired(false);
     window.history.replaceState(null, '', '/pricing');
     const subscription = await isSubscriptionActive();
     setSubscriptionActive(subscription.isActive);
@@ -145,12 +172,14 @@ export default function App() {
         <LoginScreen onLogin={handleLogin} />
       ) : countryRequired || isCompleteProfileRoute || !user?.country ? (
         <CompleteProfileScreen onComplete={handleProfileComplete} />
+      ) : onboardingRequired ? (
+        <CheckoutPage user={user!} onActivated={() => { setOnboardingRequired(false); setSubscriptionActive(true); window.location.href = '/'; }} />
       ) : !subscriptionActive && !isPricingRoute && !isCheckoutRoute ? (
         <PricingPage user={user!} />
       ) : isPricingRoute ? (
         <PricingPage user={user!} />
       ) : isCheckoutRoute ? (
-        <CheckoutPage user={user!} onActivated={() => { setSubscriptionActive(true); window.location.href = '/'; }} />
+        <CheckoutPage user={user!} onActivated={() => { setOnboardingRequired(false); setSubscriptionActive(true); window.location.href = '/'; }} />
       ) : (
         <ChatScreenGemini
           onLogout={handleLogout}

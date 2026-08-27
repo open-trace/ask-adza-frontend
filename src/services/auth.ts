@@ -13,7 +13,8 @@ import {
   VerifyEmailResponse,
   ResendVerificationRequest,
   ForgotPasswordRequest,
-  ResetPasswordRequest
+  ResetPasswordRequest,
+  OnboardingRequest
 } from './types';
 
 // Store token in localStorage
@@ -96,6 +97,11 @@ export const updateUserProfile = async (
   data: Partial<User> & { password?: string }
 ): Promise<User> => {
   const response = await apiClient.put<User>('/users/me', data);
+  return response.data;
+};
+
+export const submitOnboarding = async (data: OnboardingRequest): Promise<{ success: boolean; message: string; user: User }> => {
+  const response = await apiClient.post<{ success: boolean; message: string; user: User }>('/users/onboarding', data);
   return response.data;
 };
 

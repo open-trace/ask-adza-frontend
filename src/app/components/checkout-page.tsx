@@ -9,6 +9,7 @@ import { Textarea } from './ui/textarea';
 import { handleApiError } from '../../services/api';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive, selectSubscription } from '../../services/subscription';
 import { confirmPayment, createPaymentIntent, upgradeSubscription } from '../../services/payment';
+import { submitOnboarding } from '../../services/auth';
 import type { BillingFrequency, CurrentSubscription, LocalPrice, PaymentIntentResponse, PlanType, SubscriptionPlan, User } from '../../services/types';
 import { COUNTRIES, PLAN_CONTENT, ROLE_OPTIONS, formatCurrency, formatLocalCurrency, formatQueryLimit, getCurrencyForCountry, getMonthlyEquivalent, isPlanType } from './pricing-data';
 import { BottomUserMenu } from './bottom-user-menu';
@@ -65,7 +66,7 @@ const refreshAndVerifyActiveSubscription = async (): Promise<CurrentSubscription
   return subscription;
 };
 
-function StripePaymentForm({ intent, onActivated, error, setError, setSuccess }: { intent: PaymentIntentResponse; onActivated: () => void; error: string; setError: (message: string) => void; setSuccess: (message: string) => void }) {
+function StripePaymentForm({ intent, onActivated, onboard, error, setError, setSuccess }: { intent: PaymentIntentResponse; onActivated: () => void; onboard: () => Promise<void>; error: string; setError: (message: string) => void; setSuccess: (message: string) => void }) {
   const stripe = useStripe();
   const elements = useElements();
   const [confirming, setConfirming] = useState(false);
@@ -98,6 +99,7 @@ function StripePaymentForm({ intent, onActivated, error, setError, setSuccess }:
       }
 
       await refreshAndVerifyActiveSubscription();
+      await onboard();
       setSuccess(PAYMENT_SUCCESS_MESSAGE);
       window.setTimeout(onActivated, 1000);
     } catch (err) {
@@ -136,6 +138,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
   const [agreeP, setAgreeP] = useState(false);
   const [agreeT, setAgreeT] = useState(false);
   const [agreeK, setAgreeK] = useState(false);
+  const [serverMissingBoxes, setServerMissingBoxes] = useState<string[]>([]);
   const [paymentIntent, setPaymentIntent] = useState<PaymentIntentResponse | null>(null);
   const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null);
   const [apiPlans, setApiPlans] = useState<SubscriptionPlan[]>([]);
@@ -146,15 +149,37 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
   const price = content.pricing[effectiveFrequency];
   const selectedApiPlan = useMemo(() => apiPlans.find((plan) => getPlanLookupKey(plan) === planType), [apiPlans, planType]);
   const localPriceLabel = getLocalPriceLabel(selectedApiPlan, effectiveFrequency);
-  const canContinue = useMemo(() => Boolean(country && role && usage.trim() && agreeP && agreeT && agreeK), [country, role, usage, agreeP, agreeT, agreeK]);
+  const canContinue = useMemo(() => Boolean(country && role && usage.trim() && agreeP && agreeT && agreeK && usage.trim().length >= 10), [country, role, usage, agreeP, agreeT, agreeK]);
   const missingRequirements = useMemo(() => {
     const missing: string[] = [];
     if (!country) missing.push('country');
     if (!role) missing.push('role / profession');
     if (!usage.trim()) missing.push('intended usage');
+    else if (usage.trim().length < 10) missing.push('intended usage (min 10 chars)');
     if (!agreeP || !agreeT || !agreeK) missing.push('all required acknowledgements');
     return missing;
   }, [country, role, usage, agreeP, agreeT, agreeK]);
+
+  const handleOnboardingSubmit = async () => {
+    setServerMissingBoxes([]);
+    try {
+      await submitOnboarding({
+        role,
+        organization: org.trim() ? org.trim() : null,
+        intendedUsage: usage.trim(),
+        acknowledgements: {
+          privacyPolicy: agreeP,
+          termsOfUse: agreeT,
+          knowledgeCentre: agreeK
+        }
+      });
+    } catch (err: any) {
+      if (err.missing && Array.isArray(err.missing)) {
+        setServerMissingBoxes(err.missing);
+      }
+      throw err;
+    }
+  };
 
   useEffect(() => {
     const savedCountry = getInitialCountry(user);
@@ -196,6 +221,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
 
         const response = await upgradeSubscription(planType, effectiveFrequency);
         if (response.status === 'updated' && !response.clientSecret) {
+           await handleOnboardingSubmit();
            setSuccess('Subscription activated immediately.');
            window.setTimeout(onActivated, 1000);
            return;
@@ -214,6 +240,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
       } else {
         await selectSubscription(planType, effectiveFrequency);
         if (isFree) {
+          await handleOnboardingSubmit();
           const check = await isSubscriptionActive();
           if (!check.isActive) throw new Error('Free plan activation is pending. Please try again.');
           onActivated();
@@ -222,6 +249,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         const intent = await createPaymentIntent();
         
         if (intent.requiresPayment === false || !intent.clientSecret) {
+          await handleOnboardingSubmit();
           setSuccess('Subscription activated from your existing Stripe balance.');
           window.setTimeout(onActivated, 1000);
           return;
@@ -236,7 +264,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
           },
         }));
       }
-    } catch (err) {
+    } catch (err: any) {
       setError(handleApiError(err));
     } finally {
       setLoading(false);
@@ -263,9 +291,9 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         </div>
         <div className="space-y-3"><h3 className="font-semibold">Terms acceptance (required)</h3>
           <div className="space-y-2.5 text-[11px] leading-[1.5] text-neutral-700 dark:text-neutral-200 sm:text-[12px]">
-            <label className="flex items-start gap-2.5"><Checkbox checked={agreeP} onCheckedChange={(v) => setAgreeP(Boolean(v))} /><span>I've read and agree to the <a className="font-medium text-[#166616] underline" href="https://opentrace.africa/policies/ask-adza-privacy-policy/" target="_blank" rel="noreferrer">Privacy Policy</a>.</span></label>
-            <label className="flex items-start gap-2.5"><Checkbox checked={agreeT} onCheckedChange={(v) => setAgreeT(Boolean(v))} /><span>I've read and agree to the <a className="font-medium text-[#166616] underline" href="https://opentrace.africa/policies/ask-adza-terms-of-use/" target="_blank" rel="noreferrer">Terms of Use</a>.</span></label>
-            <label className="flex items-start gap-2.5"><Checkbox checked={agreeK} onCheckedChange={(v) => setAgreeK(Boolean(v))} /><span>I've reviewed the <a className="font-medium text-[#166616] underline" href="https://opentrace.africa/knowledge-center/" target="_blank" rel="noreferrer">Knowledge Centre</a> and understand Ask ADZA outputs include confidence indicators and are not professional advice.</span></label>
+            <label className={`flex items-start gap-2.5 p-2 rounded border ${serverMissingBoxes.includes('privacyPolicy') ? 'border-red-500 bg-red-50 dark:bg-red-900/20' : 'border-transparent'}`}><Checkbox checked={agreeP} onCheckedChange={(v) => { setAgreeP(Boolean(v)); if (v) setServerMissingBoxes(prev => prev.filter(m => m !== 'privacyPolicy')); }} /><span>I've read and agree to the <a className="font-medium text-[#166616] underline" href="https://opentrace.africa/policies/ask-adza-privacy-policy/" target="_blank" rel="noreferrer">Privacy Policy</a>.</span></label>
+            <label className={`flex items-start gap-2.5 p-2 rounded border ${serverMissingBoxes.includes('termsOfUse') ? 'border-red-500 bg-red-50 dark:bg-red-900/20' : 'border-transparent'}`}><Checkbox checked={agreeT} onCheckedChange={(v) => { setAgreeT(Boolean(v)); if (v) setServerMissingBoxes(prev => prev.filter(m => m !== 'termsOfUse')); }} /><span>I've read and agree to the <a className="font-medium text-[#166616] underline" href="https://opentrace.africa/policies/ask-adza-terms-of-use/" target="_blank" rel="noreferrer">Terms of Use</a>.</span></label>
+            <label className={`flex items-start gap-2.5 p-2 rounded border ${serverMissingBoxes.includes('knowledgeCentre') ? 'border-red-500 bg-red-50 dark:bg-red-900/20' : 'border-transparent'}`}><Checkbox checked={agreeK} onCheckedChange={(v) => { setAgreeK(Boolean(v)); if (v) setServerMissingBoxes(prev => prev.filter(m => m !== 'knowledgeCentre')); }} /><span>I've reviewed the <a className="font-medium text-[#166616] underline" href="https://opentrace.africa/knowledge-center/" target="_blank" rel="noreferrer">Knowledge Centre</a> and understand Ask ADZA outputs include confidence indicators and are not professional advice.</span></label>
           </div>
         </div>
       </div>
@@ -286,7 +314,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• Total due today: {formatCurrency(price)} USD</li>{!isFree && localPriceLabel && <li>• Approx. local display price: {localPriceLabel}</li>}<li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Usage credits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
         {!paymentIntent && <Button disabled={!canContinue || loading} onClick={startCheckout} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f] disabled:cursor-not-allowed disabled:opacity-60">{loading ? 'Processing...' : isFree ? 'Activate Free Plan' : 'Continue to card payment'}</Button>}
         {!canContinue && <p className="text-xs text-neutral-500 dark:text-neutral-400">Required before continuing: {missingRequirements.join(', ')}.</p>}
-        {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} error={error} setError={setError} setSuccess={setSuccess} /></Elements>}
+        {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} onboard={handleOnboardingSubmit} error={error} setError={setError} setSuccess={setSuccess} /></Elements>}
         {success && <p className="text-sm text-[#166616] dark:text-[#9eff9c]">{success}</p>}
       </div>
     </div>

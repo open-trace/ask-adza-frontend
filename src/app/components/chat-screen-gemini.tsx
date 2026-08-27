@@ -741,6 +741,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [updateName, setUpdateName] = useState('');
   const [updateEmail, setUpdateEmail] = useState('');
   const [updatePassword, setUpdatePassword] = useState('');
+  const [updateOrg, setUpdateOrg] = useState('');
+  const [updateRole, setUpdateRole] = useState('');
+  const [updateUsage, setUpdateUsage] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
   const [isGoogleDeleteLoading, setIsGoogleDeleteLoading] = useState(false);
 
@@ -1061,6 +1064,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setProfileData(data);
       setUpdateName(data.name || '');
       setUpdateEmail(data.email || '');
+      setUpdateOrg(data.organization || '');
+      setUpdateRole(data.profession || '');
+      setUpdateUsage(data.intendedUsage || '');
     } catch (err) {
       setSettingsError(handleApiError(err));
     } finally {
@@ -1160,10 +1166,13 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const payload: { name?: string; email?: string; password?: string } = {};
+    const payload: { name?: string; email?: string; password?: string; organization?: string; profession?: string; intendedUsage?: string } = {};
     if (updateName.trim()) payload.name = updateName.trim();
     if (updateEmail.trim()) payload.email = updateEmail.trim();
     if (updatePassword.trim()) payload.password = updatePassword.trim();
+    if (updateOrg.trim()) payload.organization = updateOrg.trim();
+    if (updateRole.trim()) payload.profession = updateRole.trim();
+    if (updateUsage.trim()) payload.intendedUsage = updateUsage.trim();
 
     if (Object.keys(payload).length === 0) {
       setSettingsError('Please provide at least one field to update.');
@@ -2104,6 +2113,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     {[
                       { label: 'Name', value: profileData?.name || 'Not set' },
                       { label: 'Email address', value: profileData?.email || 'Not set' },
+                      { label: 'Organization', value: profileData?.organization || 'Not set' },
+                      { label: 'Role / Profession', value: profileData?.profession || 'Not set' },
+                      { label: 'Usage', value: profileData?.intendedUsage || 'Not set' },
                     ].map((item, index) => (
                       <div
                         key={item.label}
@@ -2165,6 +2177,41 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     onChange={(e) => setUpdatePassword(e.target.value)}
                     placeholder="New password (optional)"
                     className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                      theme === 'dark'
+                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                    }`}
+                  />
+
+                  <input
+                    type="text"
+                    value={updateOrg}
+                    onChange={(e) => setUpdateOrg(e.target.value)}
+                    placeholder="Organization (optional)"
+                    className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                      theme === 'dark'
+                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                    }`}
+                  />
+
+                  <input
+                    type="text"
+                    value={updateRole}
+                    onChange={(e) => setUpdateRole(e.target.value)}
+                    placeholder="Role / Profession (optional)"
+                    className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                      theme === 'dark'
+                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                    }`}
+                  />
+
+                  <Textarea
+                    value={updateUsage}
+                    onChange={(e) => setUpdateUsage(e.target.value)}
+                    placeholder="Intended usage (optional)"
+                    className={`w-full min-h-24 rounded-xl border px-3 py-2 outline-none transition-colors resize-none ${
                       theme === 'dark'
                         ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
                         : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
