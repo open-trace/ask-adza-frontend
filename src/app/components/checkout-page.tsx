@@ -126,7 +126,7 @@ function StripePaymentForm({ intent, onActivated, onboard, error, setError, setS
 
 export function CheckoutPage({ user, onActivated }: { user: User; onActivated: () => void }) {
   const { theme, toggleTheme } = useTheme();
-  const [{ planType, billingFrequency }] = useState(getSelectedPlan);
+  const [{ planType, billingFrequency }, setPlanDetails] = useState(getSelectedPlan);
   const [country, setCountry] = useState(() => getInitialCountry(user));
   const countryManuallyChanged = useRef(false);
   const [org, setOrg] = useState('');
@@ -142,6 +142,23 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
   const [paymentIntent, setPaymentIntent] = useState<PaymentIntentResponse | null>(null);
   const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null);
   const [apiPlans, setApiPlans] = useState<SubscriptionPlan[]>([]);
+  const [hasActiveSub, setHasActiveSub] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    getCurrentSubscription().then(sub => {
+      if (!mounted) return;
+      const isActive = sub?.isActive === true || sub?.planType === 'Free';
+      if (isActive && isPlanType(sub?.planType)) {
+        setHasActiveSub(true);
+        setPlanDetails({
+          planType: sub.planType,
+          billingFrequency: sub.billingFrequency === 'quarterly' || sub.billingFrequency === 'yearly' ? sub.billingFrequency : 'monthly'
+        });
+      }
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, []);
 
   const content = PLAN_CONTENT[planType];
   const isFree = planType === 'Free';
@@ -338,7 +355,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
               {error}
             </div>
           )}
-          {!paymentIntent && <Button disabled={!canContinue || loading} onClick={startCheckout} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f] disabled:cursor-not-allowed disabled:opacity-60">{loading ? 'Processing...' : isFree ? 'Activate Free Plan' : 'Continue to card payment'}</Button>}
+          {!paymentIntent && <Button disabled={!canContinue || loading} onClick={startCheckout} className="h-12 w-full rounded-full bg-[#166616] text-white hover:bg-[#0f4d0f] disabled:cursor-not-allowed disabled:opacity-60">{loading ? 'Processing...' : hasActiveSub ? 'Complete Onboarding' : isFree ? 'Activate Free Plan' : 'Continue to card payment'}</Button>}
           {!canContinue && <p className="text-xs text-neutral-500 dark:text-neutral-400">Required before continuing: {missingRequirements.join(', ')}.</p>}
           {!isFree && paymentIntent && stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: paymentIntent.clientSecret }}><StripePaymentForm intent={paymentIntent} onActivated={onActivated} onboard={handleOnboardingSubmit} error={error} setError={setError} setSuccess={setSuccess} /></Elements>}
           {success && <p className="text-sm text-[#166616] dark:text-[#9eff9c]">{success}</p>}

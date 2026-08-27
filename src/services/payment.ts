@@ -54,8 +54,13 @@ const normalizeBillingFrequency = (billingFrequency: BillingFrequency): BillingF
 };
 
 export const upgradeSubscription = async (planType: string, billingFrequency: BillingFrequency = 'monthly'): Promise<PaymentUpgradeResponse> => {
+  const normalizedPlan = normalizePlanType(planType);
+  if (normalizedPlan === 'Free') {
+    throw new Error('To switch to the Free plan, please go to your account settings and cancel your current subscription.');
+  }
+
   const response = await apiClient.post<PaymentUpgradeResponse>('/payments/upgrade', {
-    planType: normalizePlanType(planType),
+    planType: normalizedPlan,
     billingFrequency: normalizeBillingFrequency(billingFrequency),
   });
   return response.data;
