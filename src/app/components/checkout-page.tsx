@@ -236,8 +236,9 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
     try {
       const currentSub = await getCurrentSubscription().catch(() => null);
       const isActive = currentSub?.isActive === true || currentSub?.planType === 'Free';
+      const isOnboardingOnly = isActive && (!user.termsAcceptedAt || currentSub?.planType === planType);
 
-      if (isActive && user.termsAcceptedAt === null) {
+      if (isOnboardingOnly) {
         await handleOnboardingSubmit();
         setSuccess('Profile completed successfully.');
         window.setTimeout(() => {
