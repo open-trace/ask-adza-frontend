@@ -37,7 +37,7 @@ export default function App() {
             setCountryRequired(false);
             if (userData.termsAcceptedAt === null) {
               setOnboardingRequired(true);
-              window.history.replaceState(null, '', '/checkout' + window.location.search);
+              if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
             } else {
               setOnboardingRequired(false);
               const subscription = await isSubscriptionActive();
@@ -70,16 +70,24 @@ export default function App() {
 
     const handleOnboardingRequired = () => {
       setOnboardingRequired(true);
-      window.history.replaceState(null, '', '/checkout' + window.location.search);
+      if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
     };
 
     window.addEventListener('auth:logout', handleLogout);
     window.addEventListener('auth:country-required', handleCountryRequired);
     window.addEventListener('auth:onboarding-required', handleOnboardingRequired);
+    
+    const handlePopState = () => {
+      // Force a re-render when location changes
+      setUser(prev => prev ? { ...prev } : null);
+    };
+    window.addEventListener('popstate', handlePopState);
+
     return () => {
       window.removeEventListener('auth:logout', handleLogout);
       window.removeEventListener('auth:country-required', handleCountryRequired);
       window.removeEventListener('auth:onboarding-required', handleOnboardingRequired);
+      window.removeEventListener('popstate', handlePopState);
     };
   }, []);
 
@@ -96,7 +104,7 @@ export default function App() {
     setCountryRequired(false);
     if (userData.termsAcceptedAt === null) {
       setOnboardingRequired(true);
-      window.history.replaceState(null, '', '/checkout' + window.location.search);
+      if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
       return;
     }
     setOnboardingRequired(false);
@@ -109,7 +117,7 @@ export default function App() {
     setCountryRequired(false);
     if (userData.termsAcceptedAt === null) {
       setOnboardingRequired(true);
-      window.history.replaceState(null, '', '/checkout' + window.location.search);
+      if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
       return;
     }
     setOnboardingRequired(false);
@@ -173,7 +181,11 @@ export default function App() {
       ) : countryRequired || isCompleteProfileRoute || !user?.country ? (
         <CompleteProfileScreen onComplete={handleProfileComplete} />
       ) : onboardingRequired ? (
-        <CheckoutPage user={user!} onActivated={() => { setOnboardingRequired(false); setSubscriptionActive(true); window.location.href = '/'; }} />
+        isPricingRoute ? (
+          <PricingPage user={user!} />
+        ) : (
+          <CheckoutPage user={user!} onActivated={() => { setOnboardingRequired(false); setSubscriptionActive(true); window.location.href = '/'; }} />
+        )
       ) : !subscriptionActive && !isPricingRoute && !isCheckoutRoute ? (
         <PricingPage user={user!} />
       ) : isPricingRoute ? (

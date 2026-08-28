@@ -72,7 +72,8 @@ export function PricingPage({ user }: { user: User }) {
 
   const goCheckout = (planType: PlanType) => {
     const frequency = planType === 'Free' ? 'monthly' : billingFrequency;
-    window.location.href = `/checkout?planType=${encodeURIComponent(planType)}&billingFrequency=${frequency}`;
+    window.history.pushState(null, '', `/checkout?planType=${encodeURIComponent(planType)}&billingFrequency=${frequency}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
   return <div className="min-h-screen bg-gradient-to-b from-neutral-100 via-neutral-50 to-white px-4 py-8 text-neutral-900 dark:from-[#0f1115] dark:via-[#11141a] dark:to-[#0f1218] dark:text-white md:px-6 lg:px-8 xl:px-10">

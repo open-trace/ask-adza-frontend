@@ -312,7 +312,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
     <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 lg:grid-cols-[1.25fr_0.75fr]">
       <div className="space-y-6 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-white/5 dark:shadow-none md:p-8">
         <div className="flex items-center justify-between">
-          <a href="/pricing" className="text-sm text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white">← Back to pricing</a>
+          <button type="button" onClick={() => { window.history.pushState(null, '', '/pricing'); window.dispatchEvent(new PopStateEvent('popstate')); }} className="text-sm text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white">← Back to pricing</button>
           <button type="button" onClick={toggleTheme} className={`rounded-lg p-2 ${theme === 'dark' ? 'text-white hover:bg-[#2d2e2f]' : 'text-neutral-900 hover:bg-neutral-100'}`} title="Toggle theme">
             {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
           </button>
