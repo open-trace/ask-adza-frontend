@@ -67,7 +67,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center space-y-2 w-[92vw] max-w-sm sm:max-w-md pointer-events-none">
+      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[999999] flex flex-col items-center space-y-2 w-[92vw] max-w-sm sm:max-w-md pointer-events-none">
         {toasts.map((t) => (
           <ToastItem key={t.id} toast={t} onDismiss={() => removeToast(t.id)} />
         ))}

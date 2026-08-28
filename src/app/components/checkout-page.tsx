@@ -15,6 +15,7 @@ import { COUNTRIES, PLAN_CONTENT, ROLE_OPTIONS, formatCurrency, formatLocalCurre
 import { BottomUserMenu } from './bottom-user-menu';
 import { useTheme } from './theme-provider';
 import { Moon, Sun } from 'lucide-react';
+import { useToast } from './toast-provider';
 
 const WEBHOOK_ACTIVATED_MESSAGE = 'Subscription already activated by webhook';
 const PAYMENT_SUCCESS_MESSAGE = 'Payment successful. Your subscription is now active.';
@@ -68,6 +69,7 @@ const refreshAndVerifyActiveSubscription = async (): Promise<CurrentSubscription
 };
 
 function StripePaymentForm({ intent, onActivated, onboard, error, setError, setSuccess }: { intent: PaymentIntentResponse; onActivated: () => void; onboard: () => Promise<void>; error: string; setError: (message: string) => void; setSuccess: (message: string) => void }) {
+  const { toast } = useToast();
   const stripe = useStripe();
   const elements = useElements();
   const [confirming, setConfirming] = useState(false);
@@ -102,6 +104,8 @@ function StripePaymentForm({ intent, onActivated, onboard, error, setError, setS
       await refreshAndVerifyActiveSubscription();
       await onboard();
       setSuccess(PAYMENT_SUCCESS_MESSAGE);
+        const { planType } = getSelectedPlan();
+        toast.success('Payment successful! Welcome to the ' + planType + ' plan.');
       window.setTimeout(onActivated, 1000);
     } catch (err) {
       setError(handleApiError(err));
@@ -126,6 +130,7 @@ function StripePaymentForm({ intent, onActivated, onboard, error, setError, setS
 }
 
 export function CheckoutPage({ user, onActivated }: { user: User; onActivated: () => void }) {
+  const { toast } = useToast();
   const { theme, toggleTheme } = useTheme();
   const [{ planType, billingFrequency, explicit }, setPlanDetails] = useState(getSelectedPlan);
   const [country, setCountry] = useState(() => getInitialCountry(user));
@@ -245,6 +250,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
       if (isOnboardingOnly) {
         await handleOnboardingSubmit();
         setSuccess('Profile completed successfully.');
+          toast.success('Profile completed successfully.');
         window.setTimeout(() => {
           window.location.href = '/';
         }, 1000);
@@ -260,6 +266,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         if (response.status === 'updated' && !response.clientSecret) {
            await handleOnboardingSubmit();
            setSuccess('Subscription activated immediately.');
+             toast.success('Subscription activated using account credit! Welcome to the ' + planType + ' plan.');
            window.setTimeout(onActivated, 1000);
            return;
         } else if (response.status === 'pending_payment' && response.clientSecret && response.publishableKey) {
@@ -288,6 +295,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
         if (intent.requiresPayment === false || !intent.clientSecret) {
           await handleOnboardingSubmit();
           setSuccess('Subscription activated from your existing Stripe balance.');
+            toast.success('Subscription activated using account credit! Welcome to the ' + planType + ' plan.');
           window.setTimeout(onActivated, 1000);
           return;
         }
@@ -369,3 +377,6 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
     <BottomUserMenu user={user} />
   </div>;
 }
+
+
+
