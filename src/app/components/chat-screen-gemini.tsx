@@ -79,7 +79,7 @@ import { CHAT_CATEGORIES, API_BASE_URL } from '../../services/constants';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } from '../../services/subscription';
 import { cancelSubscription, confirmPayment, upgradeSubscription } from '../../services/payment';
 import type { BillingFrequency, User, Chat as ChatType, ChatListItem, Citation, CurrentSubscription, Message, PaymentUpgradeResponse, SubscriptionPlan, UsageSummary } from '../../services/types';
-import { BILLING_FREQUENCIES, PLAN_CONTENT, PLAN_ORDER, formatCurrency, formatQueryLimit, formatUsageSummary, getCurrencyForCountry, isPlanType, type PlanType } from './pricing-data';
+import { BILLING_FREQUENCIES, PLAN_CONTENT, ROLE_OPTIONS, PLAN_ORDER, formatCurrency, formatQueryLimit, formatUsageSummary, getCurrencyForCountry, isPlanType, type PlanType } from './pricing-data';
 
 function UpgradePaymentForm({ intent, onActivated, setError, setSuccess, setSubmitting }: { intent: PaymentUpgradeResponse; onActivated: () => Promise<void>; setError: (message: string | null) => void; setSuccess: (message: string | null) => void; setSubmitting: (submitting: boolean) => void }) {
   const stripe = useStripe();
@@ -1070,7 +1070,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setUpdateName(data.name || '');
       setUpdateEmail(data.email || '');
       setUpdateOrg(data.organization || '');
-      setUpdateRole(data.profession || '');
+      setUpdateRole(data.profession || (data as any).role || '');
       setUpdateUsage(data.intendedUsage || '');
     } catch (err) {
       setSettingsError(handleApiError(err));
@@ -2194,15 +2194,10 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                             : 'border-neutral-200 bg-white text-neutral-900 focus:border-neutral-400'
                         }`}
                       >
-                        <option value="">Select a role (optional)</option>
-                        <option value="Farmer">Farmer</option>
-                        <option value="Cooperative / FBO">Cooperative / FBO</option>
-                        <option value="Agribusiness">Agribusiness</option>
-                        <option value="Financial Institution">Financial Institution</option>
-                        <option value="Government / Policymaker">Government / Policymaker</option>
-                        <option value="NGO / Foundation">NGO / Foundation</option>
-                        <option value="Academic / Researcher">Academic / Researcher</option>
-                        <option value="Other">Other</option>
+                        <option value="">Select role / profession</option>
+                        {ROLE_OPTIONS.map((roleOpt) => (
+                          <option key={roleOpt} value={roleOpt}>{roleOpt}</option>
+                        ))}
                       </select>
                       <ChevronDown className="pointer-events-none absolute right-3 top-[34px] h-4 w-4 text-neutral-500" />
                     </div>
@@ -2438,31 +2433,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               </div>
             </section>
           )}
-          {settingsTab === 'security' && (
-            <section className="space-y-4">
-              <h3 className="text-lg font-medium">Billing / Payment status</h3>
-              <div className={`rounded-2xl border p-5 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
-                {subscriptionStatus?.status ? (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <p className="text-sm">Current billing status: <span className="font-medium">{subscriptionStatus.status}</span></p>
-                    <p className="text-sm">Plan: <span className="font-medium">{subscriptionPlanType || 'Unknown'}</span></p>
-                    <p className="text-sm">Billing frequency: <span className="font-medium capitalize">{subscriptionBillingFrequency}</span></p>
-                    <p className="text-sm">Current price: <span className="font-medium">{Number.isFinite(subscriptionPrice) ? formatCurrency(subscriptionPrice) : 'Not available'}</span></p>
-                    <p className="text-sm">Usage this month: <span className="font-medium">{usageSummaryText}</span></p>
-                    {subscriptionStatus.monthResetDate && <p className="text-sm">Month reset date: <span className="font-medium">{new Date(subscriptionStatus.monthResetDate).toLocaleDateString()}</span></p>}
-                    {subscriptionRenewalDate && <p className="text-sm">Renewal date: <span className="font-medium">{new Date(subscriptionRenewalDate).toLocaleDateString()}</span></p>}
-                    <p className="text-sm">Active status: <span className="font-medium">{subscriptionStatus.isActive ?? subscriptionActiveStatus ? 'Active' : 'Inactive'}</span></p>
-                  </div>
-                ) : (
-                  <div className="text-center py-4 space-y-2">
-                    <ReceiptText className="mx-auto w-8 h-8 text-neutral-400" />
-                    <p className="font-medium">No billing history available yet.</p>
-                    <p className="text-sm text-neutral-500 dark:text-neutral-400">Your payment records will appear here after successful payments.</p>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
         </div>
       </div>
     </div>
@@ -2554,6 +2524,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     </div>
   );
 }
+
+
+
 
 
 
