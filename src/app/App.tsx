@@ -4,6 +4,7 @@ import { ChatScreenGemini } from './components/chat-screen-gemini';
 import { PricingPage } from './components/pricing-page';
 import { CheckoutPage } from './components/checkout-page';
 import { ThemeProvider } from './components/theme-provider';
+import { ToastProvider } from './components/toast-provider';
 import { InstallPwaPrompt } from './components/install-pwa-prompt';
 import { EmailVerificationScreen } from './components/email-verification-screen';
 import { SharedChatPage } from './components/shared-chat-page';
@@ -138,6 +139,7 @@ export default function App() {
   if (isLoading) {
     return (
       <ThemeProvider>
+      <ToastProvider>
         <div className="min-h-screen flex items-center justify-center bg-white">
           <div className="text-center space-y-4">
             <div className="w-12 h-12 flex items-center justify-center mx-auto animate-pulse">
@@ -150,7 +152,8 @@ export default function App() {
             <p className="text-neutral-600">Loading Ask ADZA...</p>
           </div>
         </div>
-      </ThemeProvider>
+      </ToastProvider>
+    </ThemeProvider>
     );
   }
 
@@ -167,6 +170,7 @@ export default function App() {
 
   return (
     <ThemeProvider>
+      <ToastProvider>
       <InstallPwaPrompt />
       {shareToken ? (
         <SharedChatPage shareToken={shareToken} />
@@ -201,6 +205,9 @@ export default function App() {
           user={user!}
         />
       )}
+    </ToastProvider>
     </ThemeProvider>
   );
 }
+
+

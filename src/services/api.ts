@@ -79,6 +79,13 @@ apiClient.interceptors.response.use(
     }
 
     const isTimeout = error.code === 'ECONNABORTED' || error.message.toLowerCase().includes('timeout');
+
+    if (!error.response || error.response.status >= 500) {
+      window.dispatchEvent(new CustomEvent('app:toast', {
+        detail: { type: 'error', message: 'A network or server error occurred. Please try again.' }
+      }));
+    }
+
     const errorMessage = isTimeout && isChatMessageRequest(error.config?.method, error.config?.url)
       ? CHAT_TIMEOUT_ERROR_MESSAGE
       : (

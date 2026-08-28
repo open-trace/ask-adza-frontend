@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
+import { useToast } from './toast-provider';
 import { SubscriptionScreen } from './subscription-screen';
 import { GoogleSignInButton } from './google-sign-in-button';
 import {
@@ -82,6 +83,7 @@ import type { BillingFrequency, User, Chat as ChatType, ChatListItem, Citation, 
 import { BILLING_FREQUENCIES, PLAN_CONTENT, ROLE_OPTIONS, PLAN_ORDER, formatCurrency, formatQueryLimit, formatUsageSummary, getCurrencyForCountry, isPlanType, type PlanType } from './pricing-data';
 
 function UpgradePaymentForm({ intent, onActivated, setError, setSuccess, setSubmitting }: { intent: PaymentUpgradeResponse; onActivated: () => Promise<void>; setError: (message: string | null) => void; setSuccess: (message: string | null) => void; setSubmitting: (submitting: boolean) => void }) {
+  const { toast } = useToast();
   const stripe = useStripe();
   const elements = useElements();
   const [confirming, setConfirming] = useState(false);
@@ -90,7 +92,7 @@ function UpgradePaymentForm({ intent, onActivated, setError, setSuccess, setSubm
     if (!stripe || !elements || !intent.clientSecret || !intent.paymentIntentId) return;
     setConfirming(true);
     setSubmitting(true);
-    setError(null);
+    
     setSuccess(null);
     try {
       const result = await stripe.confirmPayment({ elements, redirect: 'if_required' });
@@ -107,7 +109,7 @@ function UpgradePaymentForm({ intent, onActivated, setError, setSuccess, setSubm
       setSuccess('Payment confirmed and subscription updated.');
       await onActivated();
     } catch (err) {
-      setError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setConfirming(false);
       setSubmitting(false);
@@ -382,6 +384,7 @@ function AcfBadge({ acf }: { acf: any }) {
 }
 
 function MessageFeedback({ messageId, initialFeedback }: { messageId: string, initialFeedback: any }) {
+  const { toast } = useToast();
   const [feedback, setFeedback] = useState<any>(initialFeedback);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -396,7 +399,7 @@ function MessageFeedback({ messageId, initialFeedback }: { messageId: string, in
       if (e instanceof ApiRequestError && e.status !== 503) {
         // fail silently for validation/auth errors
       } else {
-        alert(msg);
+        toast.error(msg);
       }
     } finally {
       setIsSubmitting(false);
@@ -441,9 +444,9 @@ function MessageArtifacts({ messageId, artifacts }: { messageId: string, artifac
     } catch (e) {
       const msg = handleApiError(e);
       if (e instanceof ApiRequestError && e.status === 410) {
-        alert("This export has expired. Please ask ADZA to generate the export again.");
+        toast.error('This export has expired. Please ask ADZA to generate the export again.');
       } else {
-        alert("Failed to download artifact: " + msg);
+        toast.error('Failed to download artifact: ' + msg);
       }
     } finally {
       setIsDownloading(prev => ({ ...prev, [artifactId]: false }));
@@ -521,6 +524,7 @@ function PerspectiveDropdown({
 }
 
 function CopyButton({ content, theme }: { content: string, theme: string }) {
+  const { toast } = useToast();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -529,6 +533,7 @@ function CopyButton({ content, theme }: { content: string, theme: string }) {
         await navigator.clipboard.writeText(content);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
+          toast.success('Copied to clipboard');
       } else {
         throw new Error('Clipboard API not available');
       }
@@ -543,6 +548,7 @@ function CopyButton({ content, theme }: { content: string, theme: string }) {
         document.execCommand('copy');
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
+          toast.success('Copied to clipboard');
       } catch (e) {
         console.error('Fallback copy failed', e);
       }
@@ -675,6 +681,7 @@ function ChatComposer({
 
 export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscriptionActivated, onboardingIncomplete, user }: ChatScreenProps) {
   const { theme, toggleTheme } = useTheme();
+  const { toast } = useToast();
 
   const [isMobileView, setIsMobileView] = useState(() => window.innerWidth < 768);
   const [desktopSidebarExpanded, setDesktopSidebarExpanded] = useState(() => window.innerWidth >= 768);
@@ -708,7 +715,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingChats, setIsLoadingChats] = useState(true);
   const [ongoingCategory, setOngoingCategory] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [usageLimitReached, setUsageLimitReached] = useState(false);
   const [showUsageLimitNotice, setShowUsageLimitNotice] = useState(false);
   const [currentPlanType, setCurrentPlanType] = useState<string | null>(null);
@@ -726,8 +732,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [reportBugTitle, setReportBugTitle] = useState('');
   const [reportBugDescription, setReportBugDescription] = useState('');
   const [profileData, setProfileData] = useState<User | null>(null);
-  const [settingsStatus, setSettingsStatus] = useState<string | null>(null);
-  const [settingsError, setSettingsError] = useState<string | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(false);
   const [isSettingsSubmitting, setIsSettingsSubmitting] = useState(false);
   const [subscriptionStatus, setSubscriptionStatus] = useState<CurrentSubscription | null>(null);
@@ -836,7 +840,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setSettingsTab(requestedTab);
       setSettingsOpen(true);
       void loadProfileForSettings();
-      void loadSubscriptionDetails().catch((err) => setSettingsError(handleApiError(err)));
+      void loadSubscriptionDetails().catch((err) => toast.error(handleApiError(err)));
       sessionStorage.removeItem('ask-adza-settings-tab');
     }
   }, []);
@@ -892,7 +896,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setChatList(chats);
     } catch (err) {
       console.error('Failed to load chats:', err);
-      setError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setIsLoadingChats(false);
     }
@@ -900,13 +904,13 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
   const loadChat = async (chatId: string) => {
     try {
-      setError(null);
+      
       const chat = await getChat(chatId);
       setCurrentChat(chat);
       setOngoingCategory(chat.category);
     } catch (err) {
       console.error('Failed to load chat:', err);
-      setError(handleApiError(err));
+      toast.error(handleApiError(err));
     }
   };
 
@@ -942,7 +946,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       }
     } catch (err) {
       console.error('Failed to delete chat:', err);
-      setError(handleApiError(err));
+      toast.error(handleApiError(err));
     }
   };
 
@@ -956,7 +960,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     const userMessage = message.trim();
     setMessage('');
     setIsLoading(true);
-    setError(null);
+    
 
     const effectivePerspective = ongoingCategory || availablePerspectives[0] || 'Farmers';
 
@@ -1040,7 +1044,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         if (err.usage) setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: err.usage }));
         setUsageLimitReached(true);
         setShowUsageLimitNotice(true);
-        setError(null);
+        
         return;
       }
       const message = handleApiError(err);
@@ -1048,7 +1052,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         onSubscriptionRequired();
         return;
       }
-      setError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
 
@@ -1064,7 +1068,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const loadProfileForSettings = async () => {
     try {
       setIsProfileLoading(true);
-      setSettingsError(null);
       const data = await getCurrentUser();
       setProfileData(data);
       setUpdateName(data.name || '');
@@ -1073,7 +1076,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setUpdateRole(data.profession || (data as any).role || '');
       setUpdateUsage(data.intendedUsage || '');
     } catch (err) {
-      setSettingsError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setIsProfileLoading(false);
     }
@@ -1090,25 +1093,22 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const openSettings = () => {
     setSettingsOpen(true);
     setSettingsTab('general');
-    setSettingsStatus(null);
-    setSettingsError(null);
     setPendingUpgradePayment(null);
     setFooterMenuOpen(false);
     void loadProfileForSettings();
-    void loadSubscriptionDetails().catch((err) => setSettingsError(handleApiError(err)));
+    void loadSubscriptionDetails().catch((err) => toast.error(handleApiError(err)));
   };
 
   const handleUpgrade = async () => {
     if (!selectedUpgradePlan) return;
     try {
       setIsSettingsSubmitting(true);
-      setSettingsError(null);
       setPendingUpgradePayment(null);
       const planType = normalizeUpgradePlanType(selectedUpgradePlan);
       if (!planType) throw new Error('Please select a valid subscription plan.');
       const response = await upgradeSubscription(planType, selectedUpgradeBilling);
       if (response.status === 'updated' || !response.clientSecret) {
-        setSettingsStatus(response.message || 'Plan updated successfully.');
+        toast.success(response.message || 'Plan updated successfully.');
         await loadSubscriptionDetails();
       } else if (response.status === 'pending_payment' && response.clientSecret && response.paymentIntentId) {
         setPendingUpgradePayment(response);
@@ -1121,7 +1121,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               },
             }));
           }
-        setSettingsStatus(response.message || 'Confirm payment to complete this subscription change.');
+        toast.success(response.message || 'Confirm payment to complete this subscription change.');
         return;
       }
       setSelectedUpgradePlan('');
@@ -1129,7 +1129,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         window.location.reload();
       }, 1500);
     } catch (err) {
-      setSettingsError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setIsSettingsSubmitting(false);
     }
@@ -1140,16 +1140,15 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     if (!confirm('Cancel your Ask ADZA subscription?')) return;
     try {
       setIsSettingsSubmitting(true);
-      setSettingsError(null);
       const previousStatus = subscriptionStatus?.status;
       const response = await cancelSubscription();
       const accessNote = previousStatus === 'past_due'
         ? ' Because the subscription was past due, access ends immediately.'
         : ' Access continues until the current expiry date.';
-      setSettingsStatus(`${response.message || 'Subscription cancellation requested.'}${accessNote}`);
+      toast.success(`${response.message || 'Subscription cancellation requested.'}${accessNote}`);
       await loadSubscriptionDetails();
     } catch (err) {
-      setSettingsError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setIsSettingsSubmitting(false);
     }
@@ -1178,19 +1177,17 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     if (updateUsage.trim()) payload.intendedUsage = updateUsage.trim();
 
     if (Object.keys(payload).length === 0) {
-      setSettingsError('Please provide at least one field to update.');
+      toast.error('Please provide at least one field to update.');
       return;
     }
 
     try {
       setIsSettingsSubmitting(true);
-      setSettingsError(null);
-      setSettingsStatus(null);
       const updatedUser = await updateUserProfile(payload);
       setProfileData(updatedUser);
-      setSettingsStatus('Profile updated successfully.');
+      toast.success('Profile updated successfully.');
     } catch (err) {
-      setSettingsError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setIsSettingsSubmitting(false);
     }
@@ -1199,28 +1196,26 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPassword.trim()) {
-      setSettingsError('Please enter a new password.');
+      toast.error('Please enter a new password.');
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      setSettingsError('New passwords do not match.');
+      toast.error('New passwords do not match.');
       return;
     }
     if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(newPassword)) {
-      setSettingsError('Password must be at least 8 characters long and include an uppercase letter, lowercase letter, and number.');
+      toast.error('Password must be at least 8 characters long and include an uppercase letter, lowercase letter, and number.');
       return;
     }
     try {
       setIsSettingsSubmitting(true);
-      setSettingsError(null);
-      setSettingsStatus(null);
       await updateUserProfile({ password: newPassword });
-      setSettingsStatus('Password updated successfully.');
+      toast.success('Password updated successfully.');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');
     } catch (err) {
-      setSettingsError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setIsSettingsSubmitting(false);
     }
@@ -1230,20 +1225,18 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     e.preventDefault();
 
     if (!deletePassword.trim()) {
-      setSettingsError('Please enter your password to delete your account.');
+      toast.error('Please enter your password to delete your account.');
       return;
     }
 
     try {
       setIsSettingsSubmitting(true);
-      setSettingsError(null);
-      setSettingsStatus(null);
       await deleteUserAccount(deletePassword.trim());
       localStorage.clear();
       sessionStorage.clear();
       window.location.href = '/?deleted=true';
     } catch (err) {
-      setSettingsError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setIsSettingsSubmitting(false);
     }
@@ -1254,14 +1247,12 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
     try {
       setIsGoogleDeleteLoading(true);
-      setSettingsError(null);
-      setSettingsStatus(null);
       await deleteGoogleUserAccount(credential);
       localStorage.clear();
       sessionStorage.clear();
       window.location.href = '/?deleted=true';
     } catch (err) {
-      setSettingsError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setIsGoogleDeleteLoading(false);
     }
@@ -1323,7 +1314,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       }
     } catch (err) {
       console.error('Failed to rename chat:', err);
-      setError(handleApiError(err));
+      toast.error(handleApiError(err));
     }
   };
 
@@ -1341,7 +1332,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       }
     } catch (err) {
       console.error('Failed to archive chat:', err);
-      setError(handleApiError(err));
+      toast.error(handleApiError(err));
     }
   };
   const handleUnarchive = async (chatId: string) => {
@@ -1350,7 +1341,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setArchivedChatIds((prev) => prev.filter((id) => id !== chatId));
       setChatList((prev) => prev.map((chat) => (chat.id === chatId ? { ...chat, archived: false } : chat)));
     } catch (err) {
-      setError(handleApiError(err));
+      toast.error(handleApiError(err));
     }
   };
 
@@ -1360,7 +1351,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       const chats = await getAllChats(true);
       setArchivedChatRows(chats.filter((chat) => chat.archived === true));
     } catch (err) {
-      setSettingsError(handleApiError(err));
+      toast.error(handleApiError(err));
     } finally {
       setArchivedChatsLoading(false);
     }
@@ -1371,11 +1362,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       const shared = await shareChat(chatId);
       const frontendShareUrl = `${window.location.origin}/share/${shared.shareToken}`;
       await navigator.clipboard.writeText(frontendShareUrl);
-      setError(null);
-      alert('Public share link copied to clipboard');
+      
+      toast.success('Share link copied to clipboard');
     } catch (err) {
       console.error('Failed to share chat:', err);
-      setError(handleApiError(err));
+      toast.error(handleApiError(err));
     }
   };
 
@@ -1844,11 +1835,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     availablePerspectives={availablePerspectives}
                     showGlow={true}
                   />
-                  {error && (
-                    <div className="mt-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-center dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-300">
-                      {error}
-                    </div>
-                  )}
+                  
                 </div>
               </div>
             ) : (
@@ -1948,11 +1935,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 setOngoingCategory={(val) => setOngoingCategory(val)}
                 availablePerspectives={availablePerspectives}
               />
-              {error && (
-                <div className="mt-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 text-center dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-300">
-                  {error}
-                </div>
-              )}
+              
               <p className={`text-xs text-center mt-3 ${theme === 'dark' ? 'text-neutral-500' : 'text-neutral-500'}`}>
                 Ask ADZA can make mistakes. Verify important information.
               </p>
@@ -2068,29 +2051,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       {/* Right content (THIS is the scroll area) */}
       <div className="flex-1 overflow-y-auto p-6 scrollbar-thin">
         <div className="space-y-5">
-          {settingsError && (
-            <p
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                theme === 'dark'
-                  ? 'bg-red-950/40 border-red-900 text-red-300'
-                  : 'bg-red-50 border-red-200 text-red-700'
-              }`}
-            >
-              {settingsError}
-            </p>
-          )}
+          
 
-          {settingsStatus && (
-            <p
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                theme === 'dark'
-                  ? 'bg-green-950/40 border-green-900 text-green-300'
-                  : 'bg-green-50 border-green-200 text-green-700'
-              }`}
-            >
-              {settingsStatus}
-            </p>
-          )}
+          
 
           {settingsTab === 'general' && (
             <section className="space-y-3">
@@ -2414,7 +2377,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                       <UpgradePaymentForm
                         intent={pendingUpgradePayment}
                         onActivated={async () => {
-                          setSettingsStatus('Payment confirmed and subscription updated.');
+                          toast.success('Payment confirmed and subscription updated.');
                           setPendingUpgradePayment(null);
                           setSelectedUpgradePlan('');
                           await loadSubscriptionDetails();
@@ -2422,8 +2385,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                             window.location.reload();
                           }, 1500);
                         }}
-                        setError={(err) => setSettingsError(err)}
-                        setSuccess={(msg) => setSettingsStatus(msg)}
+                        setError={(err) => { if (err) toast.error(err); }}
+                        setSuccess={(msg) => { if (msg) toast.success(msg); }}
                         setSubmitting={setIsSettingsSubmitting}
                       />
                     </Elements>}
@@ -2524,6 +2487,17 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
 
 
 
