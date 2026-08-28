@@ -34,7 +34,7 @@ import {
   ThumbsUp,
   ThumbsDown,
   Download,
-  Lock,
+  Lock, Eye, EyeOff,
   Maximize2,
   Minimize2,
   ArrowUp,
@@ -715,7 +715,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
-  const [settingsTab, setSettingsTab] = useState<'general' | 'profile' | 'subscription' | 'billing'>('general');
+  const [settingsTab, setSettingsTab] = useState<'general' | 'profile' | 'subscription' | 'security'>('general');
   const [themePreference, setThemePreference] = useState<'light' | 'dark' | 'system'>('system');
   const [footerMenuOpen, setFooterMenuOpen] = useState(false);
   const [helpMenuOpen, setHelpMenuOpen] = useState(false);
@@ -740,7 +740,12 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
   const [updateName, setUpdateName] = useState('');
   const [updateEmail, setUpdateEmail] = useState('');
-  const [updatePassword, setUpdatePassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [updateOrg, setUpdateOrg] = useState('');
   const [updateRole, setUpdateRole] = useState('');
   const [updateUsage, setUpdateUsage] = useState('');
@@ -827,7 +832,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     }
 
     const requestedTab = sessionStorage.getItem('ask-adza-settings-tab');
-    if (requestedTab === 'profile' || requestedTab === 'general' || requestedTab === 'subscription' || requestedTab === 'billing') {
+    if (requestedTab === 'profile' || requestedTab === 'general' || requestedTab === 'subscription' || requestedTab === 'security') {
       setSettingsTab(requestedTab);
       setSettingsOpen(true);
       void loadProfileForSettings();
@@ -1166,10 +1171,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const payload: { name?: string; email?: string; password?: string; organization?: string; profession?: string; intendedUsage?: string } = {};
+    const payload: { name?: string; organization?: string; profession?: string; intendedUsage?: string } = {};
     if (updateName.trim()) payload.name = updateName.trim();
-    if (updateEmail.trim()) payload.email = updateEmail.trim();
-    if (updatePassword.trim()) payload.password = updatePassword.trim();
     if (updateOrg.trim()) payload.organization = updateOrg.trim();
     if (updateRole.trim()) payload.profession = updateRole.trim();
     if (updateUsage.trim()) payload.intendedUsage = updateUsage.trim();
@@ -1186,7 +1189,36 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       const updatedUser = await updateUserProfile(payload);
       setProfileData(updatedUser);
       setSettingsStatus('Profile updated successfully.');
-      setUpdatePassword('');
+    } catch (err) {
+      setSettingsError(handleApiError(err));
+    } finally {
+      setIsSettingsSubmitting(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPassword.trim()) {
+      setSettingsError('Please enter a new password.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setSettingsError('New passwords do not match.');
+      return;
+    }
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(newPassword)) {
+      setSettingsError('Password must be at least 8 characters long and include an uppercase letter, lowercase letter, and number.');
+      return;
+    }
+    try {
+      setIsSettingsSubmitting(true);
+      setSettingsError(null);
+      setSettingsStatus(null);
+      await updateUserProfile({ password: newPassword });
+      setSettingsStatus('Password updated successfully.');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
     } catch (err) {
       setSettingsError(handleApiError(err));
     } finally {
@@ -1966,7 +1998,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
   <DialogContent
-    className={`w-[95vw] sm:max-w-3xl max-h-[85vh] overflow-hidden rounded-2xl p-0 flex flex-col ${
+    className={`w-full sm:max-w-3xl h-[600px] max-h-[85vh] flex flex-col rounded-2xl overflow-hidden p-0 ${
       theme === 'dark'
         ? 'bg-[#26272b] border-neutral-700'
         : 'bg-white border-neutral-200'
@@ -2029,12 +2061,12 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
             Profile
           </button>
           <button type="button" onClick={() => setSettingsTab('subscription')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${settingsTab === 'subscription' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><BadgeCheck className="h-4 w-4" />Subscription / Plan</button>
-          <button type="button" onClick={() => setSettingsTab('billing')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${settingsTab === 'billing' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><ReceiptText className="h-4 w-4" />Billing</button>
+          <button type="button" onClick={() => setSettingsTab('security')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${settingsTab === 'security' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><Lock className="h-4 w-4" />Security</button>
         </nav>
       </div>
 
       {/* Right content (THIS is the scroll area) */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-6 scrollbar-thin">
         <div className="space-y-5">
           {settingsError && (
             <p
@@ -2121,17 +2153,17 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                       />
                     </div>
 
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Email</label>
+                    <div className="relative">
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block flex items-center gap-1">Email <Lock className="w-3 h-3 text-neutral-400"/></label>
                       <input
                         type="email"
                         value={updateEmail}
-                        onChange={(e) => setUpdateEmail(e.target.value)}
+                        disabled
                         placeholder="Email"
-                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors bg-neutral-100/40 cursor-not-allowed opacity-80 ${
                           theme === 'dark'
-                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                            ? 'border-neutral-700 text-neutral-400'
+                            : 'border-neutral-200 text-neutral-500'
                         }`}
                       />
                     </div>
@@ -2151,19 +2183,28 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                       />
                     </div>
 
-                    <div>
+                    <div className="relative">
                       <label className="text-xs font-medium text-muted-foreground mb-1 block">Role / Profession</label>
-                      <input
-                        type="text"
+                      <select
                         value={updateRole}
                         onChange={(e) => setUpdateRole(e.target.value)}
-                        placeholder="Role / Profession (optional)"
-                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                        className={`w-full appearance-none rounded-xl border px-3 py-2 outline-none transition-colors ${
                           theme === 'dark'
-                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                            ? 'border-neutral-700 bg-[#1f2024] text-white focus:border-neutral-500'
+                            : 'border-neutral-200 bg-white text-neutral-900 focus:border-neutral-400'
                         }`}
-                      />
+                      >
+                        <option value="">Select a role (optional)</option>
+                        <option value="Farmer">Farmer</option>
+                        <option value="Cooperative / FBO">Cooperative / FBO</option>
+                        <option value="Agribusiness">Agribusiness</option>
+                        <option value="Financial Institution">Financial Institution</option>
+                        <option value="Government / Policymaker">Government / Policymaker</option>
+                        <option value="NGO / Foundation">NGO / Foundation</option>
+                        <option value="Academic / Researcher">Academic / Researcher</option>
+                        <option value="Other">Other</option>
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3 top-[34px] h-4 w-4 text-neutral-500" />
                     </div>
 
                     <div>
@@ -2173,21 +2214,6 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                         onChange={(e) => setUpdateUsage(e.target.value)}
                         placeholder="Intended usage (optional)"
                         className={`w-full min-h-24 rounded-xl border px-3 py-2 outline-none transition-colors resize-none ${
-                          theme === 'dark'
-                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
-                        }`}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Password</label>
-                      <input
-                        type="password"
-                        value={updatePassword}
-                        onChange={(e) => setUpdatePassword(e.target.value)}
-                        placeholder="New password (optional)"
-                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
                           theme === 'dark'
                             ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
                             : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
@@ -2207,16 +2233,83 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                   </form>
                 )}
               </section>
+            </div>
+          )}
 
-              {/* Delete account */}
-              <section className="space-y-3 border border-destructive/20 bg-destructive/5 rounded-xl p-4">
-                <h3 className="text-lg font-medium text-red-600">Delete account</h3>
+          {settingsTab === 'security' && (
+            <div className="space-y-6">
+              <section className={`space-y-4 rounded-2xl border p-4 ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'}`}>
+                <h3 className="text-lg font-medium">Change Password</h3>
+                <form className="space-y-4" onSubmit={handleUpdatePassword}>
+                  <div className="relative">
+                    <label className="text-xs font-medium text-muted-foreground mb-1 block">Current Password</label>
+                    <input
+                      type={showCurrentPassword ? "text" : "password"}
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Current password"
+                      className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors pr-10 ${
+                        theme === 'dark'
+                          ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                          : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                      }`}
+                    />
+                    <button type="button" className="absolute right-3 top-[28px] text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300" onClick={() => setShowCurrentPassword(!showCurrentPassword)}>
+                      {showCurrentPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <label className="text-xs font-medium text-muted-foreground mb-1 block">New Password</label>
+                    <input
+                      type={showNewPassword ? "text" : "password"}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="New password"
+                      className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors pr-10 ${
+                        theme === 'dark'
+                          ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                          : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                      }`}
+                    />
+                    <button type="button" className="absolute right-3 top-[28px] text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300" onClick={() => setShowNewPassword(!showNewPassword)}>
+                      {showNewPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <label className="text-xs font-medium text-muted-foreground mb-1 block">Confirm New Password</label>
+                    <input
+                      type={showConfirmPassword ? "text" : "password"}
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="Confirm new password"
+                      className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors pr-10 ${
+                        theme === 'dark'
+                          ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                          : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                      }`}
+                    />
+                    <button type="button" className="absolute right-3 top-[28px] text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                      {showConfirmPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
+                    </button>
+                  </div>
+                  <div className="flex justify-end pt-1">
+                    <Button type="submit" disabled={isSettingsSubmitting} className="bg-[#166616] hover:bg-[#0f4d0f] text-white">
+                      {isSettingsSubmitting ? 'Saving...' : 'Update password'}
+                    </Button>
+                  </div>
+                </form>
+              </section>
 
+              {/* Delete account (Danger Zone) */}
+              <section className="space-y-3 border border-red-500/30 bg-red-500/5 dark:bg-red-950/20 rounded-xl p-5 mt-6">
+                <h4 className="text-red-600 dark:text-red-400 font-semibold text-base mb-1">Delete Account</h4>
                 <p className={`text-sm ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}`}>
-                  Deleting your account cancels your subscription immediately. Your account, chats, and any remaining account credit are permanently removed. This cannot be undone. Password accounts can confirm below; Google-only accounts must re-authenticate with Google.
+                  Deleting your account cancels your subscription immediately. Your account, chats, and any 
+                  remaining account credit are permanently removed. This cannot be undone. Password accounts can confirm below; 
+                  Google-only accounts must re-authenticate with Google.
                 </p>
 
-                <div className="space-y-2 rounded-xl border border-neutral-200 p-3 dark:border-neutral-700">
+                <div className="space-y-2 rounded-xl border border-red-200/50 p-3 dark:border-red-900/50">
                   <p className={`text-xs ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>Google-only account deletion</p>
                   <GoogleSignInButton onCredential={handleDeleteAccountWithGoogle} disabled={isSettingsSubmitting || isGoogleDeleteLoading} text="continue_with" />
                   {isGoogleDeleteLoading && <p className="text-center text-xs text-neutral-500">Verifying Google account...</p>}
@@ -2236,11 +2329,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                   />
 
                   <div className="flex justify-end pt-1">
-                    <Button
-                      type="submit"
-                      disabled={isSettingsSubmitting}
-                      className="bg-red-600 hover:bg-red-700 text-white"
-                    >
+                    <Button type="submit" disabled={isSettingsSubmitting} className="bg-red-600 hover:bg-red-700 text-white">
                       {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
                     </Button>
                   </div>
@@ -2349,7 +2438,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               </div>
             </section>
           )}
-          {settingsTab === 'billing' && (
+          {settingsTab === 'security' && (
             <section className="space-y-4">
               <h3 className="text-lg font-medium">Billing / Payment status</h3>
               <div className={`rounded-2xl border p-5 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
@@ -2465,5 +2554,14 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
 
 
