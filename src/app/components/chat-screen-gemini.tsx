@@ -1987,18 +1987,18 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     </div>
 
     {/* Body (scroll container lives inside right panel) */}
-    <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[220px_minmax(0,1fr)]">
+    <div className="flex-1 min-h-0 flex flex-col sm:grid sm:grid-cols-[220px_minmax(0,1fr)]">
       {/* Left nav */}
       <div
-        className={`shrink-0 border-b md:border-b-0 md:border-r p-4 ${
+        className={`shrink-0 border-b sm:border-b-0 sm:border-r p-4 ${
           theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'
         }`}
       >
-        <nav className="flex flex-row gap-2 md:flex-col md:gap-1">
+        <nav className="flex flex-row overflow-x-auto gap-2 pb-2 sm:pb-0 sm:flex-col sm:gap-1 scrollbar-hide">
           <button
             type="button"
             onClick={() => setSettingsTab('general')}
-            className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${
+            className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${
               settingsTab === 'general'
                 ? theme === 'dark'
                   ? 'bg-neutral-700 text-white'
@@ -2015,7 +2015,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
           <button
             type="button"
             onClick={() => setSettingsTab('profile')}
-            className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${
+            className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${
               settingsTab === 'profile'
                 ? theme === 'dark'
                   ? 'bg-neutral-700 text-white'
@@ -2028,8 +2028,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
             <UserIcon className="h-4 w-4" />
             Profile
           </button>
-          <button type="button" onClick={() => setSettingsTab('subscription')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${settingsTab === 'subscription' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><BadgeCheck className="h-4 w-4" />Subscription / Plan</button>
-          <button type="button" onClick={() => setSettingsTab('billing')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors md:flex-none ${settingsTab === 'billing' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><ReceiptText className="h-4 w-4" />Billing</button>
+          <button type="button" onClick={() => setSettingsTab('subscription')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${settingsTab === 'subscription' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><BadgeCheck className="h-4 w-4" />Subscription / Plan</button>
+          <button type="button" onClick={() => setSettingsTab('billing')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${settingsTab === 'billing' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><ReceiptText className="h-4 w-4" />Billing</button>
         </nav>
       </div>
 
@@ -2074,11 +2074,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     key={value}
                     type="button"
                     onClick={() => handleThemePreferenceChange(value)}
-                    className={`rounded-2xl border px-4 py-6 text-center transition-colors ${
+                    className={`rounded-2xl border px-4 py-6 text-center transition-all ${
                       themePreference === value
                         ? theme === 'dark'
-                          ? 'border-neutral-500 bg-neutral-700 text-white'
-                          : 'border-neutral-300 bg-neutral-100 text-neutral-900'
+                          ? 'border-green-500 ring-2 ring-green-500 bg-green-950/20 text-green-400'
+                          : 'border-[#166616] ring-2 ring-[#166616] bg-green-50/50 text-[#166616]'
                         : theme === 'dark'
                           ? 'border-neutral-700 hover:border-neutral-600 text-neutral-100'
                           : 'border-neutral-200 hover:border-neutral-300 text-neutral-900'
@@ -2094,150 +2094,122 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
           {settingsTab === 'profile' && (
             <div className="space-y-6">
-              {/* Account */}
-              <section className="space-y-2">
-                <h3 className="text-lg font-medium">Account</h3>
-
-                {isProfileLoading ? (
-                  <p
-                    className={`text-sm ${
-                      theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'
-                    }`}
-                  >
-                    Loading profile...
-                  </p>
-                ) : (
-                  <div
-                    className={`rounded-2xl border ${
-                      theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'
-                    }`}
-                  >
-                    {[
-                      { label: 'Name', value: profileData?.name || 'Not set' },
-                      { label: 'Email address', value: profileData?.email || 'Not set' },
-                      { label: 'Organization', value: profileData?.organization || 'Not set' },
-                      { label: 'Role / Profession', value: profileData?.profession || 'Not set' },
-                      { label: 'Usage', value: profileData?.intendedUsage || 'Not set' },
-                    ].map((item, index) => (
-                      <div
-                        key={item.label}
-                        className={`flex items-center justify-between gap-4 px-4 py-3 text-sm ${
-                          index !== 0
-                            ? theme === 'dark'
-                              ? 'border-t border-neutral-700'
-                              : 'border-t border-neutral-200'
-                            : ''
-                        }`}
-                      >
-                        <span className={theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}>
-                          {item.label}
-                        </span>
-                        <span className={`truncate text-right ${theme === 'dark' ? 'text-white' : 'text-neutral-900'}`}>
-                          {item.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              {/* Update profile */}
               <section
-                className={`space-y-3 rounded-2xl border p-4 ${
+                className={`space-y-4 rounded-2xl border p-4 ${
                   theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'
                 }`}
               >
                 <h3 className="text-lg font-medium">Update profile</h3>
 
-                <form className="space-y-3" onSubmit={handleUpdateProfile}>
-                  <input
-                    value={updateName}
-                    onChange={(e) => setUpdateName(e.target.value)}
-                    placeholder="Name (optional)"
-                    className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
-                      theme === 'dark'
-                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
-                    }`}
-                  />
+                {isProfileLoading ? (
+                  <p className={`text-sm ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>
+                    Loading profile...
+                  </p>
+                ) : (
+                  <form className="space-y-4" onSubmit={handleUpdateProfile}>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Full Name</label>
+                      <input
+                        value={updateName}
+                        onChange={(e) => setUpdateName(e.target.value)}
+                        placeholder="Name"
+                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                          theme === 'dark'
+                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                        }`}
+                      />
+                    </div>
 
-                  <input
-                    type="email"
-                    value={updateEmail}
-                    onChange={(e) => setUpdateEmail(e.target.value)}
-                    placeholder="Email (optional)"
-                    className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
-                      theme === 'dark'
-                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
-                    }`}
-                  />
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Email</label>
+                      <input
+                        type="email"
+                        value={updateEmail}
+                        onChange={(e) => setUpdateEmail(e.target.value)}
+                        placeholder="Email"
+                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                          theme === 'dark'
+                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                        }`}
+                      />
+                    </div>
 
-                  <input
-                    type="password"
-                    value={updatePassword}
-                    onChange={(e) => setUpdatePassword(e.target.value)}
-                    placeholder="New password (optional)"
-                    className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
-                      theme === 'dark'
-                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
-                    }`}
-                  />
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Organization</label>
+                      <input
+                        type="text"
+                        value={updateOrg}
+                        onChange={(e) => setUpdateOrg(e.target.value)}
+                        placeholder="Organization (optional)"
+                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                          theme === 'dark'
+                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                        }`}
+                      />
+                    </div>
 
-                  <input
-                    type="text"
-                    value={updateOrg}
-                    onChange={(e) => setUpdateOrg(e.target.value)}
-                    placeholder="Organization (optional)"
-                    className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
-                      theme === 'dark'
-                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
-                    }`}
-                  />
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Role / Profession</label>
+                      <input
+                        type="text"
+                        value={updateRole}
+                        onChange={(e) => setUpdateRole(e.target.value)}
+                        placeholder="Role / Profession (optional)"
+                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                          theme === 'dark'
+                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                        }`}
+                      />
+                    </div>
 
-                  <input
-                    type="text"
-                    value={updateRole}
-                    onChange={(e) => setUpdateRole(e.target.value)}
-                    placeholder="Role / Profession (optional)"
-                    className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
-                      theme === 'dark'
-                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
-                    }`}
-                  />
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Intended Usage</label>
+                      <Textarea
+                        value={updateUsage}
+                        onChange={(e) => setUpdateUsage(e.target.value)}
+                        placeholder="Intended usage (optional)"
+                        className={`w-full min-h-24 rounded-xl border px-3 py-2 outline-none transition-colors resize-none ${
+                          theme === 'dark'
+                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                        }`}
+                      />
+                    </div>
 
-                  <Textarea
-                    value={updateUsage}
-                    onChange={(e) => setUpdateUsage(e.target.value)}
-                    placeholder="Intended usage (optional)"
-                    className={`w-full min-h-24 rounded-xl border px-3 py-2 outline-none transition-colors resize-none ${
-                      theme === 'dark'
-                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
-                    }`}
-                  />
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Password</label>
+                      <input
+                        type="password"
+                        value={updatePassword}
+                        onChange={(e) => setUpdatePassword(e.target.value)}
+                        placeholder="New password (optional)"
+                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                          theme === 'dark'
+                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                        }`}
+                      />
+                    </div>
 
-                  <div className="flex justify-end pt-1">
-                    <Button
-                      type="submit"
-                      disabled={isSettingsSubmitting}
-                      className="bg-[#166616] hover:bg-[#0f4d0f] text-white"
-                    >
-                      {isSettingsSubmitting ? 'Saving...' : 'Save changes'}
-                    </Button>
-                  </div>
-                </form>
+                    <div className="flex justify-end pt-1">
+                      <Button
+                        type="submit"
+                        disabled={isSettingsSubmitting}
+                        className="bg-[#166616] hover:bg-[#0f4d0f] text-white"
+                      >
+                        {isSettingsSubmitting ? 'Saving...' : 'Save changes'}
+                      </Button>
+                    </div>
+                  </form>
+                )}
               </section>
 
               {/* Delete account */}
-              <section
-                className={`space-y-3 rounded-2xl border p-4 ${
-                  theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'
-                }`}
-              >
+              <section className="space-y-3 border border-destructive/20 bg-destructive/5 rounded-xl p-4">
                 <h3 className="text-lg font-medium text-red-600">Delete account</h3>
 
                 <p className={`text-sm ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}`}>
@@ -2279,37 +2251,81 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
           {settingsTab === 'subscription' && (
             <section className="space-y-4">
               <h3 className="text-lg font-medium">Subscription / Plan</h3>
-              <div className={`rounded-2xl border p-4 space-y-3 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
-                <p className="text-xs uppercase tracking-wide text-neutral-500">Current Plan</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <p className="text-sm">Plan: <span className="font-semibold">{subscriptionPlanType || 'Not available'}</span></p>
-                  <p className="text-sm">Billing: <span className="font-semibold capitalize">{subscriptionBillingFrequency}</span></p>
-                  <p className="text-sm">Price: <span className="font-semibold">{Number.isFinite(subscriptionPrice) ? formatCurrency(subscriptionPrice) : 'Not available'}</span></p>
-                  <p className="text-sm">Status: <span className="font-semibold">{subscriptionStatus?.status || 'Unknown'}</span> {subscriptionActiveStatus === true ? '(Active)' : '(Inactive)'}</p>
-                  <p className="text-sm">Usage: <span className="font-semibold">{usageSummaryText}</span></p>
-                  {subscriptionRenewalDate && <p className="text-sm">Renewal / expiry: <span className="font-semibold">{new Date(subscriptionRenewalDate).toLocaleDateString()}</span></p>}
-                  {subscriptionStatus?.monthResetDate && <p className="text-sm">Month reset: <span className="font-semibold">{new Date(subscriptionStatus.monthResetDate).toLocaleDateString()}</span></p>}
+              <div className={`rounded-2xl border p-5 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-neutral-50/70'}`}>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-neutral-500 mb-1">Current Plan</p>
+                    <div className="flex items-center gap-3">
+                      <h4 className="text-base font-semibold">{subscriptionPlanType || 'Not available'}</h4>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${subscriptionActiveStatus ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-400'}`}>
+                        {subscriptionStatus?.status || 'Unknown'} {subscriptionActiveStatus ? '(Active)' : '(Inactive)'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="sm:text-right">
+                    <p className="text-lg font-semibold">{Number.isFinite(subscriptionPrice) ? formatCurrency(subscriptionPrice) : '---'}<span className="text-sm font-normal text-neutral-500">/{subscriptionBillingFrequency === 'yearly' ? 'yr' : 'mo'}</span></p>
+                  </div>
                 </div>
-                {subscriptionStatus?.cancelAtPeriodEnd && <p className="text-amber-600 text-sm">Cancellation scheduled at period end.</p>}
+
+                <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 pt-4 border-t border-neutral-200 dark:border-neutral-700">
+                  <div>
+                    <p className="text-xs text-neutral-500">Billing Frequency</p>
+                    <p className="text-sm font-medium capitalize">{subscriptionBillingFrequency}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-neutral-500">Usage</p>
+                    <p className="text-sm font-medium">{usageSummaryText}</p>
+                  </div>
+                  {subscriptionRenewalDate && (
+                    <div>
+                      <p className="text-xs text-neutral-500">Renewal / Expiry</p>
+                      <p className="text-sm font-medium">{new Date(subscriptionRenewalDate).toLocaleDateString()}</p>
+                    </div>
+                  )}
+                  {subscriptionStatus?.monthResetDate && (
+                    <div>
+                      <p className="text-xs text-neutral-500">Month Reset</p>
+                      <p className="text-sm font-medium">{new Date(subscriptionStatus.monthResetDate).toLocaleDateString()}</p>
+                    </div>
+                  )}
+                </div>
+                {subscriptionStatus?.cancelAtPeriodEnd && <p className="text-amber-600 text-sm mt-3 pt-3 border-t border-amber-100 dark:border-amber-900/30">Cancellation scheduled at period end.</p>}
               </div>
-              <div className={`space-y-3 rounded-2xl border p-4 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-white'}`}>
-                <p className="text-sm text-neutral-500 dark:text-neutral-400">Upgrade or change billing frequency. Free changes update immediately; some paid changes may require Stripe confirmation.</p>
-                <select value={selectedUpgradePlan} onChange={(e) => setSelectedUpgradePlan(e.target.value)} className={`w-full rounded-xl border px-3 py-2.5 ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-900'}`}>
-                  <option value="">Select plan to change to</option>
-                  {upgradePlanOptions.map((plan) => <option key={plan.value} value={plan.value}>{plan.label}</option>)}
-                </select>
-                <select value={selectedUpgradeBilling} onChange={(e) => setSelectedUpgradeBilling(e.target.value as BillingFrequency)} className={`w-full rounded-xl border px-3 py-2.5 ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white' : 'bg-white border-neutral-200 text-neutral-900'}`}>
-                  {BILLING_FREQUENCIES.map((option) => <option key={option.value} value={option.value}>{option.label} — {option.note}</option>)}
-                </select>
-                {upgradePlanContent && <p className="text-xs text-neutral-500 dark:text-neutral-400">New total: {formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling])}; usage credits: {formatQueryLimit(upgradePlanContent.queriesPerMonth)}.</p>}
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan || isSettingsSubmitting} className="bg-[#166616] text-white hover:bg-[#115411]">{isSettingsSubmitting ? 'Processing...' : 'Upgrade / change plan'}</Button>
-                  <Button type="button" variant="outline" onClick={handleCancelPlan} disabled={isSettingsSubmitting} className="border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30">Cancel subscription</Button>
+
+              <div className={`space-y-4 rounded-2xl border p-5 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-white'}`}>
+                <div>
+                  <h4 className="text-sm font-semibold mb-1">Upgrade or change plan</h4>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">Free changes update immediately; some paid changes may require Stripe confirmation.</p>
                 </div>
+                
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div className="relative">
+                    <select value={selectedUpgradePlan} onChange={(e) => setSelectedUpgradePlan(e.target.value)} className={`w-full appearance-none rounded-xl border px-3 py-2.5 pr-10 text-sm ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white focus:border-neutral-500' : 'bg-white border-neutral-200 text-neutral-900 focus:border-neutral-400'} outline-none transition-colors`}>
+                      <option value="">Select plan to change to</option>
+                      {upgradePlanOptions.map((plan) => <option key={plan.value} value={plan.value}>{plan.label}</option>)}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
+                  </div>
+                  
+                  <div className="relative">
+                    <select value={selectedUpgradeBilling} onChange={(e) => setSelectedUpgradeBilling(e.target.value as BillingFrequency)} className={`w-full appearance-none rounded-xl border px-3 py-2.5 pr-10 text-sm ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white focus:border-neutral-500' : 'bg-white border-neutral-200 text-neutral-900 focus:border-neutral-400'} outline-none transition-colors`}>
+                      {BILLING_FREQUENCIES.map((option) => <option key={option.value} value={option.value}>{option.label} — {option.note}</option>)}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
+                  </div>
+                </div>
+
+                {upgradePlanContent && <p className="text-xs font-medium text-[#166616] dark:text-[#9eff9c]">New total: {formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling])} ({formatQueryLimit(upgradePlanContent.queriesPerMonth)} usage credits).</p>}
+                
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan || isSettingsSubmitting} className="flex-1 bg-[#166616] text-white hover:bg-[#115411]">{isSettingsSubmitting ? 'Processing...' : 'Update Plan'}</Button>
+                  <Button type="button" variant="outline" onClick={handleCancelPlan} disabled={isSettingsSubmitting} className="sm:flex-none border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30">Cancel subscription</Button>
+                </div>
+
                 {pendingUpgradePayment && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200">
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200 mt-4">
                     <p className="font-semibold mb-2">Payment confirmation required</p>
-                    <p className="mb-4">Stripe requires confirmation before this plan or billing-frequency change is active.</p>
+                    <p className="mb-4 text-amber-800 dark:text-amber-300">Stripe requires confirmation before this plan or billing-frequency change is active.</p>
                     {stripePromise && <Elements stripe={stripePromise} options={{ clientSecret: pendingUpgradePayment.clientSecret }}>
                       <UpgradePaymentForm
                         intent={pendingUpgradePayment}
@@ -2329,7 +2345,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     </Elements>}
                   </div>
                 )}
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">Active subscriptions keep access until expiry when cancelled. Past-due subscriptions end immediately if cancelled.</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-2">Active subscriptions keep access until expiry when cancelled. Past-due subscriptions end immediately if cancelled.</p>
               </div>
             </section>
           )}
@@ -2449,3 +2465,5 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     </div>
   );
 }
+
+
