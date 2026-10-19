@@ -632,26 +632,28 @@ const USAGE_CREDITS_EXPLAINER = "Credits are used based on the length and detail
 
 function UsageCreditsIndicator({ text, theme, className = '' }: { text: string; theme: string; className?: string }) {
   const [showTooltip, setShowTooltip] = useState(false);
+  const isFullWidth = className.includes('w-full');
 
   return (
     <div className={`relative inline-flex items-center gap-1.5 ${className}`}>
       <div 
-        className={`text-xs px-2 py-1 rounded-md flex items-center gap-1.5 cursor-help ${
+        className={`text-xs px-2 py-1 rounded-md flex items-center ${isFullWidth ? 'w-full justify-between' : ''} gap-1.5 cursor-help ${
           theme === 'dark' ? 'bg-[#2d2e2f] text-neutral-300' : 'bg-neutral-100 text-neutral-700'
         }`}
-        title={USAGE_CREDITS_EXPLAINER}
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
         onClick={() => setShowTooltip((prev) => !prev)}
       >
         <span>{text}</span>
-        <Info className="h-3 w-3 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200" />
+        <Info className="h-3 w-3 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 flex-shrink-0" />
       </div>
 
       {showTooltip && (
         <div 
           role="tooltip"
-          className="absolute right-0 top-full mt-2 z-50 w-64 rounded-lg border border-neutral-200 bg-white p-2.5 text-xs text-neutral-700 shadow-lg dark:border-neutral-700 dark:bg-[#1f2022] dark:text-neutral-200"
+          className={`absolute right-0 sm:right-0 top-full mt-2 z-50 w-[260px] max-w-[85vw] ${
+            isFullWidth ? 'max-w-full' : ''
+          } rounded-lg border border-neutral-200 bg-white p-2.5 text-xs text-neutral-700 shadow-lg dark:border-neutral-700 dark:bg-[#1f2022] dark:text-neutral-200`}
         >
           <p className="leading-relaxed">{USAGE_CREDITS_EXPLAINER}</p>
         </div>
