@@ -2,7 +2,7 @@
 
 Complete reference for the OpenTrace REST API.
 
-Updated 26 August 2026
+Updated 10 October 2026
 
 # 1. Overview
 
@@ -152,7 +152,8 @@ The token field may be named `idToken` or `credential` (Google Identity Services
  "message": "Google sign-in successful"
 }
 ```
-**Important:** if `profileComplete` is false, the user has no country yet. Send them to a country-selection screen and call `PATCH /api/users/country` before entering the app. Until a country is set, all protected routes return 403 with code `COUNTRY_REQUIRED`.
+> **Important**
+> If `profileComplete` is false, the user has no country yet. Send them to a country-selection screen and call `PATCH /api/users/country` before entering the app. Until a country is set, all protected routes return 403 with code `COUNTRY_REQUIRED`. Once the country is set, the onboarding gate may still apply. See Onboarding in section 12.
 
 **Errors:**
 * 400 – Google ID token is required.
@@ -182,6 +183,26 @@ https://www.askadza.com/verify-email?token=<token>
 }
 ```
 
+### `GET /api/auth/verify-email-change?token=<token>`
+**Access:** Public
+
+Completes a change of sign-in address using the token sent to the new address. Also accepted as POST with `{ "token": "..." }` in the body.
+
+**Frontend email-link page:** https://askadza.com/verify-email-change?token=<token>. The frontend should read the token from that page URL and call this endpoint.
+
+**Success response (200):**
+```json
+{
+ "success": true,
+ "message": "Your email address has been updated. Please sign in with your new address.",
+ "user": { "id": "clx...", "email": "updated@example.com", "name": "Jane Doe" }
+}
+```
+
+After a successful change the old address no longer signs in. Sign the user out and send them to the login page.
+
+**Errors:** 400, Confirmation token is required. 400, Invalid or expired confirmation link. 400, Confirmation link has expired. Please request the change again. 400, That email address is already in use.
+
 ### `POST /api/auth/resend-verification`
 **Access:** Public
 
@@ -203,7 +224,7 @@ Sends a new verification email for an unverified account.
 ```
 
 ### `POST /api/auth/logout`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Invalidates the current JWT by adding it to the token blacklist.
 
@@ -432,11 +453,39 @@ The onboarding fields follow the same rules as on the onboarding endpoint. Sendi
 }
 ```
 
+**Changing the email address:**
+A new email address is not applied immediately. It is held aside and a confirmation link is sent to it, so an account cannot be moved to an address its owner does not control. The current address receives a warning at the same time, and the link expires in 24 hours.
+
+When email differs from the current address, the response carries the saved profile plus three extra fields. `email` still shows the address in use.
+```json
+{
+ "id": "clx...",
+ "email": "jane@example.com",
+ "name": "Jane Updated",
+ "emailChangePending": true,
+ "pendingEmail": "updated@example.com",
+ "message": "Confirmation sent to updated@example.com. Your address changes once you confirm it from that inbox."
+}
+```
+
+Show message rather than treating the address as changed, and keep displaying email until the confirmation link is clicked. The new address is confirmed through `GET /api/auth/verify-email-change`.
+
+**Rejected email change (400):**
+The other profile fields are still saved, and the error text says so, so it can be displayed as it is. Reasons: the address is not valid, it is already the address the account already uses, or another account uses it.
+```json
+{
+ "id": "clx...",
+ "email": "jane@example.com",
+ "name": "Jane Updated",
+ "error": "Your other changes were saved, but the email address could not be changed: that email address is already in use."
+}
+```
+
 > **Not editable here**
-> `termsAcceptedAt` and `acknowledgements` are a record of what the user accepted and cannot be changed through this endpoint. `country` remains set-once.
+> `termsAcceptedAt` and `acknowledgements` are a record of what the user accepted and cannot be changed through this endpoint. `country` remains set-once. `email` can be requested here but only takes effect once confirmed from the new address.
 
 ### `DELETE /api/users/me`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Deletes the current user account after identity re-confirmation. Email/password accounts confirm with their password; Google-only accounts confirm with a fresh Google ID token instead. At least one of password or idToken is required.
 
@@ -464,7 +513,7 @@ Returned when the subscription could not be cancelled with Stripe. The account i
 ```
 
 ### `PATCH /api/users/country`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Sets the current user's country. Used mainly by Google users whose country is null right after sign-in (profileComplete = false). Country is set once and cannot be changed afterwards. This route is reachable even while the account is gated by COUNTRY_REQUIRED.
 
@@ -498,7 +547,7 @@ Accepts a country name or ISO code (case-insensitive; stored in canonical form, 
 * 400 – Country is already set and cannot be changed.
 
 ### `GET /api/users/settings`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Gets the current user's settings.
 
@@ -515,9 +564,9 @@ Gets the current user's settings.
 ```
 
 ### `PUT /api/users/settings`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
-Updates user settings by merging supplied values with existing settings.
+Updates user settings by merging supplied values with existing settings. Reachable before onboarding so the theme toggle works on the onboarding page.
 
 **Request body example:**
 ```json
@@ -878,7 +927,7 @@ Each `billingOptions` item also includes `localPrice` and `localEquivalentMonthl
 | Integrated | $39.99 | $107.97 | $399.90 |
 
 ### `POST /api/subscriptions/select`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Selects a plan and billing frequency. Free activates immediately; paid plans create a pending subscription that must be paid.
 
@@ -893,8 +942,11 @@ Selects a plan and billing frequency. Free activates immediately; paid plans cre
 
 Use this endpoint only when the user has no subscription or a pending one. If the user already has an active subscription, including Free, it returns 400 and the plan change must go through `POST /api/payments/upgrade`. A `past_due` subscription also returns 400.
 
+> **Activate Free Plan**
+> The Activate Free Plan button calls this endpoint with `planType: "Free"`. Free activates immediately and never needs a payment intent.
+
 ### `GET /api/subscriptions/current`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Returns the current subscription with plan details, billing information, query count, usage-credit percentages, and an `isActive` flag (true for active and past_due).
 
@@ -918,14 +970,14 @@ After a plan downgrade, `usageCreditsUsed` can exceed `usageCreditsLimit` becaus
 On the Free plan, `renewalDate` is null and `expiryDate` refers to the previous paid subscription. Do not display it as an expiry date.
 
 ### `GET /api/subscriptions/is-active`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Returns whether the user currently has chat access. True for `active` and `past_due` subscriptions.
 
 # 9. Payment APIs
 
 ### `POST /api/payments/create-intent`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Creates Stripe payment details for a pending paid subscription. User must first select a paid plan. Free does not use this endpoint.
 
@@ -963,7 +1015,7 @@ When the user holds enough Stripe account credit to cover the invoice, Stripe se
 ```
 
 ### `POST /api/payments/confirm`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Confirms a Stripe payment and activates the local subscription. Available as a fallback after client-side confirmation, but Stripe webhooks are the source of truth.
 
@@ -993,7 +1045,7 @@ When the cancellation takes effect the account reverts to the Free plan and stay
 *For `past_due` cancellations: `cancelAtPeriodEnd` is false and `expiresAt` is immediate.*
 
 ### `POST /api/payments/upgrade`
-**Access:** Protected
+**Access:** Protected, reachable while gated
 
 Changes the subscription plan and/or billing frequency using server-side pricing and Stripe proration. Active subscriptions only.
 Free is not a valid target. Sending planType Free returns 400; use `POST /api/payments/cancel` instead.
@@ -1010,6 +1062,9 @@ Free is not a valid target. Sending planType Free returns 400; use `POST /api/pa
 * Immediate success: status "updated" with new subscription details, billingFrequency, price, and renewalDate.
 * Pending payment: status "pending_payment" with clientSecret and paymentIntentId for frontend confirmation.
 
+**Unpaid earlier attempts:**
+If the user started an upgrade and never paid, calling this endpoint again returns `pending_payment` with the card form for that same attempt rather than changing the plan. Choosing a different plan abandons the unpaid attempt and starts a fresh payment. The plan changes only once Stripe confirms payment, so repeated calls can never produce an unpaid plan change.
+
 ### `POST /api/payments/webhooks/stripe`
 **Access:** Public (verified via stripe-signature header)
 
@@ -1022,11 +1077,16 @@ Receives Stripe webhook events and updates local subscription state. Called by S
 * `invoice.payment_failed`
 * `customer.subscription.updated`
 * `customer.subscription.deleted`
+* `payment_method.attached`
 
 # 10. Authentication Header
 
 Use this header on all protected routes:
 `Authorization: Bearer <your-jwt-token>`
+
+**Optional request header:**
+`x-device-id: <random id generated once per browser>`
+The backend emails the account owner when their account is signed in to from a device it has not seen before. Without this header it can only identify a device by the description the browser gives of itself, which cannot tell two users of the same browser apart. Generate a random id once, keep it in `localStorage`, and send it on every request including the login request. The value is stored only as a hash. If storage is unavailable, omit the header.
 
 # 11. Protected Routes Reference
 
@@ -1111,6 +1171,8 @@ These routes require a valid JWT token in the Authorization header. The last col
 * Treat `clientSecret` as the only signal that a payment step is required; an upgrade from Free can also complete immediately.
 * Do not offer Free in the plan switcher. It is rejected with 400; cancelling is how a user returns to Free.
 * `billingFrequency` can be included to switch monthly, quarterly, or yearly billing.
+* Once the payment step appears, disable or hide the Update Plan button so the only way forward is confirming the payment.
+* Calling upgrade again before paying returns `pending_payment` again with the same card form. It is not an error and does not change the plan.
 
 **Cancellation**
 * Access continues until the current billing period ends for active plans.
@@ -1119,3 +1181,11 @@ These routes require a valid JWT token in the Authorization header. The last col
 
 **Password Reset**
 * Call `/api/auth/forgot-password` first, then submit the email token and new password to `/api/auth/reset-password`.
+
+**Email Changes**
+* A new email address is not applied until it is confirmed from that address. Handle `emailChangePending` and `pendingEmail` on `PUT /api/users/me`.
+* Add a page at `/verify-email-change` that reads the token from its own URL and calls `GET /api/auth/verify-email-change`.
+* On success, sign the user out and send them to the login page, since the sign-in address has changed.
+
+**Security Notifications**
+* The backend emails the account owner automatically when a payment method is added, the plan changes, a subscription is cancelled or ends, the password or email address changes, the account is signed in to from a new device, or the account is deleted. No frontend action is required.
