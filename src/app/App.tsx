@@ -11,6 +11,7 @@ import { SharedChatPage } from './components/shared-chat-page';
 import { EnterprisePage } from './components/enterprise-page';
 import { ResetPasswordScreen } from './components/reset-password-screen';
 import { CompleteProfileScreen } from './components/complete-profile-screen';
+import { VerifyEmailChangeScreen } from './components/verify-email-change-screen';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
 import { isSubscriptionActive } from '../services/subscription';
 import type { User } from '../services/types';
@@ -160,6 +161,7 @@ export default function App() {
   const pathname = window.location.pathname;
   const searchParams = new URLSearchParams(window.location.search);
   const isEmailVerifyRoute = pathname === '/verify-email';
+  const isVerifyEmailChangeRoute = pathname === '/verify-email-change';
   const isResetPasswordRoute = pathname === '/reset-password';
   const isPricingRoute = pathname === '/pricing';
   const isCheckoutRoute = pathname === '/checkout';
@@ -176,6 +178,8 @@ export default function App() {
         <SharedChatPage shareToken={shareToken} />
       ) : isEnterpriseRoute ? (
         <EnterprisePage />
+      ) : isVerifyEmailChangeRoute ? (
+        <VerifyEmailChangeScreen />
       ) : isEmailVerifyRoute ? (
         <EmailVerificationScreen />
       ) : isResetPasswordRoute ? (
@@ -209,5 +213,6 @@ export default function App() {
     </ThemeProvider>
   );
 }
+
 
 

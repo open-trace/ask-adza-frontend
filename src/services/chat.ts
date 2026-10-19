@@ -12,7 +12,7 @@ import {
 
 const chatRequestConfig = { timeout: CHAT_REQUEST_TIMEOUT_MS };
 
-const sanitizePayload = <T extends Record<string, unknown>>(payload: T): Partial<T> =>
+const sanitizePayload = <T extends object>(payload: T): Partial<T> =>
   Object.fromEntries(
     Object.entries(payload).filter(([, value]) => value !== undefined && value !== null)
   ) as Partial<T>;
@@ -98,3 +98,4 @@ export const downloadArtifact = async (messageId: string, artifactId: string): P
   );
   return response.data;
 };
+

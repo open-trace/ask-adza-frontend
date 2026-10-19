@@ -39,8 +39,12 @@ import {
   Minimize2,
   ArrowUp,
   Copy,
-  Check
+  Check,
+  Info,
+  ExternalLink
 } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Button } from './ui/button';
 import { useTheme } from './theme-provider';
 import { useToast } from './toast-provider';
@@ -76,7 +80,7 @@ import {
   downloadArtifact
 } from '../../services/chat';
 import { ApiRequestError, handleApiError } from '../../services/api';
-import { CHAT_CATEGORIES, API_BASE_URL } from '../../services/constants';
+import { CHAT_CATEGORIES, API_BASE_URL, type ChatCategory } from '../../services/constants';
 import { getCurrentSubscription, getSubscriptionPlans, isSubscriptionActive } from '../../services/subscription';
 import { cancelSubscription, confirmPayment, upgradeSubscription } from '../../services/payment';
 import type { BillingFrequency, User, Chat as ChatType, ChatListItem, Citation, CurrentSubscription, Message, PaymentUpgradeResponse, SubscriptionPlan, UsageSummary } from '../../services/types';
@@ -255,23 +259,86 @@ const isMonthlyUsageLimitError = (error: unknown): error is ApiRequestError => {
     || (message.includes('monthly') && mentionsUsageLimit);
 };
 
-function MessageCitations({ citations }: { citations: Citation[]; theme: string }) {
-  if (citations.length === 0) return null;
+function AssistantMessageMarkdown({ content, citations }: { content: string; citations: Citation[] }) {
+  const processedContent = useMemo(() => {
+    if (!citations || citations.length === 0) return content;
+    const citationIds = new Set(citations.map((c) => String(c.id)));
+    return content.replace(/\[(\d+)\](?!\()/g, (match, id) => {
+      if (citationIds.has(id)) {
+        return `[${match}](#source-${id})`;
+      }
+      return match;
+    });
+  }, [content, citations]);
 
   return (
-    <div className="mt-2 flex flex-wrap gap-2">
+    <div className="prose prose-sm dark:prose-invert max-w-none text-inherit leading-relaxed">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          table: ({ node, ...props }) => (
+            <div className="w-full overflow-x-auto my-3 scrollbar-thin">
+              <table className="min-w-full divide-y divide-neutral-300 dark:divide-neutral-700 border border-neutral-300 dark:border-neutral-700 text-sm" {...props} />
+            </div>
+          ),
+          th: ({ node, ...props }) => (
+            <th className="px-3 py-2 text-left font-semibold bg-neutral-100 dark:bg-neutral-800 border-b border-neutral-300 dark:border-neutral-700" {...props} />
+          ),
+          td: ({ node, ...props }) => (
+            <td className="px-3 py-2 border-b border-neutral-200 dark:border-neutral-800 align-top" {...props} />
+          ),
+          a: ({ node, href, children, ...props }) => {
+            const isCitationJump = href?.startsWith('#source-');
+            return (
+              <a
+                href={href}
+                target={isCitationJump ? undefined : '_blank'}
+                rel={isCitationJump ? undefined : 'noopener noreferrer'}
+                className="font-medium text-[#166616] underline decoration-dotted underline-offset-2 hover:text-[#0f4d0f] dark:text-[#9eff9c] dark:hover:text-[#c8ffc7]"
+                {...props}
+              >
+                {children}
+              </a>
+            );
+          },
+          h1: ({ node, ...props }) => <h1 className="text-xl font-bold mt-4 mb-2" {...props} />,
+          h2: ({ node, ...props }) => <h2 className="text-lg font-bold mt-3 mb-2" {...props} />,
+          h3: ({ node, ...props }) => <h3 className="text-base font-semibold mt-2 mb-1" {...props} />,
+          p: ({ node, ...props }) => <p className="mb-2 last:mb-0 leading-relaxed" {...props} />,
+          ul: ({ node, ...props }) => <ul className="list-disc pl-5 mb-2 space-y-1" {...props} />,
+          ol: ({ node, ...props }) => <ol className="list-decimal pl-5 mb-2 space-y-1" {...props} />,
+          li: ({ node, ...props }) => <li className="leading-relaxed" {...props} />,
+          blockquote: ({ node, ...props }) => (
+            <blockquote className="border-l-4 border-neutral-300 dark:border-neutral-600 pl-4 py-1 italic my-2" {...props} />
+          ),
+          code: ({ node, className, children, ...props }: any) => {
+            const isInline = !className;
+            return isInline ? (
+              <code className="px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 text-xs font-mono" {...props}>
+                {children}
+              </code>
+            ) : (
+              <code className={`${className} block p-2 rounded bg-neutral-200 dark:bg-neutral-800 text-xs font-mono overflow-x-auto`} {...props}>
+                {children}
+              </code>
+            );
+          }
+        }}
+      >
+        {processedContent}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+function MessageCitations({ citations, theme }: { citations: Citation[]; theme: string }) {
+  if (!Array.isArray(citations) || citations.length === 0) return null;
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
       {citations.map((citation) => {
         const shortName = getShortCitationName(citation.text);
         
-        const content = (
-          <span className="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors flex items-center justify-center text-center leading-none
-            dark:bg-[#1a1b1d] dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800
-            bg-neutral-100 border-neutral-200 text-neutral-700 hover:bg-neutral-200"
-          >
-            {shortName}
-          </span>
-        );
-
         if (citation.url) {
           return (
             <a 
@@ -279,17 +346,22 @@ function MessageCitations({ citations }: { citations: Citation[]; theme: string 
               href={citation.url} 
               target="_blank" 
               rel="noopener noreferrer"
-              className="no-underline"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors dark:bg-[#1a1b1d] dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 bg-neutral-100 border-neutral-200 text-neutral-700 hover:bg-neutral-200"
               title={citation.text}
             >
-              {content}
+              <span>{shortName}</span>
+              <ExternalLink className="w-3 h-3 text-neutral-400" />
             </a>
           );
         }
 
         return (
-          <div key={`${citation.id}-${citation.text}`} title={citation.text}>
-            {content}
+          <div
+            key={`${citation.id}-${citation.text}`}
+            title={citation.text}
+            className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border dark:bg-[#1a1b1d] dark:border-neutral-700 dark:text-neutral-400 bg-neutral-100 border-neutral-200 text-neutral-600"
+          >
+            {shortName}
           </div>
         );
       })}
@@ -374,11 +446,43 @@ const getShortCitationName = (text: string): string => {
 };
 
 function AcfBadge({ acf }: { acf: any }) {
+  const [open, setOpen] = useState(false);
   if (!acf) return null;
+  const bandLabel = acf.band_label || acf.band || 'Normal';
+
   return (
-    <div title={acf.explanation} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#166616]/10 dark:bg-[#166616]/20 text-xs font-medium text-[#166616] dark:text-[#9eff9c] mt-4 mb-2 cursor-help border border-[#166616]/20 dark:border-[#9eff9c]/20">
-      <div className="w-1.5 h-1.5 rounded-full bg-[#166616] dark:bg-[#9eff9c]" />
-      <span>Confidence: {acf.band_label}</span>
+    <div className="relative inline-flex items-center gap-1.5 mt-4 mb-2">
+      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#166616]/10 dark:bg-[#166616]/20 text-xs font-medium text-[#166616] dark:text-[#9eff9c] border border-[#166616]/20 dark:border-[#9eff9c]/20">
+        <div className="w-1.5 h-1.5 rounded-full bg-[#166616] dark:bg-[#9eff9c]" />
+        <span>Confidence: {bandLabel}</span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((prev) => !prev);
+          }}
+          onMouseEnter={() => setOpen(true)}
+          onMouseLeave={() => setOpen(false)}
+          className="inline-flex items-center focus:outline-none"
+          aria-label="Confidence explanation"
+        >
+          <Info className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground cursor-pointer transition-colors" />
+        </button>
+      </div>
+
+      {open && (acf.explanation || acf.score !== undefined) && (
+        <div
+          role="tooltip"
+          className="absolute bottom-full left-0 mb-2 z-50 w-64 max-w-xs rounded-lg border border-neutral-200 bg-white p-3 text-xs text-neutral-800 shadow-lg dark:border-neutral-700 dark:bg-[#1f2022] dark:text-neutral-200 animate-in fade-in zoom-in-95"
+        >
+          {acf.explanation && <p className="leading-relaxed">{acf.explanation}</p>}
+          {acf.score !== undefined && (
+            <p className="mt-1.5 font-semibold text-neutral-500 dark:text-neutral-400">
+              Score: {acf.score}/100
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -427,6 +531,7 @@ function MessageFeedback({ messageId, initialFeedback }: { messageId: string, in
 }
 
 function MessageArtifacts({ messageId, artifacts }: { messageId: string, artifacts: any[] }) {
+  const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState<Record<string, boolean>>({});
 
   const handleDownload = async (artifactId: string, filename: string) => {
@@ -523,7 +628,76 @@ function PerspectiveDropdown({
   );
 }
 
-function CopyButton({ content, theme }: { content: string, theme: string }) {
+const USAGE_CREDITS_EXPLAINER = "Credits are used based on the length and detail of each question and answer. Short, simple questions use fewer credits; longer or more detailed ones use more.";
+
+function UsageCreditsIndicator({ text, theme, className = '' }: { text: string; theme: string; className?: string }) {
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  return (
+    <div className={`relative inline-flex items-center gap-1.5 ${className}`}>
+      <div 
+        className={`text-xs px-2 py-1 rounded-md flex items-center gap-1.5 cursor-help ${
+          theme === 'dark' ? 'bg-[#2d2e2f] text-neutral-300' : 'bg-neutral-100 text-neutral-700'
+        }`}
+        title={USAGE_CREDITS_EXPLAINER}
+        onMouseEnter={() => setShowTooltip(true)}
+        onMouseLeave={() => setShowTooltip(false)}
+        onClick={() => setShowTooltip((prev) => !prev)}
+      >
+        <span>{text}</span>
+        <Info className="h-3 w-3 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200" />
+      </div>
+
+      {showTooltip && (
+        <div 
+          role="tooltip"
+          className="absolute right-0 top-full mt-2 z-50 w-64 rounded-lg border border-neutral-200 bg-white p-2.5 text-xs text-neutral-700 shadow-lg dark:border-neutral-700 dark:bg-[#1f2022] dark:text-neutral-200"
+        >
+          <p className="leading-relaxed">{USAGE_CREDITS_EXPLAINER}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PhasedLoadingIndicator({ theme }: { theme: string }) {
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  let loadingText = 'Searching sources...';
+  if (seconds >= 7) {
+    loadingText = 'Preparing your answer...';
+  } else if (seconds >= 3) {
+    loadingText = 'Analysing data...';
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <Loader2 className="w-4 h-4 animate-spin text-[#166616] dark:text-[#9eff9c]" />
+      <span className={`text-sm animate-pulse ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}`}>
+        {loadingText}
+      </span>
+    </div>
+  );
+}
+
+function CopyButton({
+  content,
+  theme,
+  tooltip = "Copy text",
+  prominent = false,
+}: {
+  content: string;
+  theme: string;
+  tooltip?: string;
+  prominent?: boolean;
+}) {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
 
@@ -533,7 +707,7 @@ function CopyButton({ content, theme }: { content: string, theme: string }) {
         await navigator.clipboard.writeText(content);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
-          toast.success('Copied to clipboard');
+        toast.success('Copied to clipboard');
       } else {
         throw new Error('Clipboard API not available');
       }
@@ -548,7 +722,7 @@ function CopyButton({ content, theme }: { content: string, theme: string }) {
         document.execCommand('copy');
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
-          toast.success('Copied to clipboard');
+        toast.success('Copied to clipboard');
       } catch (e) {
         console.error('Fallback copy failed', e);
       }
@@ -556,15 +730,47 @@ function CopyButton({ content, theme }: { content: string, theme: string }) {
     }
   };
 
+  const titleText = copied ? "Copied!" : tooltip;
+
+  if (prominent) {
+    return (
+      <button
+        onClick={handleCopy}
+        type="button"
+        title={titleText}
+        aria-label={titleText}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all shadow-sm ${
+          theme === 'dark'
+            ? 'bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white border border-neutral-700'
+            : 'bg-white text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 border border-neutral-200'
+        }`}
+      >
+        {copied ? (
+          <>
+            <Check className="w-3.5 h-3.5 text-[#52CC52]" />
+            <span className="text-[#52CC52]">Copied</span>
+          </>
+        ) : (
+          <>
+            <Copy className="w-3.5 h-3.5" />
+            <span>Copy question</span>
+          </>
+        )}
+      </button>
+    );
+  }
+
   return (
     <button
       onClick={handleCopy}
+      type="button"
       className={`p-1.5 rounded-md transition-colors flex items-center justify-center ${
         theme === 'dark' 
           ? 'text-neutral-500 hover:text-neutral-300 hover:bg-neutral-800' 
           : 'text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100'
       }`}
-      title={copied ? "Copied!" : "Copy text"}
+      title={titleText}
+      aria-label={titleText}
     >
       {copied ? <Check className="w-4 h-4 text-[#52CC52]" /> : <Copy className="w-4 h-4" />}
     </button>
@@ -755,6 +961,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [updateUsage, setUpdateUsage] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
   const [isGoogleDeleteLoading, setIsGoogleDeleteLoading] = useState(false);
+  const [confirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMenuRef = useRef<HTMLDivElement>(null);
@@ -992,7 +1199,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         // Create new chat
         const newChat = await createChat({
           message: userMessage,
-          ...(allowPerspectiveOverrides && effectivePerspective ? { perspective: effectivePerspective } : {})
+          ...(allowPerspectiveOverrides && effectivePerspective ? { perspective: effectivePerspective as ChatCategory } : {})
         });
 
         setCurrentChat(newChat);
@@ -1108,7 +1315,16 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       if (!planType) throw new Error('Please select a valid subscription plan.');
       const response = await upgradeSubscription(planType, selectedUpgradeBilling);
       if (response.status === 'updated' || !response.clientSecret) {
-        toast.success(response.message || 'Plan updated successfully.');
+        const planName = response.subscription?.planName || (planType ? PLAN_CONTENT[planType]?.displayName || `${planType} Plan` : selectedUpgradePlan);
+        const subPrice = response.subscription?.price !== undefined && response.subscription?.price !== null ? Number(response.subscription.price) : NaN;
+        const price = Number.isFinite(subPrice) ? formatCurrency(subPrice) : (upgradePlanContent ? formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling]) : '');
+        const renewalDate = (response.subscription?.currentPeriodEnd || response.subscription?.renewalDate)
+          ? new Date(response.subscription.currentPeriodEnd || response.subscription.renewalDate!).toLocaleDateString()
+          : 'the next billing cycle';
+        const msg = price
+          ? `You're now on ${planName}. Your next bill of ${price} is on ${renewalDate}.`
+          : `You're now on ${planName}. Your next renewal date is ${renewalDate}.`;
+        toast.success(msg);
         await loadSubscriptionDetails();
       } else if (response.status === 'pending_payment' && response.clientSecret && response.paymentIntentId) {
         setPendingUpgradePayment(response);
@@ -1170,8 +1386,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const payload: { name?: string; organization?: string; profession?: string; intendedUsage?: string } = {};
+    const payload: { name?: string; email?: string; organization?: string; profession?: string; intendedUsage?: string } = {};
     if (updateName.trim()) payload.name = updateName.trim();
+    if (updateEmail.trim() && updateEmail.trim().toLowerCase() !== profileData?.email?.toLowerCase()) {
+      payload.email = updateEmail.trim();
+    }
     if (updateOrg.trim()) payload.organization = updateOrg.trim();
     if (updateRole.trim()) payload.profession = updateRole.trim();
     if (updateUsage.trim()) payload.intendedUsage = updateUsage.trim();
@@ -1185,9 +1404,17 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       setIsSettingsSubmitting(true);
       const updatedUser = await updateUserProfile(payload);
       setProfileData(updatedUser);
-      toast.success('Profile updated successfully.');
+
+      if (updatedUser.emailChangePending) {
+        toast.info(updatedUser.message || `Confirmation sent to ${updatedUser.pendingEmail || payload.email}. Your address changes once you confirm it from that inbox.`);
+        setUpdateEmail(updatedUser.email || profileData?.email || '');
+      } else {
+        toast.success(updatedUser.message || 'Profile updated successfully.');
+        setUpdateEmail(updatedUser.email || '');
+      }
     } catch (err) {
       toast.error(handleApiError(err));
+      void loadProfileForSettings();
     } finally {
       setIsSettingsSubmitting(false);
     }
@@ -1443,8 +1670,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
 
             {isMobileView && usageSummary && (
-              <div className={`mb-3 mx-1 text-xs px-2 py-1.5 rounded-md ${theme === 'dark' ? 'bg-[#2d2e2f] text-neutral-300' : 'bg-neutral-100 text-neutral-700'}`}>
-                {usageSummaryText}
+              <div className="mb-3 mx-1">
+                <UsageCreditsIndicator text={usageSummaryText} theme={theme} className="w-full" />
               </div>
             )}
 
@@ -1757,7 +1984,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
             <div className="flex items-center gap-2 shrink-0">
               {!isMobileView && usageSummary && (
-                <div className={`text-xs px-2 py-1 rounded-md ${theme === 'dark' ? 'bg-[#2d2e2f] text-neutral-300' : 'bg-neutral-100 text-neutral-700'}`}>{usageSummaryText}</div>
+                <UsageCreditsIndicator text={usageSummaryText} theme={theme} />
               )}
 
             {/* Theme Toggle */}
@@ -1856,17 +2083,21 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                         {msg.role === 'user' ? 'You' : 'Ask ADZA'}
                       </div>
                       <div
-                        className={`whitespace-pre-wrap break-words leading-relaxed rounded-2xl px-4 py-3 ${
+                        className={`break-words leading-relaxed rounded-2xl px-4 py-3 ${
                           msg.role === 'user'
                             ? theme === 'dark'
-                              ? 'bg-[#275d27] text-white'
-                              : 'bg-[#e8f5e9] text-neutral-900'
+                              ? 'bg-[#275d27] text-white whitespace-pre-wrap'
+                              : 'bg-[#e8f5e9] text-neutral-900 whitespace-pre-wrap'
                             : theme === 'dark'
                               ? 'bg-[#1e1f20] text-white border border-neutral-800'
                               : 'bg-[#FBFFFB] text-neutral-900 border border-neutral-200'
                         }`}
                       >
-                        {renderMessageContent(msg.content, getMessageCitations(msg))}
+                        {msg.role === 'assistant' ? (
+                          <AssistantMessageMarkdown content={msg.content} citations={getMessageCitations(msg)} />
+                        ) : (
+                          renderMessageContent(msg.content, getMessageCitations(msg))
+                        )}
                         
                         {msg.role === 'assistant' && (
                           <>
@@ -1877,8 +2108,13 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                       </div>
                       
                       {msg.role === 'user' && (
-                        <div className="flex justify-end mt-1">
-                          <CopyButton content={msg.content} theme={theme} />
+                        <div className="flex justify-end mt-1.5">
+                          <CopyButton
+                            content={msg.content}
+                            theme={theme}
+                            prominent={true}
+                            tooltip="Copy question to re-ask in another perspective"
+                          />
                         </div>
                       )}
                       
@@ -1897,20 +2133,16 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                   <div className="flex gap-4">
                     <div className="w-8 h-8 rounded-full bg-[#166616] flex items-center justify-center flex-shrink-0">
                       <img
-  src="/OpenTrace-Favicon.png"
-  alt="Ask ADZA"
-  className="w-5 h-5"
-/>
+                        src="/OpenTrace-Favicon.png"
+                        alt="Ask ADZA"
+                        className="w-5 h-5"
+                      />
                     </div>
                     <div className="flex-1">
                       <div className={`text-sm mb-2 ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-600'}`}>
                         Ask ADZA
                       </div>
-                      <div className="flex gap-1">
-                        <div className={`w-2 h-2 rounded-full ${theme === 'dark' ? 'bg-neutral-600' : 'bg-neutral-400'} animate-bounce`} style={{ animationDelay: '0ms' }}></div>
-                        <div className={`w-2 h-2 rounded-full ${theme === 'dark' ? 'bg-neutral-600' : 'bg-neutral-400'} animate-bounce`} style={{ animationDelay: '150ms' }}></div>
-                        <div className={`w-2 h-2 rounded-full ${theme === 'dark' ? 'bg-neutral-600' : 'bg-neutral-400'} animate-bounce`} style={{ animationDelay: '300ms' }}></div>
-                      </div>
+                      <PhasedLoadingIndicator theme={theme} />
                     </div>
                   </div>
                 )}
@@ -2116,19 +2348,24 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                       />
                     </div>
 
-                    <div className="relative">
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block flex items-center gap-1">Email <Lock className="w-3 h-3 text-neutral-400"/></label>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Email</label>
                       <input
                         type="email"
                         value={updateEmail}
-                        disabled
+                        onChange={(e) => setUpdateEmail(e.target.value)}
                         placeholder="Email"
-                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors bg-neutral-100/40 cursor-not-allowed opacity-80 ${
+                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
                           theme === 'dark'
-                            ? 'border-neutral-700 text-neutral-400'
-                            : 'border-neutral-200 text-neutral-500'
+                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
                         }`}
                       />
+                      {profileData?.emailChangePending && (
+                        <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                          Confirmation sent to {profileData.pendingEmail}. Active address remains {profileData.email} until confirmed.
+                        </p>
+                      )}
                     </div>
 
                     <div>
@@ -2262,36 +2499,20 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               <section className="space-y-3 border border-red-500/30 bg-red-500/5 dark:bg-red-950/20 rounded-xl p-5 mt-6">
                 <h4 className="text-red-600 dark:text-red-400 font-semibold text-base mb-1">Delete Account</h4>
                 <p className={`text-sm ${theme === 'dark' ? 'text-neutral-300' : 'text-neutral-600'}`}>
-                  Deleting your account cancels your subscription immediately. Your account, chats, and any 
-                  remaining account credit are permanently removed. This cannot be undone. Password accounts can confirm below; 
-                  Google-only accounts must re-authenticate with Google.
+                  Permanently delete your account, active subscription, and chat history. This action cannot be undone.
                 </p>
-
-                <div className="space-y-2 rounded-xl border border-red-200/50 p-3 dark:border-red-900/50">
-                  <p className={`text-xs ${theme === 'dark' ? 'text-neutral-400' : 'text-neutral-500'}`}>Google-only account deletion</p>
-                  <GoogleSignInButton onCredential={handleDeleteAccountWithGoogle} disabled={isSettingsSubmitting || isGoogleDeleteLoading} text="continue_with" />
-                  {isGoogleDeleteLoading && <p className="text-center text-xs text-neutral-500">Verifying Google account...</p>}
+                <div className="flex justify-start pt-2">
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setDeletePassword('');
+                      setConfirmDeleteDialogOpen(true);
+                    }}
+                    className="bg-red-600 hover:bg-red-700 text-white"
+                  >
+                    Delete account...
+                  </Button>
                 </div>
-
-                <form className="space-y-3" onSubmit={handleDeleteAccount}>
-                  <input
-                    type="password"
-                    value={deletePassword}
-                    onChange={(e) => setDeletePassword(e.target.value)}
-                    placeholder="Confirm your password"
-                    className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
-                      theme === 'dark'
-                        ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-red-500'
-                        : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-red-400'
-                    }`}
-                  />
-
-                  <div className="flex justify-end pt-1">
-                    <Button type="submit" disabled={isSettingsSubmitting} className="bg-red-600 hover:bg-red-700 text-white">
-                      {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
-                    </Button>
-                  </div>
-                </form>
               </section>
             </div>
           )}
@@ -2305,7 +2526,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     <div className="flex items-center gap-3">
                       <h4 className="text-base font-semibold">{subscriptionPlanType || 'Not available'}</h4>
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${subscriptionActiveStatus ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-400'}`}>
-                        {subscriptionStatus?.status || 'Unknown'} {subscriptionActiveStatus ? '(Active)' : '(Inactive)'}
+                        {subscriptionActiveStatus ? 'Active' : (subscriptionStatus?.status ? subscriptionStatus.status.charAt(0).toUpperCase() + subscriptionStatus.status.slice(1) : 'Inactive')}
                       </span>
                     </div>
                   </div>
@@ -2356,7 +2577,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                   
                   <div className="relative">
                     <select value={selectedUpgradeBilling} onChange={(e) => setSelectedUpgradeBilling(e.target.value as BillingFrequency)} className={`w-full appearance-none rounded-xl border px-3 py-2.5 pr-10 text-sm ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white focus:border-neutral-500' : 'bg-white border-neutral-200 text-neutral-900 focus:border-neutral-400'} outline-none transition-colors`}>
-                      {BILLING_FREQUENCIES.map((option) => <option key={option.value} value={option.value}>{option.label} — {option.note}</option>)}
+                      {BILLING_FREQUENCIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
                   </div>
@@ -2365,7 +2586,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 {upgradePlanContent && <p className="text-xs font-medium text-[#166616] dark:text-[#9eff9c]">New total: {formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling])} ({formatQueryLimit(upgradePlanContent.queriesPerMonth)} usage credits).</p>}
                 
                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                  <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan || isSettingsSubmitting} className="flex-1 bg-[#166616] text-white hover:bg-[#115411]">{isSettingsSubmitting ? 'Processing...' : 'Update Plan'}</Button>
+                  {!pendingUpgradePayment && (
+                    <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan || isSettingsSubmitting} className="flex-1 bg-[#166616] text-white hover:bg-[#115411]">{isSettingsSubmitting ? 'Processing...' : 'Update Plan'}</Button>
+                  )}
                   <Button type="button" variant="outline" onClick={handleCancelPlan} disabled={isSettingsSubmitting} className="sm:flex-none border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30">Cancel subscription</Button>
                 </div>
 
@@ -2377,7 +2600,18 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                       <UpgradePaymentForm
                         intent={pendingUpgradePayment}
                         onActivated={async () => {
-                          toast.success('Payment confirmed and subscription updated.');
+                          const latestSub = await getCurrentSubscription().catch(() => null);
+                          const planType = normalizeUpgradePlanType(selectedUpgradePlan);
+                          const planName = latestSub?.planName || (planType ? PLAN_CONTENT[planType]?.displayName || `${planType} Plan` : selectedUpgradePlan);
+                          const subPrice = latestSub?.price !== undefined && latestSub?.price !== null ? Number(latestSub.price) : NaN;
+                          const price = Number.isFinite(subPrice) ? formatCurrency(subPrice) : (upgradePlanContent ? formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling]) : '');
+                          const renewalDate = (latestSub?.currentPeriodEnd || latestSub?.renewalDate)
+                            ? new Date(latestSub.currentPeriodEnd || latestSub.renewalDate!).toLocaleDateString()
+                            : 'the next billing cycle';
+                          const msg = price
+                            ? `You're now on ${planName}. Your next bill of ${price} is on ${renewalDate}.`
+                            : `You're now on ${planName}. Your next renewal date is ${renewalDate}.`;
+                          toast.success(msg);
                           setPendingUpgradePayment(null);
                           setSelectedUpgradePlan('');
                           await loadSubscriptionDetails();
@@ -2393,6 +2627,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                   </div>
                 )}
                 <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-2">Active subscriptions keep access until expiry when cancelled. Past-due subscriptions end immediately if cancelled.</p>
+                <p className="text-xs text-center text-neutral-400 dark:text-neutral-500 pt-4 border-t border-neutral-200 dark:border-neutral-700">
+                  Ask ADZA is built by OpenTrace Africa
+                </p>
               </div>
             </section>
           )}
@@ -2401,6 +2638,71 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     </div>
   </DialogContent>
 </Dialog>
+
+      <Dialog open={confirmDeleteDialogOpen} onOpenChange={setConfirmDeleteDialogOpen}>
+        <DialogContent className={`sm:max-w-md rounded-2xl ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700' : 'bg-white border-neutral-200'}`}>
+          <DialogHeader>
+            <DialogTitle className="text-red-600 dark:text-red-400">Delete your account?</DialogTitle>
+            <DialogDescription className="text-sm pt-2 text-neutral-600 dark:text-neutral-300">
+              Delete your account? This will permanently delete your account and chat history and cancel your subscription. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleDeleteAccount} className="space-y-4 py-2">
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-neutral-500 dark:text-neutral-400 block">
+                Confirm with password:
+              </label>
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Enter your password"
+                className={`w-full rounded-xl border px-3 py-2 text-sm outline-none transition-colors ${
+                  theme === 'dark'
+                    ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-red-500'
+                    : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-red-400'
+                }`}
+              />
+            </div>
+
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-neutral-200 dark:border-neutral-700"></div>
+              <span className="flex-shrink mx-3 text-xs text-neutral-400">or for Google accounts</span>
+              <div className="flex-grow border-t border-neutral-200 dark:border-neutral-700"></div>
+            </div>
+
+            <div>
+              <GoogleSignInButton
+                onCredential={handleDeleteAccountWithGoogle}
+                disabled={isSettingsSubmitting || isGoogleDeleteLoading}
+                text="continue_with"
+              />
+              {isGoogleDeleteLoading && (
+                <p className="text-center text-xs text-neutral-500 mt-1">Verifying Google account...</p>
+              )}
+            </div>
+
+            <DialogFooter className="flex sm:justify-between gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmDeleteDialogOpen(false)}
+                disabled={isSettingsSubmitting || isGoogleDeleteLoading}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={!deletePassword.trim() || isSettingsSubmitting || isGoogleDeleteLoading}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                {isSettingsSubmitting ? 'Deleting...' : 'Delete account'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <Dialog open={archivedChatsOpen} onOpenChange={setArchivedChatsOpen}>
         <DialogContent className={`sm:max-w-xl rounded-2xl ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700' : 'bg-white border-neutral-200'}`}>
           <DialogHeader>
@@ -2487,6 +2789,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
     </div>
   );
 }
+
+
 
 
 

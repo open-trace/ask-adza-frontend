@@ -45,7 +45,7 @@ const getInitialCountry = (user: User): string => user.country?.trim() || '';
 
 const getLocalPriceForFrequency = (plan: SubscriptionPlan | undefined, frequency: BillingFrequency): LocalPrice | null => {
   if (plan?.localPricing?.available === false) return null;
-  return plan?.localPrices?.[frequency] ?? (frequency === 'monthly' ? plan?.localPrice ?? null : null) ?? null;
+  return plan?.localPrices?.[frequency] ?? (frequency === 'monthly' ? plan?.localPrice ?? null : null);
 };
 
 const getLocalPriceLabel = (plan: SubscriptionPlan | undefined, frequency: BillingFrequency): string | null => {
@@ -377,6 +377,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
     <BottomUserMenu user={user} />
   </div>;
 }
+
 
 
 

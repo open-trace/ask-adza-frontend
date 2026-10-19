@@ -61,6 +61,7 @@ export function CompleteProfileScreen({ onComplete }: { onComplete: (user: User)
                 <option key={countryName} value={countryName}>{countryName}</option>
               ))}
             </select>
+            <p className="text-xs text-neutral-500 mt-1">Note: Your country cannot be changed once saved.</p>
           </div>
 
           {error && <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2">{error}</div>}
@@ -73,3 +74,4 @@ export function CompleteProfileScreen({ onComplete }: { onComplete: (user: User)
     </div>
   );
 }
+

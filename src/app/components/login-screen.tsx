@@ -51,6 +51,17 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
   const [maintenanceModalOpen, setMaintenanceModalOpen] = useState(MAINTENANCE_MODE);
 
+  const getRegistrationMissingHint = () => {
+    if (!firstName.trim() || !lastName.trim()) return "Please enter your first and last name";
+    if (!country) return "Please select your country";
+    if (!email.trim() || !email.includes("@")) return "Please enter a valid email address";
+    if (!password) return "Please enter a password";
+    if (password.length < 8) return "Password must be at least 8 characters";
+    if (password !== confirmPassword) return "Passwords do not match";
+    return "";
+  };
+  const registrationMissingHint = !isLogin ? getRegistrationMissingHint() : "";
+
   useEffect(() => {
     if (window.location.search.includes('deleted=true')) {
       setSuccessMessage('Account deleted successfully');
@@ -246,9 +257,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             {!isLogin && (
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName" className="text-neutral-700 text-sm">
-                    First Name
-                  </Label>
+                  <Label htmlFor="firstName" className="text-neutral-700 text-sm">First Name <span className="text-red-500">*</span></Label>
                   <div className="relative">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                     <Input
@@ -264,9 +273,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="lastName" className="text-neutral-700 text-sm">
-                    Last Name
-                  </Label>
+                  <Label htmlFor="lastName" className="text-neutral-700 text-sm">Last Name <span className="text-red-500">*</span></Label>
                   <div className="relative">
                     <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                     <Input
@@ -285,9 +292,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
             {!isLogin && (
               <div className="space-y-2">
-                <Label htmlFor="country" className="text-neutral-700 text-sm">
-                  Country
-                </Label>
+                <Label htmlFor="country" className="text-neutral-700 text-sm">Country <span className="text-red-500">*</span></Label>
                 <div className="relative">
                   <Globe2 className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                   <select
@@ -303,15 +308,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                     ))}
                   </select>
                 </div>
-                <p className="text-xs text-neutral-500">Choose the country where you will primarily use Ask ADZA.</p>
+                <p className="text-xs text-neutral-500">Note: Your country cannot be changed once saved.</p>
               </div>
             )}
 
             {/* Email Input */}
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-neutral-700 text-sm">
-                Email Address
-              </Label>
+              <Label htmlFor="email" className="text-neutral-700 text-sm">Email Address{!isLogin && <span className="text-red-500 ml-0.5">*</span>}</Label>
               <div className="relative">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                 <Input
@@ -328,9 +331,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
             {/* Password Input */}
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-neutral-700 text-sm">
-                Password
-              </Label>
+              <Label htmlFor="password" className="text-neutral-700 text-sm">Password{!isLogin && <span className="text-red-500 ml-0.5">*</span>}</Label>
               <div className="relative">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                 <Input
@@ -355,9 +356,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             {/* Confirm Password - Only for Sign Up */}
             {!isLogin && (
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-neutral-700 text-sm">
-                  Confirm Password
-                </Label>
+                <Label htmlFor="confirmPassword" className="text-neutral-700 text-sm">Confirm Password <span className="text-red-500">*</span></Label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" />
                   <Input
@@ -424,10 +423,15 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               <Button
                 type="submit"
                 className="w-full h-12 bg-[#166616] hover:bg-[#0f4d0f] text-white rounded-xl transition-colors shadow-sm disabled:bg-neutral-300 disabled:text-neutral-500"
-                disabled={isLoading || MAINTENANCE_MODE}
+                disabled={isLoading || MAINTENANCE_MODE || (!isLogin && !!registrationMissingHint)}
               >
                 {isLoading ? 'Loading...' : isLogin ? 'Sign In' : 'Create Account'}
               </Button>
+              {!isLogin && registrationMissingHint && (
+                <p className="text-xs text-neutral-500 mt-2 text-center">
+                  {registrationMissingHint}
+                </p>
+              )}
             </div>
             
             {/* Error Message */}
@@ -562,3 +566,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     </div>
   );
 }
+
+
+

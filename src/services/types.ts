@@ -18,6 +18,9 @@ export interface User {
   authProvider?: string;
   provider?: string;
   hasPassword?: boolean;
+  emailChangePending?: boolean;
+  pendingEmail?: string;
+  message?: string;
   createdAt: string;
 }
 
@@ -62,6 +65,16 @@ export interface VerifyEmailResponse {
   success: boolean;
   message: string;
   user: User;
+}
+
+export interface VerifyEmailChangeResponse {
+  success: boolean;
+  message: string;
+  user: {
+    id: string;
+    email: string;
+    name: string;
+  };
 }
 
 export interface ResendVerificationRequest {
@@ -247,6 +260,7 @@ export interface CurrentSubscription {
   id?: string;
   planType?: PlanType | string;
   plan?: PlanType | string;
+  planName?: string;
   status?: string;
   billingFrequency?: BillingFrequency | string;
   price?: number | string | null;
@@ -316,3 +330,5 @@ export interface OnboardingRequest {
     knowledgeCentre: boolean;
   };
 }
+
+

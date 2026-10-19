@@ -28,6 +28,21 @@ const isChatMessageRequest = (method?: Method | string, url?: string): boolean =
   return pathname === '/chats' || /^\/chats\/[^/]+\/messages$/.test(pathname);
 };
 
+export const getDeviceId = (): string | null => {
+  try {
+    let id = localStorage.getItem('deviceId');
+    if (!id) {
+      id = typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : Math.random().toString(36).substring(2) + Date.now().toString(36);
+      localStorage.setItem('deviceId', id);
+    }
+    return id;
+  } catch {
+    return null; // Storage disabled or private browsing
+  }
+};
+
 // Create axios instance
 const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -37,12 +52,16 @@ const apiClient: AxiosInstance = axios.create({
   timeout: 30000, // 30 seconds
 });
 
-// Request interceptor to add auth token
+// Request interceptor to add auth token and device ID
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    const deviceId = getDeviceId();
+    if (deviceId && config.headers) {
+      config.headers['x-device-id'] = deviceId;
     }
     return config;
   },

@@ -11,6 +11,7 @@ import {
   SuccessResponse,
   UserSettings,
   VerifyEmailResponse,
+  VerifyEmailChangeResponse,
   ResendVerificationRequest,
   ForgotPasswordRequest,
   ResetPasswordRequest,
@@ -138,3 +139,9 @@ export const updateUserSettings = async (data: Partial<UserSettings>): Promise<U
   const response = await apiClient.put<UserSettings>('/users/settings', data);
   return response.data;
 };
+
+export const verifyEmailChange = async (token: string): Promise<VerifyEmailChangeResponse> => {
+  const response = await apiClient.get<VerifyEmailChangeResponse>(`/auth/verify-email-change?token=${encodeURIComponent(token)}`);
+  return response.data;
+};
+
