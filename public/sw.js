@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'ask-adza-v1';
+const CACHE_VERSION = 'ask-adza-v2';
 const APP_SHELL_CACHE = `app-shell-${CACHE_VERSION}`;
 const IMAGE_CACHE = `images-${CACHE_VERSION}`;
 const API_CACHE = `api-${CACHE_VERSION}`;
@@ -75,6 +75,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   if (request.mode === 'navigate') {
+    // The gues link is carrying its key in its address, so it is never stored in the cache
+    if (url.pathname === '/try') {
+      event.respondWith(fetch(request).catch(() => caches.match('/offline.html')));
+      return;
+    }
+
     event.respondWith(networkFirst(request, APP_SHELL_CACHE, '/offline.html'));
     return;
   }
