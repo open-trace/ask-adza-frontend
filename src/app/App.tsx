@@ -12,6 +12,7 @@ import { EnterprisePage } from './components/enterprise-page';
 import { ResetPasswordScreen } from './components/reset-password-screen';
 import { CompleteProfileScreen } from './components/complete-profile-screen';
 import { VerifyEmailChangeScreen } from './components/verify-email-change-screen';
+import { TryScreen } from './components/try-screen';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
 import { isSubscriptionActive } from '../services/subscription';
 import type { User } from '../services/types';
@@ -23,6 +24,7 @@ export default function App() {
   const [subscriptionActive, setSubscriptionActive] = useState(false);
   const [countryRequired, setCountryRequired] = useState(false);
   const [onboardingRequired, setOnboardingRequired] = useState(false);
+  const [guestAccessEnded, setGuestAccessEnded] = useState(false);
 
   // Check authentication on mount
   useEffect(() => {
@@ -30,6 +32,9 @@ export default function App() {
       if (isAuthenticated()) {
         try {
           const userData = await getCurrentUser();
+          // Already signed in(normal user or returning guest): keep that session and
+          // drop the test link, including its key, from the address bar.
+          if (window.location.pathname === '/try') window.history.replaceState(null, '', '/');
           setUser(userData);
           setIsLoggedIn(true);
           
@@ -75,9 +80,17 @@ export default function App() {
       if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
     };
 
+    // the test link was switched off while a guest session was in use.
+    const handleGuestAccessDisabled = () => {
+      setGuestAccessEnded(true);
+      setIsLoggedIn(false);
+      setUser(null);
+    };
+
     window.addEventListener('auth:logout', handleLogout);
     window.addEventListener('auth:country-required', handleCountryRequired);
     window.addEventListener('auth:onboarding-required', handleOnboardingRequired);
+    window.addEventListener('auth:guest-access-disabled', handleGuestAccessDisabled);    
     
     const handlePopState = () => {
       // Force a re-render when location changes
@@ -90,6 +103,7 @@ export default function App() {
       window.removeEventListener('auth:country-required', handleCountryRequired);
       window.removeEventListener('auth:onboarding-required', handleOnboardingRequired);
       window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('auth:guest-access-disabled', handleGuestAccessDisabled);
     };
   }, []);
 
@@ -165,6 +179,7 @@ export default function App() {
   const isResetPasswordRoute = pathname === '/reset-password';
   const isPricingRoute = pathname === '/pricing';
   const isCheckoutRoute = pathname === '/checkout';
+  const isTryRoute = pathname === '/try';
   const isCompleteProfileRoute = pathname === '/complete-profile';
   const isEnterpriseRoute = pathname === '/enterprise' || pathname === '/ask-adza-enterprise';
   const shareMatch = pathname.match(/^\/share\/([^/]+)$/);
@@ -184,6 +199,8 @@ export default function App() {
         <EmailVerificationScreen />
       ) : isResetPasswordRoute ? (
         <ResetPasswordScreen />
+      ) :  !isLoggedIn && (isTryRoute || guestAccessEnded)? (
+        <TryScreen onLogin={handleLogin} accessEnded={guestAccessEnded}/>
       ) : !isLoggedIn ? (
         <LoginScreen onLogin={handleLogin} />
       ) : countryRequired || isCompleteProfileRoute || !user?.country ? (
