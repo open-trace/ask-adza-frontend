@@ -32,7 +32,8 @@ interface LoginScreenProps {
 export function LoginScreen({ onLogin }: LoginScreenProps) {
   // TODO(backend): add password reset endpoints and wire this modal:
   // POST /api/auth/forgot-password and POST /api/auth/reset-password
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(() => new
+  URLSearchParams(window.location.search).get('mode') !== 'signup');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');

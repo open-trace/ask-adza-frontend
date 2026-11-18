@@ -76,7 +76,7 @@ export function TryScreen({ onLogin, accessEnded = false}: TryScreenProps) {
                       </div>
                       <Button
                         className='w-full h-11 bg-[#166616] hover:bg-[#0f4d0f] text-white rounded-xl font-medium cursor-pointer'
-                        onClick={() => { window.location.href = '/'; }}
+                        onClick={() => { window.location.href = '/?mode=signup'; }}
                       >
                         Create an account
                       </Button>
@@ -118,6 +118,29 @@ export function TryScreen({ onLogin, accessEnded = false}: TryScreenProps) {
                         {' '} and {' '}
                         <a href={PRIVACY_URL} target='_blank' rel='noopener noreferrer' className='underline hover:text-[#166616]'>Privacy Policy</a>.
                       </p>
+                      <div className='flex items-center gap-3 text-xs text-neutral-400'>
+                        <span className='h-px flex-1 bg-neutral-200 dark:bg-neutral-800'/>
+                        or
+                        <span className='h-px flex-1 bg-neutral-200 dark:bg-neutral-800'/>
+                      </div>
+                      <div className='flex gap-3'>
+                        <Button
+                          variant='outline'
+                          className='flex-1 h-11 rounded-xl font-medium cursor-pointer'
+                          onClick={() => { window.location.href = '/?mode=signup'; }}
+                          disabled={state === 'starting'}
+                        >
+                            Create an account
+                        </Button>
+                        <Button
+                          variant='outline'
+                          className='flex-1 h-11 rounded-xl font-medium cursor-pointer'
+                          onClick={() => { window.location.href = '/'; }}
+                          disabled={state === 'starting'}
+                        >
+                            Log in
+                        </Button>
+                      </div>
                     </>
                 )}
             </div>
