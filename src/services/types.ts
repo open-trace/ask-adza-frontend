@@ -18,6 +18,7 @@ export interface User {
   authProvider?: string;
   provider?: string;
   hasPassword?: boolean;
+  isGuest?: boolean;
   emailChangePending?: boolean;
   pendingEmail?: string;
   message?: string;

@@ -60,6 +60,13 @@ export const googleLogin = async (idToken: string): Promise<GoogleAuthResponse> 
   return response.data;
 };
 
+// Start a guest session from the shared test link. 
+export const startGuestSession = async (key: string): Promise<AuthResponse> => {
+  const response = await apiClient.post<AuthResponse>('/auth/guest-access', { key });
+  if (response.data.token) setAuthToken(response.data.token);
+  return response.data;
+}
+
 // Logout API
 export const logout = async (): Promise<SuccessResponse> => {
   const response = await apiClient.post<SuccessResponse>('/auth/logout');
