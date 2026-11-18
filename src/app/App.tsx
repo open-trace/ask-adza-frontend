@@ -131,17 +131,28 @@ export default function App() {
   const handleProfileComplete = async (userData: User) => {
     // carrying over isGuest from the current session
     const isGuest = userData.isGuest ?? user?.isGuest?? false;
-    setUser({...userData, isGuest });
-    setCountryRequired(false);
+    const nextUser = {...userData, isGuest };
+    
     if (userData.termsAcceptedAt === null) {
+      setUser(nextUser);
+      setCountryRequired(false);
       setOnboardingRequired(true);
       if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
       return;
     }
-    setOnboardingRequired(false);
+    // check the plan while the country screen is still showing to avoid displaying the pricing page for a moment
+    let isActive = false;
+    try {
+      isActive = (await isSubscriptionActive()).isActive;
+    } catch {
+      // The country is already saved so it carries on; the pricing page is the fallback;
+    }
+
     window.history.replaceState(null, '', isGuest ? '/' : '/pricing');
-    const subscription = await isSubscriptionActive();
-    setSubscriptionActive(subscription.isActive);
+    setUser(nextUser);
+    setSubscriptionActive(isActive);
+    setOnboardingRequired(false);
+    setCountryRequired(false);
   };
 
   const handleLogout = () => {
