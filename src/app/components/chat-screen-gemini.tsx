@@ -1502,6 +1502,8 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const userName = user.name ? user.name.split(' ')[0] : 'there';
   const userInitial = user.name?.trim()?.charAt(0)?.toUpperCase() || 'U';
   const userFullName = user.name?.trim() || 'User';
+  // guests can't change email or password, or delete the account.
+  const isGuest = Boolean(user.isGuest);
   const userAvatarUrl = (user as User & { image?: string; avatarUrl?: string }).image
     || (user as User & { image?: string; avatarUrl?: string }).avatarUrl;
 
@@ -2278,7 +2280,9 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
             Profile
           </button>
           <button type="button" onClick={() => setSettingsTab('subscription')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${settingsTab === 'subscription' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><BadgeCheck className="h-4 w-4" />Subscription / Plan</button>
-          <button type="button" onClick={() => setSettingsTab('security')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${settingsTab === 'security' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><Lock className="h-4 w-4" />Security</button>
+          {!isGuest && (
+            <button type="button" onClick={() => setSettingsTab('security')} className={`flex flex-1 items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors sm:flex-none whitespace-nowrap ${settingsTab === 'security' ? (theme === 'dark' ? 'bg-neutral-700 text-white' : 'bg-neutral-100 text-neutral-900') : (theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800' : 'text-neutral-700 hover:bg-neutral-100')}`}><Lock className="h-4 w-4" />Security</button>
+          )}
         </nav>
       </div>
 
@@ -2349,26 +2353,27 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                         }`}
                       />
                     </div>
-
-                    <div>
-                      <label className="text-xs font-medium text-muted-foreground mb-1 block">Email</label>
-                      <input
-                        type="email"
-                        value={updateEmail}
-                        onChange={(e) => setUpdateEmail(e.target.value)}
-                        placeholder="Email"
-                        className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
-                          theme === 'dark'
-                            ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
-                            : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
-                        }`}
-                      />
-                      {profileData?.emailChangePending && (
-                        <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                          Confirmation sent to {profileData.pendingEmail}. Active address remains {profileData.email} until confirmed.
-                        </p>
-                      )}
-                    </div>
+                    {!isGuest && (
+                      <div>
+                        <label className="text-xs font-medium text-muted-foreground mb-1 block">Email</label>
+                        <input
+                          type="email"
+                          value={updateEmail}
+                          onChange={(e) => setUpdateEmail(e.target.value)}
+                          placeholder="Email"
+                          className={`w-full rounded-xl border px-3 py-2 outline-none transition-colors ${
+                            theme === 'dark'
+                              ? 'border-neutral-700 bg-[#1f2024] text-white placeholder:text-neutral-500 focus:border-neutral-500'
+                              : 'border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400'
+                          }`}
+                        />
+                        {profileData?.emailChangePending && (
+                          <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                            Confirmation sent to {profileData.pendingEmail}. Active address remains {profileData.email} until confirmed.
+                          </p>
+                        )}
+                      </div>
+                    )}
 
                     <div>
                       <label className="text-xs font-medium text-muted-foreground mb-1 block">Organization</label>
@@ -2433,7 +2438,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
             </div>
           )}
 
-          {settingsTab === 'security' && (
+          {settingsTab === 'security' && !isGuest && (
             <div className="space-y-6">
               <section className={`space-y-4 rounded-2xl border p-4 ${theme === 'dark' ? 'border-neutral-700' : 'border-neutral-200'}`}>
                 <h3 className="text-lg font-medium">Change Password</h3>

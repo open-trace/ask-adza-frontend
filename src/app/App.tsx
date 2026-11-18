@@ -129,7 +129,9 @@ export default function App() {
   };
 
   const handleProfileComplete = async (userData: User) => {
-    setUser(userData);
+    // carrying over isGuest from the current session
+    const isGuest = userData.isGuest ?? user?.isGuest?? false;
+    setUser({...userData, isGuest });
     setCountryRequired(false);
     if (userData.termsAcceptedAt === null) {
       setOnboardingRequired(true);
@@ -137,7 +139,7 @@ export default function App() {
       return;
     }
     setOnboardingRequired(false);
-    window.history.replaceState(null, '', '/pricing');
+    window.history.replaceState(null, '', isGuest ? '/' : '/pricing');
     const subscription = await isSubscriptionActive();
     setSubscriptionActive(subscription.isActive);
   };
