@@ -86,6 +86,10 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       // Clear token and redirect to login
       localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+      // the gues link has been switched off; the app shows "test access has ended"
+      if (error.response.data?.code === 'GUEST_ACCESS_DISABLED') {
+        window.dispatchEvent(new CustomEvent('auth:guest-access-disabled'))
+      }
       
       // Check if it's a token expiration message
       const errorMessage = error.response.data?.error || error.response.data?.message;
