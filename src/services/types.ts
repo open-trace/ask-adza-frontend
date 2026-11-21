@@ -223,7 +223,7 @@ export interface ShareChatResponse {
 
 
 export type BillingFrequency = 'monthly' | 'quarterly' | 'yearly';
-export type PlanType = 'Free' | 'Farmers' | 'Government' | 'NGOs' | 'Agribusinesses' | 'Integrated';
+export type PlanType = 'Free' | 'Farmers' | 'Government' | 'Research' | 'NGOs' | 'Agribusinesses' | 'Integrated';
 
 export interface LocalPrice {
   amount: number;

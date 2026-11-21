@@ -1,5 +1,5 @@
 export type BillingFrequency = 'monthly' | 'quarterly' | 'yearly';
-export type PlanType = 'Free' | 'Farmers' | 'Government' | 'NGOs' | 'Agribusinesses' | 'Integrated';
+export type PlanType = 'Free' | 'Farmers' | 'Government' | 'Research' | 'NGOs' | 'Agribusinesses' | 'Integrated';
 
 export const BILLING_FREQUENCIES: Array<{ value: BillingFrequency; label: string; note: string }> = [
   { value: 'monthly', label: 'Monthly', note: 'Standard monthly billing' },
@@ -7,7 +7,7 @@ export const BILLING_FREQUENCIES: Array<{ value: BillingFrequency; label: string
   { value: 'yearly', label: 'Yearly', note: 'Pay 10 months, get 12' },
 ];
 
-export const PLAN_ORDER: PlanType[] = ['Free', 'Farmers', 'Government', 'NGOs', 'Agribusinesses', 'Integrated'];
+export const PLAN_ORDER: PlanType[] = ['Free', 'Farmers', 'Government', 'Research' , 'NGOs', 'Agribusinesses', 'Integrated'];
 
 export const PLAN_CONTENT: Record<PlanType, {
   displayName: string;
@@ -44,6 +44,15 @@ export const PLAN_CONTENT: Record<PlanType, {
     locked: ['No cross-country comparison', 'No multi-region overlapping risk analysis', 'No API access', '“Need to compare across countries? Foundations & NGOs tier unlocks that.”'],
     queriesPerMonth: 200,
     pricing: { monthly: 9.99, quarterly: 26.97, yearly: 99.90 },
+  },
+  Research: {
+    displayName: 'Research & Academia',
+    description: 'Dig into Africa\'s agricultural data with full methodological transparency - for papers, theses, teaching and policy research you can stand behind.',
+    target: '',
+    unlocked: ['300 usage credits per month', 'Full historical depth across all indicators', 'Citation-ready source attribution with dataset identifiers', 'Raw data exports (CSV, GeoJSON)', 'Cross-country comparison', 'ADZA Confidence Framework at full depth', 'Methodology trail for reproducibility'],
+    locked: ['No commercial market volatility or sourcing risk profiles', 'No multi-seat institutional licensing', 'No API access', '"Running a research consortium or multi-university project? Talk to your partnerships team."'],
+    queriesPerMonth: 300,
+    pricing: { monthly: 12.99, quarterly: 35.07, yearly: 129.00 },
   },
   NGOs: {
     displayName: 'Foundations, NGOs & Development Partners',
