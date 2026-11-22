@@ -48,7 +48,7 @@ export const PLAN_CONTENT: Record<PlanType, {
   Research: {
     displayName: 'Research & Academia',
     description: 'Dig into Africa\'s agricultural data with full methodological transparency - for papers, theses, teaching and policy research you can stand behind.',
-    target: '',
+    target: 'Academic researchers, PhD candidates, postdocs, university faculty, think tank analysts, and policy research institutes.',
     unlocked: ['300 usage credits per month', 'Full historical depth across all indicators', 'Citation-ready source attribution with dataset identifiers', 'Raw data exports (CSV, GeoJSON)', 'Cross-country comparison', 'ADZA Confidence Framework at full depth', 'Methodology trail for reproducibility'],
     locked: ['No commercial market volatility or sourcing risk profiles', 'No multi-seat institutional licensing', 'No API access', '"Running a research consortium or multi-university project? Talk to your partnerships team."'],
     queriesPerMonth: 300,
