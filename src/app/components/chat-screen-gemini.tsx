@@ -168,7 +168,7 @@ const normalizeUpgradePlanType = (value?: string | null): PlanType | null => {
   return PLAN_DISPLAY_LABEL_TO_TYPE[trimmed.toLowerCase()] ?? null;
 };
 
-const buildUpgradePlanOptions = (apiPlans: SubscriptionPlan[]): UpgradePlanOption[] => {
+const buildUpgradePlanOptions = (apiPlans: SubscriptionPlan[], includeFree = false): UpgradePlanOption[] => {
   const options: UpgradePlanOption[] = [];
   const seenPlanTypes = new Set<PlanType>();
   const sourcePlans = apiPlans.length > 0 ? apiPlans : PLAN_ORDER.map((planType) => ({
@@ -179,7 +179,7 @@ const buildUpgradePlanOptions = (apiPlans: SubscriptionPlan[]): UpgradePlanOptio
 
   sourcePlans.forEach((plan) => {
     const value = normalizeUpgradePlanType(plan.planType) ?? normalizeUpgradePlanType(plan.name);
-    if (!value || value === 'Free' || seenPlanTypes.has(value)) return;
+    if (!value || (value === 'Free' && !includeFree) || seenPlanTypes.has(value)) return;
 
     seenPlanTypes.add(value);
     options.push({
@@ -1018,7 +1018,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const usageSummaryText = formatUsageSummary(usageSummary);
   const sendingDisabled = isLoading || onboardingIncomplete || usageLimitReached;
   const upgradePlanContent = isPlanType(selectedUpgradePlan) ? PLAN_CONTENT[selectedUpgradePlan] : null;
-  const upgradePlanOptions = useMemo(() => buildUpgradePlanOptions(availablePlans), [availablePlans]);
+  const upgradePlanOptions = useMemo(() => buildUpgradePlanOptions(availablePlans, Boolean(user.isGuest)), [availablePlans, user.isGuest]);
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = () => {
@@ -1367,9 +1367,11 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
         const renewalDate = (response.subscription?.currentPeriodEnd || response.subscription?.renewalDate)
           ? new Date(response.subscription.currentPeriodEnd || response.subscription.renewalDate!).toLocaleDateString()
           : 'the next billing cycle';
-        const msg = price
-          ? `You're now on ${planName}. Your next bill of ${price} is on ${renewalDate}.`
-          : `You're now on ${planName}. Your next renewal date is ${renewalDate}.`;
+        const msg = isGuest
+          ? `You're now on ${planName}.`
+          : price
+            ? `You're now on ${planName}. Your next bill of ${price} is on ${renewalDate}.`
+            : `You're now on ${planName}. Your next renewal date is ${renewalDate}.`;
         toast.success(msg);
         await loadSubscriptionDetails();
       } else if (response.status === 'pending_payment' && response.clientSecret && response.paymentIntentId) {
@@ -2624,7 +2626,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
               <div className={`space-y-4 rounded-2xl border p-5 ${theme === 'dark' ? 'border-neutral-700 bg-[#1f2024]' : 'border-neutral-200 bg-white'}`}>
                 <div>
                   <h4 className="text-sm font-semibold mb-1">Upgrade or change plan</h4>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">Free changes update immediately; some paid changes may require Stripe confirmation.</p>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">{isGuest ? 'Guest accounts switch plans straight away, with no payment.' : 'Free changes update immediately; some paid changes may require Stripe confirmation.'}</p>
                 </div>
                 
                 <div className="grid sm:grid-cols-2 gap-3">
@@ -2636,21 +2638,27 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
                   </div>
                   
-                  <div className="relative">
-                    <select value={selectedUpgradeBilling} onChange={(e) => setSelectedUpgradeBilling(e.target.value as BillingFrequency)} className={`w-full appearance-none rounded-xl border px-3 py-2.5 pr-10 text-sm ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white focus:border-neutral-500' : 'bg-white border-neutral-200 text-neutral-900 focus:border-neutral-400'} outline-none transition-colors`}>
-                      {BILLING_FREQUENCIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                    </select>
-                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
-                  </div>
+                  {/* Free only comes monthly and the backend ignores the frequency for it. */}
+                  {selectedUpgradePlan !== 'Free' && (
+                    <div className="relative">
+                      <select value={selectedUpgradeBilling} onChange={(e) => setSelectedUpgradeBilling(e.target.value as BillingFrequency)} className={`w-full appearance-none rounded-xl border px-3 py-2.5 pr-10 text-sm ${theme === 'dark' ? 'bg-[#26272b] border-neutral-700 text-white focus:border-neutral-500' : 'bg-white border-neutral-200 text-neutral-900 focus:border-neutral-400'} outline-none transition-colors`}>
+                        {BILLING_FREQUENCIES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
+                    </div>
+                  )}
                 </div>
 
-                {upgradePlanContent && <p className="text-xs font-medium text-[#166616] dark:text-[#9eff9c]">New total: {formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling])} ({formatQueryLimit(upgradePlanContent.queriesPerMonth)} usage credits).</p>}
+                {upgradePlanContent && !isGuest && <p className="text-xs font-medium text-[#166616] dark:text-[#9eff9c]">New total: {formatCurrency(upgradePlanContent.pricing[selectedUpgradeBilling])} ({formatQueryLimit(upgradePlanContent.queriesPerMonth)} usage credits).</p>}
                 
                 <div className="flex flex-col sm:flex-row gap-3 pt-2">
                   {!pendingUpgradePayment && (
                     <Button type="button" onClick={handleUpgrade} disabled={!selectedUpgradePlan || isSettingsSubmitting} className="flex-1 bg-[#166616] text-white hover:bg-[#115411]">{isSettingsSubmitting ? 'Processing...' : 'Update Plan'}</Button>
                   )}
-                  <Button type="button" variant="outline" onClick={handleCancelPlan} disabled={isSettingsSubmitting} className="sm:flex-none border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30">Cancel subscription</Button>
+                  {/* Guests can't cancel; they switch plans instead. */}
+                  {!isGuest && (
+                    <Button type="button" variant="outline" onClick={handleCancelPlan} disabled={isSettingsSubmitting} className="sm:flex-none border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30">Cancel subscription</Button>
+                  )}
                 </div>
 
                 {pendingUpgradePayment && (
