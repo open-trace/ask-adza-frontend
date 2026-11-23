@@ -21,6 +21,7 @@ export const CHAT_CATEGORIES = {
   NGOS: 'NGOs',
   AGRIBUSINESSES: 'Agribusinesses',
   FARMERS: 'Farmers',
+  RESEARCH: 'Research',
 } as const;
 
 export type ChatCategory = typeof CHAT_CATEGORIES[keyof typeof CHAT_CATEGORIES];

@@ -15,6 +15,7 @@ const PLANS = [
   { name: 'Free', price: '$0', planType: 'Free', description: "Try Ask ADZA, explore Africa's agricultural intelligence with a handful of questions a month, no commitment.", active: true },
   { name: 'Farmers, Cooperatives & Communities', price: '$2.99/mo', description: 'Track rainfall, local yields, and market prices for your crops, in plain language.' },
   { name: 'Government & Public Institutions', price: '$9.99/mo', description: 'Explore production, climate, and food security patterns across regions, without waiting months for fragmented reports.' },
+  { name: 'Research & Academia', price: '$12.99/mo', description: 'Dig into Africa\'s agricultural data with full methodological transparency — for papers, theses, teaching and policy research you can stand behind.' },
   { name: 'Foundations, NGOs & Development Partners', price: '$14.99/mo', description: 'Target programs, monitor field conditions, and back funding decisions with continuous intelligence.' },
   { name: 'Agribusinesses & Financial Institutions', price: '$24.99/mo', description: 'Assess production stability, market volatility, and regional risk to sharpen sourcing decisions.' },
   { name: 'Integrated Account', price: '$49.99/mo', description: 'Full cross-sector access for consultants, researchers, and teams.' },

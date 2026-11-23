@@ -127,7 +127,9 @@ export function PricingPage({ user }: { user: User }) {
             )}
             {!isFree && billingFrequency !== 'monthly' && <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">≈ {formatCurrency(monthlyEquivalent)}/month charged in USD{localMonthlyEquivalentLabel ? ` · approx. ${localMonthlyEquivalentLabel}/month` : ''}. Usage credits still reset monthly.</p>}
             <p className="mt-4 text-sm text-neutral-700 dark:text-neutral-200">{content.description}</p>
+            {content.target && 
             <p className="mt-4 text-sm"><span className="font-semibold">Target User: </span><span className="text-neutral-600 dark:text-neutral-300">{content.target}</span></p>
+            }
             <div className="mt-5">
               <p className="font-semibold">Unlocked</p>
               <ul className="mt-2 space-y-2 text-sm text-neutral-700 dark:text-neutral-200">{content.unlocked.map((item) => <li key={item} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#166616] dark:text-[#9eff9c]" />{item}</li>)}</ul>
