@@ -115,6 +115,13 @@ export interface ArtifactMetadata {
   byte_size: number;
 }
 
+// GET /chats/messages/:messageId/artifacts/:artifactId/download (API v1.2)
+export interface ArtifactDownloadLink {
+  url: string;
+  filename: string;
+  expiresInSeconds: number;
+}
+
 export interface FeedbackMetadata {
   score: 1 | 0;
   comment: string | null;

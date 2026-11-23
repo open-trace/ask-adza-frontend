@@ -7,7 +7,8 @@ import {
   UpdateChatTitleRequest,
   SuccessResponse,
   QAHistoryItem,
-  ShareChatResponse
+  ShareChatResponse,
+  ArtifactDownloadLink
 } from './types';
 
 const chatRequestConfig = { timeout: CHAT_REQUEST_TIMEOUT_MS };
@@ -91,10 +92,10 @@ export const submitMessageFeedback = async (
   return response.data;
 };
 
-export const downloadArtifact = async (messageId: string, artifactId: string): Promise<Blob> => {
-  const response = await apiClient.get<Blob>(
-    `/chats/messages/${messageId}/artifacts/${artifactId}/download`,
-    { responseType: 'blob' }
+// Returns a fresh 24-hour link to the export. Call it on every click and never store the url.
+export const getArtifactDownloadLink = async (messageId: string, artifactId: string): Promise<ArtifactDownloadLink> => {
+  const response = await apiClient.get<ArtifactDownloadLink>(
+    `/chats/messages/${messageId}/artifacts/${artifactId}/download`
   );
   return response.data;
 };

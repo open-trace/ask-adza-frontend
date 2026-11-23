@@ -103,7 +103,9 @@ apiClient.interceptors.response.use(
 
     const isTimeout = error.code === 'ECONNABORTED' || error.message.toLowerCase().includes('timeout');
 
-    if (!error.response || error.response.status >= 500) {
+    // Errors with a code (AI_UNAVAILABLE, AI_ERROR, FEEDBACK_UNAVAILABLE, ...) carry a message
+    // for the user, and the screen that made the call shows it.
+    if (!error.response || (error.response.status >= 500 && !error.response.data?.code)) {
       window.dispatchEvent(new CustomEvent('app:toast', {
         detail: { type: 'error', message: 'A network or server error occurred. Please try again.' }
       }));

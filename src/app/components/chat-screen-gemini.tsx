@@ -77,7 +77,7 @@ import {
   shareChat,
   unarchiveChat,
   submitMessageFeedback,
-  downloadArtifact
+  getArtifactDownloadLink
 } from '../../services/chat';
 import { ApiRequestError, handleApiError } from '../../services/api';
 import { CHAT_CATEGORIES, API_BASE_URL, type ChatCategory } from '../../services/constants';
@@ -258,6 +258,13 @@ const isMonthlyUsageLimitError = (error: unknown): error is ApiRequestError => {
   return (error.status === 429 && (mentionsUsageLimit || isUsageAtLimit(error.usage)))
     || (message.includes('monthly') && mentionsUsageLimit);
 };
+
+// AI service failures (API v1.2). None of these use credits, and AI_RATE_LIMITED is not the
+// monthly limit, so they must never open the upgrade notice.
+const AI_SERVICE_ERROR_CODES = ['AI_RATE_LIMITED', 'AI_UNAVAILABLE', 'AI_ERROR', 'AI_REQUEST_INVALID'];
+
+const isAiServiceError = (error: unknown): error is ApiRequestError =>
+  error instanceof ApiRequestError && Boolean(error.code && AI_SERVICE_ERROR_CODES.includes(error.code));
 
 function AssistantMessageMarkdown({ content, citations }: { content: string; citations: Citation[] }) {
   const processedContent = useMemo(() => {
@@ -500,7 +507,7 @@ function MessageFeedback({ messageId, initialFeedback }: { messageId: string, in
       setFeedback(result.feedback);
     } catch (e) {
       const msg = handleApiError(e);
-      if (e instanceof ApiRequestError && e.status !== 503) {
+      if (e instanceof ApiRequestError && e.status !== 503 && e.status !== 502) {
         // fail silently for validation/auth errors
       } else {
         toast.error(msg);
@@ -534,24 +541,23 @@ function MessageArtifacts({ messageId, artifacts }: { messageId: string, artifac
   const { toast } = useToast();
   const [isDownloading, setIsDownloading] = useState<Record<string, boolean>>({});
 
-  const handleDownload = async (artifactId: string, filename: string) => {
+  const handleDownload = async (artifactId: string) => {
     setIsDownloading(prev => ({ ...prev, [artifactId]: true }));
     try {
-      const blob = await downloadArtifact(messageId, artifactId);
-      const url = window.URL.createObjectURL(blob);
+      const { url } = await getArtifactDownloadLink(messageId, artifactId);
+      // Open the signed link straight away; it is not kept anywhere.
       const a = document.createElement('a');
       a.href = url;
-      a.download = filename;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (e) {
-      const msg = handleApiError(e);
       if (e instanceof ApiRequestError && e.status === 410) {
-        toast.error('This export has expired. Please ask ADZA to generate the export again.');
+        toast.error('This file is no longer available. Ask ADZA to create the export again.');
       } else {
-        toast.error('Failed to download artifact: ' + msg);
+        toast.error(handleApiError(e));
       }
     } finally {
       setIsDownloading(prev => ({ ...prev, [artifactId]: false }));
@@ -566,7 +572,7 @@ function MessageArtifacts({ messageId, artifacts }: { messageId: string, artifac
         {artifacts.map((a) => (
           <button
             key={a.id}
-            onClick={() => handleDownload(a.id, a.filename)}
+            onClick={() => handleDownload(a.id)}
             disabled={isDownloading[a.id]}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#26272b] hover:bg-neutral-50 dark:hover:bg-neutral-800 text-xs font-medium transition-colors disabled:opacity-50"
           >
@@ -1249,6 +1255,17 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       }
     } catch (err) {
       console.error('Failed to send message:', err);
+      if (isAiServiceError(err)) {
+        // The question wasn't answered or charged: take it out of the thread and put it back
+        // in the input so the user can send it again.
+        setCurrentChat(prev => {
+          if (!prev || prev.id === 'temp') return null;
+          return { ...prev, messages: (prev.messages || []).filter(m => m.id !== tempMessage.id) };
+        });
+        setMessage(userMessage);
+        toast.error(err.message);
+        return;
+      }
       if (isMonthlyUsageLimitError(err)) {
         if (err.usage) setSubscriptionStatus((prev) => ({ ...(prev ?? {}), usage: err.usage }));
         setUsageLimitReached(true);
@@ -2201,15 +2218,23 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
       <Dialog open={logoutConfirmOpen} onOpenChange={setLogoutConfirmOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Confirm Sign Out</DialogTitle>
-            <DialogDescription>Are you sure you want to sign out?</DialogDescription>
+            <DialogTitle>{isGuest ? 'Sign out of guest access?' : 'Confirm Sign Out'}</DialogTitle>
+            <DialogDescription>
+              {isGuest
+                ? 'Guest accounts have no password, so you can’t sign back in. Signing out permanently loses your chats.'
+                : 'Are you sure you want to sign out?'}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setLogoutConfirmOpen(false)}>
               Cancel
             </Button>
-            <Button type="button" onClick={handleLogout} className="bg-[#166616] hover:bg-[#0f4d0f]">
-              Sign out
+            <Button
+              type="button"
+              onClick={handleLogout}
+              className={isGuest ? 'bg-red-600 hover:bg-red-700' : 'bg-[#166616] hover:bg-[#0f4d0f]'}
+            >
+              {isGuest ? 'Sign out and lose chats' : 'Sign out'}
             </Button>
           </DialogFooter>
         </DialogContent>
