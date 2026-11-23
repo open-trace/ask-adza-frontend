@@ -155,6 +155,7 @@ const PLAN_DISPLAY_LABEL_TO_TYPE: Record<string, PlanType> = {
   free: 'Free',
   'farmers, cooperatives & communities': 'Farmers',
   'government & public institutions': 'Government',
+  'research & academia': 'Research',
   'foundations, ngos & development partners': 'NGOs',
   'agribusinesses & financial institutions': 'Agribusinesses',
   'integrated account': 'Integrated',
@@ -235,6 +236,7 @@ const getFullPlanName = (planType: string) => {
     case 'Free': return 'Free Plan';
     case 'Farmers': return 'Farmers, Cooperatives & Communities Plan';
     case 'Government': return 'Government & Public Institutions Plan';
+    case 'Research': return 'Research & Academia Plan';
     case 'NGOs': return 'Foundations, NGOs & Development Partners Plan';
     case 'Agribusinesses': return 'Agribusinesses & Financial Institutions Plan';
     case 'Integrated': return 'Integrated Plan';
@@ -588,6 +590,7 @@ function MessageArtifacts({ messageId, artifacts }: { messageId: string, artifac
 const PERSPECTIVE_LABELS: Record<string, string> = {
   [CHAT_CATEGORIES.FARMERS]: 'Farmers, Cooperatives & Communities',
   [CHAT_CATEGORIES.GOVERNMENT]: 'Government & Public Institutions',
+  [CHAT_CATEGORIES.RESEARCH]: 'Research & Academia',
   [CHAT_CATEGORIES.NGOS]: 'Foundations, NGOs & Development Partners',
   [CHAT_CATEGORIES.AGRIBUSINESSES]: 'Agribusinesses & Financial Institutions',
 };

@@ -24,12 +24,13 @@ export const cancelSubscription = async (): Promise<SuccessResponse> => {
 };
 
 
-const PLAN_TYPE_VALUES: PlanType[] = ['Free', 'Farmers', 'Government', 'NGOs', 'Agribusinesses', 'Integrated'];
+const PLAN_TYPE_VALUES: PlanType[] = ['Free', 'Farmers', 'Government', 'Research' , 'NGOs', 'Agribusinesses', 'Integrated'];
 
 const PLAN_DISPLAY_LABEL_TO_TYPE: Record<string, PlanType> = {
   free: 'Free',
   'farmers, cooperatives & communities': 'Farmers',
   'government & public institutions': 'Government',
+  'research & academia': 'Research',
   'foundations, ngos & development partners': 'NGOs',
   'agribusinesses & financial institutions': 'Agribusinesses',
   'integrated account': 'Integrated',
