@@ -14,8 +14,31 @@ import { CompleteProfileScreen } from './components/complete-profile-screen';
 import { VerifyEmailChangeScreen } from './components/verify-email-change-screen';
 import { TryScreen } from './components/try-screen';
 import { isAuthenticated, clearAuthToken, getCurrentUser } from '../services/auth';
-import { isSubscriptionActive } from '../services/subscription';
+import { getCurrentSubscription, isSubscriptionActive } from '../services/subscription';
+import { isPlanType } from './components/pricing-data';
 import type { User } from '../services/types';
+
+// Sends a user who hasn't finished onboarding to the right screen and returns whether
+// they already have a plan.
+const goToPlanSelection = async (): Promise<boolean> => {
+  try {
+    const sub = await getCurrentSubscription();
+    if ((sub?.status === 'active' || sub?.status === 'past_due') && isPlanType(sub.planType)) {
+      const frequency = sub.billingFrequency === 'quarterly' || sub.billingFrequency === 'yearly' ? sub.billingFrequency : 'monthly';
+      window.history.replaceState(null, '', `/checkout?planType=${encodeURIComponent(sub.planType)}&billingFrequency=${frequency}`);
+      return true; 
+    }
+  } catch {
+    // No subscription yet, or it couldn't be loaded: let them choose a plan.
+  }
+
+  const { pathname, search } = window.location;
+  if (pathname === '/pricing' || pathname === '/checkout') return false;
+  const params = new URLSearchParams(search);
+  const hasChosenPlan = params.has('planType') || params.has('plan');
+  window.history.replaceState(null, '', hasChosenPlan ? `/checkout${search}` : '/pricing');
+  return false;
+}
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -24,6 +47,7 @@ export default function App() {
   const [subscriptionActive, setSubscriptionActive] = useState(false);
   const [countryRequired, setCountryRequired] = useState(false);
   const [onboardingRequired, setOnboardingRequired] = useState(false);
+  const [onboardingPlanLocked, setOnboardingPlanLocked] = useState(false);
   const [guestAccessEnded, setGuestAccessEnded] = useState(false);
 
   // Check authentication on mount
@@ -43,8 +67,8 @@ export default function App() {
           } else {
             setCountryRequired(false);
             if (userData.termsAcceptedAt === null) {
+              setOnboardingPlanLocked(await goToPlanSelection());
               setOnboardingRequired(true);
-              if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
             } else {
               setOnboardingRequired(false);
               const subscription = await isSubscriptionActive();
@@ -76,8 +100,12 @@ export default function App() {
     };
 
     const handleOnboardingRequired = () => {
-      setOnboardingRequired(true);
-      if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
+      // Change the address before switching screens, so the checkout page never mounts on
+      // the old address and redirects itself to pricing.
+      void goToPlanSelection().then((planLocked) => {
+        setOnboardingPlanLocked(planLocked);
+        setOnboardingRequired(true);
+      });
     };
 
     // the test link was switched off while a guest session was in use.
@@ -108,21 +136,29 @@ export default function App() {
   }, []);
 
   const handleLogin = async (userData: User, profileComplete = Boolean(userData.country)) => {
-    setUser(userData);
-    setIsLoggedIn(true);
-
     if (!profileComplete || !userData.country) {
+      setUser(userData);
+      setIsLoggedIn(true);
       setCountryRequired(true);
       window.history.replaceState(null, '', '/complete-profile');
       return;
     }
 
-    setCountryRequired(false);
     if (userData.termsAcceptedAt === null) {
+      // Decide where to go while the login screen is still showing, so pricing doesn't
+      // flash before a user with a plan is moved to their onboarding form.
+      const planLocked = await goToPlanSelection();
+      setUser(userData);
+      setIsLoggedIn(true);
+      setCountryRequired(false);
+      setOnboardingPlanLocked(planLocked);
       setOnboardingRequired(true);
-      if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
       return;
     }
+
+    setUser(userData);
+    setIsLoggedIn(true);
+    setCountryRequired(false);
     setOnboardingRequired(false);
     const subscription = await isSubscriptionActive();
     setSubscriptionActive(subscription.isActive);
@@ -134,10 +170,12 @@ export default function App() {
     const nextUser = {...userData, isGuest };
     
     if (userData.termsAcceptedAt === null) {
+      // Decided while the country screen is still showing, so pricing doesn't flash.
+      const planLocked = await goToPlanSelection();
       setUser(nextUser);
       setCountryRequired(false);
+      setOnboardingPlanLocked(planLocked);
       setOnboardingRequired(true);
-      if (window.location.pathname !== '/pricing' && window.location.pathname !== '/checkout') window.history.replaceState(null, '', '/checkout' + window.location.search);
       return;
     }
     // check the plan while the country screen is still showing to avoid displaying the pricing page for a moment
@@ -222,7 +260,7 @@ export default function App() {
         isPricingRoute ? (
           <PricingPage user={user!} />
         ) : (
-          <CheckoutPage user={user!} onActivated={() => { setOnboardingRequired(false); setSubscriptionActive(true); window.location.href = '/'; }} />
+          <CheckoutPage user={user!} planLocked={onboardingPlanLocked} onActivated={() => { setOnboardingRequired(false); setSubscriptionActive(true); window.location.href = '/'; }} />
         )
       ) : !subscriptionActive && !isPricingRoute && !isCheckoutRoute ? (
         <PricingPage user={user!} />

@@ -27,7 +27,7 @@ const getSelectedPlan = (): { planType: PlanType; billingFrequency: BillingFrequ
   return {
     planType: isPlanType(planParam) ? planParam : 'Free',
     billingFrequency: frequencyParam === 'quarterly' || frequencyParam === 'yearly' ? frequencyParam : 'monthly',
-    explicit: !!planParam
+    explicit: isPlanType(planParam)
   };
 };
 
@@ -129,10 +129,11 @@ function StripePaymentForm({ intent, onActivated, onboard, error, setError, setS
   );
 }
 
-export function CheckoutPage({ user, onActivated }: { user: User; onActivated: () => void }) {
+// planLocked: the user already has an active plan and only needs to finish onboarding.
+export function CheckoutPage({ user, onActivated, planLocked = false }: { user: User; onActivated: () => void; planLocked?: boolean }) {
   const { toast } = useToast();
   const { theme, toggleTheme } = useTheme();
-  const [{ planType, billingFrequency, explicit }, setPlanDetails] = useState(getSelectedPlan);
+  const [{ planType, billingFrequency, explicit }] = useState(getSelectedPlan);
   const [country, setCountry] = useState(() => getInitialCountry(user));
   const countryManuallyChanged = useRef(false);
   const [org, setOrg] = useState('');
@@ -155,18 +156,16 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
     getCurrentSubscription().then(sub => {
       if (!mounted) return;
       const isActive = sub?.isActive === true || sub?.planType === 'Free';
-      if (isActive && isPlanType(sub?.planType)) {
-        setHasActiveSub(true);
-        if (!explicit) {
-          setPlanDetails({
-            planType: sub.planType,
-            billingFrequency: sub.billingFrequency === 'quarterly' || sub.billingFrequency === 'yearly' ? sub.billingFrequency : 'monthly',
-            explicit: false
-          });
-        }
-      }
+      if (isActive && isPlanType(sub?.planType)) setHasActiveSub(true);
     }).catch(() => {});
     return () => { mounted = false; };
+  }, []);
+
+  // No plan chosen: send the user to pricing rather than assuming Free.
+  useEffect(() => {
+    if (explicit) return;
+    window.history.replaceState(null, '', '/pricing');
+    window.dispatchEvent(new PopStateEvent('popstate'));
   }, [explicit]);
 
   const content = PLAN_CONTENT[planType];
@@ -316,16 +315,19 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
     }
   };
 
+  // Render nothing while the effect above redirects, so Free never flashes on screen.
+  if (!explicit) return null;
+
   return <div className="min-h-screen bg-gradient-to-b from-neutral-100 via-neutral-50 to-white px-4 py-8 text-neutral-900 dark:from-[#0f1115] dark:via-[#11141a] dark:to-[#0f1218] dark:text-white md:px-6 lg:px-8 xl:px-10">
     <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 lg:grid-cols-[1.25fr_0.75fr]">
       <div className="space-y-6 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-white/5 dark:shadow-none md:p-8">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => { window.history.pushState(null, '', '/pricing'); window.dispatchEvent(new PopStateEvent('popstate')); }} className="text-sm text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white">← Back to pricing</button>
-          <button type="button" onClick={toggleTheme} className={`rounded-lg p-2 ${theme === 'dark' ? 'text-white hover:bg-[#2d2e2f]' : 'text-neutral-900 hover:bg-neutral-100'}`} title="Toggle theme">
+          {!planLocked && <button type="button" onClick={() => { window.history.pushState(null, '', '/pricing'); window.dispatchEvent(new PopStateEvent('popstate')); }} className="text-sm text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white">← Back to pricing</button>}
+          <button type="button" onClick={toggleTheme} className={`ml-auto rounded-lg p-2 ${theme === 'dark' ? 'text-white hover:bg-[#2d2e2f]' : 'text-neutral-900 hover:bg-neutral-100'}`} title="Toggle theme">
             {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
           </button>
         </div>
-        <h1 className="text-3xl font-semibold">Complete your {isFree ? 'onboarding' : 'checkout'}</h1>
+        <h1 className="text-3xl font-semibold">Complete your {isFree || planLocked ? 'onboarding' : 'checkout'}</h1>
         <div className="space-y-5"><h2 className="text-xl font-semibold">Profile & billing details</h2>
           <div className="space-y-2"><Label>Full Name</Label><Input value={user.name || ''} readOnly className="h-12 rounded-xl border-neutral-300 bg-neutral-50 text-neutral-700 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
           <div className="space-y-2"><Label>Email</Label><Input value={user.email || ''} readOnly className="h-12 rounded-xl border-neutral-300 bg-neutral-50 text-neutral-700 dark:border-white/20 dark:bg-white/10 dark:text-white" /></div>
@@ -362,7 +364,7 @@ export function CheckoutPage({ user, onActivated }: { user: User; onActivated: (
           )}
           {!isFree && effectiveFrequency !== 'monthly' && <p className="text-sm text-neutral-600 dark:text-neutral-200">≈ {formatCurrency(getMonthlyEquivalent(price, effectiveFrequency))}/month charged in USD.</p>}
           <p className="text-sm text-neutral-600 dark:text-neutral-200">{content.description}</p>
-          <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• Total due today: {formatCurrency(price)} USD</li>{!isFree && localPriceLabel && <li>• Approx. local display price: {localPriceLabel}</li>}<li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Usage credits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
+          <ul className="space-y-2 text-sm text-neutral-600 dark:text-neutral-200"><li>• {planLocked ? 'Your plan is already active. Finish your profile to start using Ask ADZA.' : `Total due today: ${formatCurrency(price)} USD`}</li>{!isFree && localPriceLabel && <li>• Approx. local display price: {localPriceLabel}</li>}<li>• {formatQueryLimit(content.queriesPerMonth)}</li><li>• Usage credits reset monthly.</li><li>• {isFree ? 'No card or payment intent required.' : 'Renews automatically for the selected billing frequency until canceled.'}</li></ul>
           {error && !paymentIntent && (
             <div className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 mt-2 dark:bg-red-900/20 dark:border-red-900/50 dark:text-red-300">
               {error}
