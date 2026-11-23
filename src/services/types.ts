@@ -197,6 +197,7 @@ export interface ApiError {
   usage?: UsageSummary;
   code?: string;
   missing?: string[];
+  retryAfter?: number;
 }
 
 export interface SuccessResponse {

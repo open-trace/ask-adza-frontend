@@ -794,6 +794,7 @@ function ChatComposer({
   onSubmit,
   isLoading,
   sendingDisabled,
+  retryCountdown,
   ongoingCategory,
   setOngoingCategory,
   availablePerspectives,
@@ -804,6 +805,7 @@ function ChatComposer({
   onSubmit: (e: React.FormEvent) => void;
   isLoading: boolean;
   sendingDisabled: boolean;
+  retryCountdown: number;
   ongoingCategory: string | null;
   setOngoingCategory: (val: string) => void;
   availablePerspectives: string[];
@@ -879,12 +881,15 @@ function ChatComposer({
             />
             <button
               type="submit"
-              disabled={!message.trim() || sendingDisabled}
+              disabled={!message.trim() || sendingDisabled || retryCountdown > 0}
               className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full bg-[#166616] hover:bg-[#0f4d0f] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-200"
-              title="Send message"
+              title={retryCountdown > 0 ? `You can send again in ${retryCountdown} seconds` : 'Send message'}
+              aria-label={retryCountdown > 0 ? `You can send again in ${retryCountdown} seconds` : 'Send message'}
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
+              ) : retryCountdown > 0 ? (
+                <span className="text-xs font-semibold tabular-nums">{retryCountdown}</span>
               ) : (
                 <ArrowUp className="w-4 h-4" />
               )}
@@ -933,6 +938,21 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
   const [isLoadingChats, setIsLoadingChats] = useState(true);
   const [ongoingCategory, setOngoingCategory] = useState<string | null>(null);
   const [usageLimitReached, setUsageLimitReached] = useState(false);
+  // AI_RATE_LIMITED cooldown: seconds left before the user can send again (0 means none).
+  const [retryCountdown, setRetryCountdown] = useState(0);
+  const retryDeadlineRef = useRef(0);
+  const isCoolingDown = retryCountdown > 0;
+
+  // Count down from a fixed deadline instead of subtracting 1 each tick, so the
+  // number stays right when the browser slows timers in a background tab.
+  useEffect(() => {
+    if (!isCoolingDown) return;
+    const timer = window.setInterval(() => {
+      setRetryCountdown(Math.max(0, Math.ceil((retryDeadlineRef.current - Date.now()) / 1000)));
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [isCoolingDown]);
+
   const [showUsageLimitNotice, setShowUsageLimitNotice] = useState(false);
   const [currentPlanType, setCurrentPlanType] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -1170,7 +1190,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (onboardingIncomplete || !message.trim() || isLoading || usageLimitReached) {
+    if (onboardingIncomplete || !message.trim() || isLoading || usageLimitReached || isCoolingDown) {
       if (usageLimitReached) setShowUsageLimitNotice(true);
       return;
     }
@@ -1266,6 +1286,10 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
           return { ...prev, messages: (prev.messages || []).filter(m => m.id !== tempMessage.id) };
         });
         setMessage(userMessage);
+        if (err.code === 'AI_RATE_LIMITED' && err.retryAfter && err.retryAfter > 0) {
+          retryDeadlineRef.current = Date.now() + err.retryAfter * 1000;
+          setRetryCountdown(Math.ceil(err.retryAfter));
+        }
         toast.error(err.message);
         return;
       }
@@ -2081,6 +2105,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                     onSubmit={handleSendMessage}
                     isLoading={isLoading}
                     sendingDisabled={sendingDisabled}
+                    retryCountdown={retryCountdown}
                     ongoingCategory={ongoingCategory}
                     setOngoingCategory={(val) => setOngoingCategory(val)}
                     availablePerspectives={availablePerspectives}
@@ -2187,6 +2212,7 @@ export function ChatScreenGemini({ onLogout, onSubscriptionRequired, onSubscript
                 onSubmit={handleSendMessage}
                 isLoading={isLoading}
                 sendingDisabled={sendingDisabled}
+                retryCountdown={retryCountdown}
                 ongoingCategory={ongoingCategory}
                 setOngoingCategory={(val) => setOngoingCategory(val)}
                 availablePerspectives={availablePerspectives}

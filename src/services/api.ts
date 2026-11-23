@@ -10,14 +10,16 @@ export class ApiRequestError extends Error {
   usage?: UsageSummary;
   code?: string;
   missing?: string[];
+  retryAfter?: number;
 
-  constructor(message: string, status?: number, usage?: UsageSummary, code?: string, missing?: string[]) {
+  constructor(message: string, status?: number, usage?: UsageSummary, code?: string, missing?: string[], retryAfter?: number) {
     super(message);
     this.name = 'ApiRequestError';
     this.status = status;
     this.usage = usage;
     this.code = code;
     this.missing = missing;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -120,7 +122,7 @@ apiClient.interceptors.response.use(
         'An unexpected error occurred'
       );
 
-    return Promise.reject(new ApiRequestError(errorMessage, error.response?.status, error.response?.data?.usage, error.response?.data?.code, error.response?.data?.missing));
+    return Promise.reject(new ApiRequestError(errorMessage, error.response?.status, error.response?.data?.usage, error.response?.data?.code, error.response?.data?.missing, error.response?.data?.retryAfter));
   }
 );
 
